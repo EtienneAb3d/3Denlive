@@ -442,6 +442,54 @@ public class TDenlive {
 				}
 			}
 		}
+		//3D scenes precomputed for the 2D->3D scene processors (depth.ComputedScenes): next to their media, named after
+		//its packed name (the end of the name kept: model, rotation), all the frames of a video (its folder)
+		java.util.LinkedHashMap<File,String> aSceneFiles = new java.util.LinkedHashMap<File,String>();
+		for(TimeLineStack aTLS : allStacks())
+		for(VideoTimeLine aTL : aTLS.videoTimeLineStack) {
+			for(Clip aC : aTL.clipList) {
+				if(!(aC.getMedia() instanceof StereoImage)) {
+					continue;
+				}
+				StereoImage aSI = (StereoImage)aC.getMedia();
+				String aPacked = aFiles.get(aSI.getPathL());
+				if(aPacked == null) {
+					continue;
+				}
+				for(Processor aP : aC.getProcessors()) {
+					if(!(aP instanceof com.cubaix.TDenlive.processors.Scene3D)) {
+						continue;
+					}
+					com.cubaix.TDenlive.depth.ComputedScenes aCS = com.cubaix.TDenlive.depth.ComputedScenes.find(this, aSI
+							, ((com.cubaix.TDenlive.processors.Scene3D)aP).sceneModel);
+					if(aCS == null || aCS.file == null) {
+						continue;
+					}
+					String aOrigBase = new File(aSI.getPathL()).getName().replaceAll("[.][^.]*$", "");
+					String aName0 = aCS.file.getName();
+					if(!aName0.startsWith(aOrigBase)) {
+						continue;
+					}
+					String aPackedSub = new File(aPacked).getParent();
+					String aDest = (aPackedSub == null ? "" : aPackedSub.replace(File.separatorChar, '/')+"/")
+							+new File(aPacked).getName().replaceAll("[.][^.]*$", "")+aName0.substring(aOrigBase.length());
+					if(aCS.file.isFile()) {
+						aSceneFiles.putIfAbsent(aCS.file, aDest);
+					}
+					else if(aCS.file.isDirectory()) {
+						File[] aFs = aCS.file.listFiles();
+						if(aFs != null) {
+							java.util.Arrays.sort(aFs);
+							for(File aF : aFs) {
+								if(aF.isFile()) {
+									aSceneFiles.putIfAbsent(aF, aDest+"/"+aF.getName());
+								}
+							}
+						}
+					}
+				}
+			}
+		}
 		String aXml = projectXml();
 		//Fonts of the texts, in the fonts folder of the packed project
 		java.util.LinkedHashMap<File,String> aFonts = new java.util.LinkedHashMap<File,String>();
@@ -474,6 +522,13 @@ public class TDenlive {
 				aZE.setTime(new File(aE.getKey()).lastModified());
 				aZOS.putNextEntry(aZE);
 				java.nio.file.Files.copy(new File(aE.getKey()).toPath(), aZOS);
+				aZOS.closeEntry();
+			}
+			for(java.util.Map.Entry<File,String> aE : aSceneFiles.entrySet()) {
+				java.util.zip.ZipEntry aZE = new java.util.zip.ZipEntry(aName+"/"+aE.getValue());
+				aZE.setTime(aE.getKey().lastModified());
+				aZOS.putNextEntry(aZE);
+				java.nio.file.Files.copy(aE.getKey().toPath(), aZOS);
 				aZOS.closeEntry();
 			}
 			for(java.util.Map.Entry<File,String> aE : aFonts.entrySet()) {
