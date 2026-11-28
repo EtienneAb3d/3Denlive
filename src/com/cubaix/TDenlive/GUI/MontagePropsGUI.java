@@ -19,7 +19,8 @@ import com.cubaix.TDenlive.utils.StringUtils;
  * Properties of a montage (processors area, after a click in the montage list, or the montage opened in the time
  * lines): its name (editable, as the name of a media; "Master" by default for the main montage), duration, state of its
  * final rendering with a button to make it, a button opening it in the time lines (when it is not the one edited), the
- * montages it includes and those that include it (a click selects that montage in the list).
+ * characteristics of the video of its rendering (showRender(): file, date, layout, resolution per view, dynamic range,
+ * codec, sound... from ffmpeg in a thread), the montages it includes and those that include it (a click selects that montage in the list).
  */
 public class MontagePropsGUI extends CompositePanel {
 	Composite box;
@@ -33,6 +34,10 @@ public class MontagePropsGUI extends CompositePanel {
 	Composite includers;
 	Montage shown = null;
 	PropsSection occurrences;
+	//Characteristics of the rendering: rows of renderBox, made again only when renderKey (file, size, date, language) changes
+	Composite renderBox;
+	String renderKey = null;
+	static final java.util.regex.Pattern INFO_LINE = java.util.regex.Pattern.compile("\\[([^\\]]+)\\] (\\S+) - (.*)");
 
 	public MontagePropsGUI(TDenlive aTDe, Composite aParent) {
 		super(aTDe, aParent);
@@ -154,6 +159,17 @@ public class MontagePropsGUI extends CompositePanel {
 				});
 		GridData aOGD = (GridData)occurrences.box.getLayoutData();
 		aOGD.horizontalSpan = 2;
+		//Characteristics of the video of its rendering (what replaces it in the montages that include it)
+		renderBox = new Composite(box, SWT.NONE);
+		GridData aRBGD = new GridData(GridData.FILL_HORIZONTAL);
+		aRBGD.horizontalSpan = 2;
+		renderBox.setLayoutData(aRBGD);
+		GridLayout aRBGL = new GridLayout(2, false);
+		aRBGL.marginWidth = 3;
+		aRBGL.marginHeight = 4;
+		aRBGL.verticalSpacing = 1;
+		renderBox.setLayout(aRBGL);
+		renderBox.setBackground(tde.gui.colorsSwt.WHITE);
 		refresh();
 	}
 
@@ -213,6 +229,150 @@ public class MontagePropsGUI extends CompositePanel {
 		}
 	}
 
+	/**
+	 * The characteristics of aR (the video of the rendering of the montage shown, null for the main montage or none):
+	 * file, date, layout, resolution per view, dynamic range... read by ffmpeg (MediaInfo, cached) in a thread
+	 */
+	void showRender(StereoMovie aR) {
+		boolean aShow = aR != null;
+		renderBox.setVisible(aShow);
+		((GridData)renderBox.getLayoutData()).exclude = !aShow;
+		if(!aShow) {
+			renderKey = null;
+			return;
+		}
+		String aPath = aR instanceof com.cubaix.TDenlive.medias.MontagePlaceholder ? null : aR.getPathL();
+		java.io.File aF = aPath == null ? null : new java.io.File(aPath);
+		String aKey = aR.UID+"|"+aPath+"|"+(aF == null ? 0 : aF.length())+"|"+(aF == null ? 0 : aF.lastModified())+"|"+tde.config.lng;
+		if(aKey.equals(renderKey)) {
+			return;
+		}
+		renderKey = aKey;
+		java.util.LinkedHashMap<String,String> aRows = new java.util.LinkedHashMap<String,String>();
+		if(aPath == null) {
+			aRows.put(tde.gui.lngs.get("Montage.RenderPath"), tde.gui.lngs.get("Montage.RenderPlaceholder"));
+			fillRender(aRows, null);
+			return;
+		}
+		aRows.put(tde.gui.lngs.get("Montage.RenderPath"), aPath);
+		if(!aF.isFile()) {
+			aRows.put("", tde.gui.lngs.get("Montage.RenderMissing"));
+			fillRender(aRows, tde.gui.colorsSwt.RED);
+			return;
+		}
+		aRows.put(tde.gui.lngs.get("Montage.RenderDate"), java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+				.format(new java.util.Date(aF.lastModified())));
+		aRows.put(tde.gui.lngs.get("Montage.RenderLayout"), tde.gui.lngs.get(aR.origStereo == 2 ? "Montage.RenderLayoutP"
+				: (aR.origStereo == 1 ? "Montage.RenderLayoutX" : "Montage.RenderLayoutLR")));
+		java.util.LinkedHashMap<String,String> aReading = new java.util.LinkedHashMap<String,String>(aRows);
+		aReading.put("", tde.gui.lngs.get("Montage.RenderReading"));
+		fillRender(aReading, null);
+		int aOrigStereo = aR.origStereo;
+		String aLng = tde.config.lng;
+		Thread aTh = new Thread(() -> {
+			//Keys of the language entries instead of their texts: lines "[MediaInfo.Video 1 ...] MediaInfo.Resolution - 3840 x 1080"
+			String aInfo = "";
+			try {
+				aInfo = com.cubaix.TDenlive.ffmpeg.MediaInfo.describe(aPath, k -> k, aLng);
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+			}
+			java.util.HashMap<String,String> aFile = new java.util.HashMap<String,String>(), aVideo = new java.util.HashMap<String,String>()
+					, aAudio = new java.util.HashMap<String,String>();
+			for(String aLine : aInfo.split("\\R")) {
+				java.util.regex.Matcher aM = INFO_LINE.matcher(aLine.trim());
+				if(!aM.matches() || !aM.group(2).startsWith("MediaInfo.")) {
+					//Tags of the file / streams
+					continue;
+				}
+				String aG = aM.group(1);
+				java.util.HashMap<String,String> aTo = aG.equals("MediaInfo.File") ? aFile
+						: (aG.startsWith("MediaInfo.Video 1") ? aVideo : (aG.startsWith("MediaInfo.Audio 1") ? aAudio : null));
+				if(aTo != null) {
+					aTo.putIfAbsent(aM.group(2), aM.group(3));
+				}
+			}
+			tde.gui.display.asyncExec(() -> {
+				if(renderBox.isDisposed() || !aKey.equals(renderKey)) {
+					return;
+				}
+				if(aVideo.isEmpty()) {
+					aRows.put("", tde.gui.lngs.get("Montage.RenderNoInfo"));
+					fillRender(aRows, null);
+					return;
+				}
+				String aRes = aVideo.get("MediaInfo.Resolution");
+				java.util.regex.Matcher aWH = aRes == null ? null : java.util.regex.Pattern.compile("(\\d+) x (\\d+)").matcher(aRes);
+				if(aWH != null && aWH.matches()) {
+					int aW = Integer.parseInt(aWH.group(1)), aH = Integer.parseInt(aWH.group(2));
+					//Side by side: two views in the width of the file
+					int aVW = aOrigStereo == 1 || aOrigStereo == 2 ? aW/2 : aW;
+					aRows.put(tde.gui.lngs.get("Montage.RenderViewRes"), aVW+" x "+aH);
+				}
+				put(aRows, "Montage.RenderFileRes", aRes);
+				put(aRows, "MediaInfo.Dynamic", aVideo.get("MediaInfo.Dynamic"));
+				put(aRows, "MediaInfo.BitDepth", aVideo.get("MediaInfo.BitDepth"));
+				put(aRows, "MediaInfo.Fps", aVideo.get("MediaInfo.Fps"));
+				put(aRows, "MediaInfo.Duration", aFile.get("MediaInfo.Duration"));
+				put(aRows, "Montage.RenderVideoCodec", aVideo.get("MediaInfo.Codec"));
+				put(aRows, "MediaInfo.PixFmt", aVideo.get("MediaInfo.PixFmt"));
+				String aRange = aVideo.get("MediaInfo.Range");
+				put(aRows, "MediaInfo.Range", aRange == null ? null : tde.gui.lngs.get(aRange));
+				put(aRows, "MediaInfo.Colors", aVideo.get("MediaInfo.Colors"));
+				put(aRows, "MediaInfo.Bitrate", aFile.get("MediaInfo.Bitrate"));
+				put(aRows, "MediaInfo.FileSize", aFile.get("MediaInfo.FileSize"));
+				put(aRows, "MediaInfo.Container", aFile.get("MediaInfo.Container"));
+				String aSound = tde.gui.lngs.get("Montage.RenderNoSound");
+				if(!aAudio.isEmpty()) {
+					StringBuilder aS = new StringBuilder();
+					for(String aK : new String[] {"MediaInfo.Codec", "MediaInfo.SampleRate", "MediaInfo.Channels"}) {
+						if(aAudio.get(aK) != null) {
+							aS.append(aS.length() > 0 ? ", " : "").append(aAudio.get(aK));
+						}
+					}
+					aSound = aS.toString();
+				}
+				aRows.put(tde.gui.lngs.get("Montage.RenderSound"), aSound);
+				fillRender(aRows, null);
+			});
+		}, "MontageRenderInfo");
+		aTh.setDaemon(true);
+		aTh.start();
+	}
+
+	void put(java.util.LinkedHashMap<String,String> aRows, String aLabelKey, String aValue) {
+		if(aValue != null && !aValue.isEmpty()) {
+			aRows.put(tde.gui.lngs.get(aLabelKey), aValue);
+		}
+	}
+
+	/** Title + one row label / value per entry (an empty label: the value alone, in aColor when given) */
+	void fillRender(java.util.LinkedHashMap<String,String> aRows, org.eclipse.swt.graphics.Color aColor) {
+		for(org.eclipse.swt.widgets.Control aC : renderBox.getChildren()) {
+			aC.dispose();
+		}
+		Label aTitle = label(renderBox, tde.gui.lngs.get("Montage.RenderVideo"), true);
+		GridData aTGD = new GridData(GridData.FILL_HORIZONTAL);
+		aTGD.horizontalSpan = 2;
+		aTitle.setLayoutData(aTGD);
+		for(java.util.Map.Entry<String,String> aE : aRows.entrySet()) {
+			Label aK = label(renderBox, aE.getKey().isEmpty() ? "" : aE.getKey(), false);
+			aK.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false));
+			Label aV = label(renderBox, aE.getValue(), false);
+			//Wraps in the width of the panel (a long path)
+			GridData aVGD = new GridData(GridData.FILL_HORIZONTAL);
+			aVGD.widthHint = 50;
+			aV.setLayoutData(aVGD);
+			aV.setToolTipText(aE.getValue());
+			if(aE.getKey().isEmpty()) {
+				aV.setForeground(aColor != null ? aColor : tde.gui.colorsSwt.GRAY);
+			}
+		}
+		box.layout(true, true);
+		container.layout(true, true);
+	}
+
 	/** Shows the properties of aM */
 	public void setMontage(Montage aM) {
 		shown = aM;
@@ -270,6 +430,7 @@ public class MontagePropsGUI extends CompositePanel {
 					, StringUtils.time2Clock(aC.getStartTimeMS()+aC.getDurationMS())});
 			aDatas.add(aO);
 		}
+		showRender(aRender);
 		occurrences.fill(aRows, aDatas);
 		occurrences.box.setVisible(!aM.isMain());
 		((GridData)occurrences.box.getLayoutData()).exclude = aM.isMain();
