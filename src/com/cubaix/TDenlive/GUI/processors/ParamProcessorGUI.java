@@ -66,6 +66,12 @@ public class ParamProcessorGUI extends ProcessorGUI {
 		}
 	}
 
+	/** Widgets of a subclass between the K row and the parameters (called by the constructor of this class) */
+	protected void beforeParams() {}
+
+	/** Widgets of a subclass after the parameters (called by the constructor of this class) */
+	protected void afterParams() {}
+
 	void changed() {
 		if(!pp.isAudio()) {
 			tde.gui.monitorGUI.redraw();
@@ -104,6 +110,7 @@ public class ParamProcessorGUI extends ProcessorGUI {
 			}
 		};
 		lkf.setSelection(aSelectedKey);
+		beforeParams();
 
 		Param[] aPs = pp.params();
 		widgets = new Object[aPs.length];
@@ -151,6 +158,11 @@ public class ParamProcessorGUI extends ProcessorGUI {
 			infoL.setForeground(tde.gui.colorsSwt.VIOLET);
 			infoL.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
 		}
+		//The processors that can make an SDR clip HDR (Processor.canExceedSdrWhite())
+		if(pp instanceof com.cubaix.TDenlive.processors.ColorTemperature || pp instanceof com.cubaix.TDenlive.processors.ColorBalance) {
+			addHdrNotice(wgt);
+		}
+		afterParams();
 
 		lkf.change(lkf.displayKey(lkf.getSelection()));
 		tde.timeLineStack.addTimeListener(this);

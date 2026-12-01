@@ -440,6 +440,18 @@ public class MonitorControlGUI extends CompositePanel {
 	}
 	
 	/**
+	 * HDR computation of the monitor on / off (work mode, as the HDR combo, and the mode of the monitor now)
+	 */
+	public void setMonitorHdr(boolean aOn) {
+		tde.config.processingHdr[TDConfig.PROCESSING_MODE_WORK] = aOn;
+		tde.config.processingHdr[tde.gui.monitorGUI.processingMode] = aOn;
+		if(processingHdr != null && !processingHdr.isDisposed()) {
+			processingHdr.setText(aOn?TDConfig.HDRLIST[1]:TDConfig.HDRLIST[0]);
+		}
+		tde.gui.monitorGUI.redraw();
+	}
+
+	/**
 	 * State and icon of the edges view button (the monitor's edge detector is set apart)
 	 */
 	void setEdgesViewOn(boolean aOn) {

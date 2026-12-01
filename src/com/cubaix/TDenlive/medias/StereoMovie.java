@@ -21,6 +21,18 @@ import com.cubaix.TDenlive.utils.StringUtils;
 import com.cubaix.TDenlive.xml.XmlObject;
 
 public class StereoMovie extends StereoImage {
+	@Override
+	public boolean isHdrSource() {
+		return (pathL != null && com.cubaix.TDenlive.ffmpeg.Ffmpeg.hdrTransfer(pathL) != null)
+				|| (pathR != null && !pathR.equals(pathL) && com.cubaix.TDenlive.ffmpeg.Ffmpeg.hdrTransfer(pathR) != null);
+	}
+
+	/** HDR source coded HLG (relative: its display depends on the peak of the screen, Clip.hlgPeakNits) */
+	@Override
+	public boolean isHlgSource() {
+		return pathL != null && "HLG".equals(com.cubaix.TDenlive.ffmpeg.Ffmpeg.hdrTransfer(pathL));
+	}
+
 	VideoReader leftReader = null;
 	VideoReader rightReader = null;
 	String thumbKey = null;//Orientation of the current thumbnail
@@ -499,11 +511,11 @@ public class StereoMovie extends StereoImage {
 			if(aPath == null || (aPath == pathR && pathR.equals(pathL))) {
 				continue;
 			}
-			//The work copy and the texture copy (3D models)
-			for(boolean aTex : new boolean[] {false, true}) {
+			//The work copy, the texture copy (3D models) and the HDR work copy
+			for(int aKind = 0;aKind < 3;aKind++) {
 				try {
-					File aFrom = new File(aTex ? StringUtils.path2texturecopy(aPath, aFromDir) : StringUtils.path2workingcopy(aPath, aFromDir));
-					File aTo = new File(aTex ? StringUtils.path2texturecopy(aPath, aToDir) : StringUtils.path2workingcopy(aPath, aToDir));
+					File aFrom = new File(aKind == 1 ? StringUtils.path2texturecopy(aPath, aFromDir) : aKind == 2 ? StringUtils.path2hdrcopy(aPath, aFromDir) : StringUtils.path2workingcopy(aPath, aFromDir));
+					File aTo = new File(aKind == 1 ? StringUtils.path2texturecopy(aPath, aToDir) : aKind == 2 ? StringUtils.path2hdrcopy(aPath, aToDir) : StringUtils.path2workingcopy(aPath, aToDir));
 					//Not a legacy one next to the video (still found from the new folder), not one being made
 					if(!aFrom.isFile() || aTo.exists() || !aFrom.getAbsoluteFile().getParentFile().equals(new File(aFromDir).getAbsoluteFile())) {
 						continue;

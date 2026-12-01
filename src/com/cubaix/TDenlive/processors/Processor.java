@@ -197,6 +197,13 @@ public abstract class Processor {
 	public boolean setDisplayKeyGT(long aTime) {return false;}
 	public abstract Image process2Swt(Media aMedia,int aProcessingMode,Rectangle aTargetSize,long aTime);
 	public abstract void process2Awt(Media aMedia,int aProcessingMode,long aTime);
+
+	/**
+	 * Called instead of process2Awt() while the processor is not active (Clip.reBuild()): an analysis of its input
+	 * that must not change it (HdrCompression: the graphs of its panel); nothing by default
+	 */
+	public void analyseInactive(Media aMedia,int aProcessingMode,long aTime) {
+	}
 	/**
 	 * Sound processing, for the processors of the audio clips.
 	 * aBuf holds aNbFrames interleaved stereo samples (L R, -1..1) of the clip,
@@ -206,6 +213,22 @@ public abstract class Processor {
 	/**
 	 * True for the processors working on the sound (only for the audio clips)
 	 */
+	/**
+	 * True: the processor works on the HDR values (HdrCompression): the rendering window asks to compute in HDR when
+	 * the processing of the RENDER mode is SDR (RendererGUI.usesHdrCompression())
+	 */
+	public boolean needsHdrSource() {
+		return false;
+	}
+
+	/**
+	 * True: the processor can bring an image above the SDR white (an SDR source made HDR by it): its clip gets the
+	 * default compression for an SDR output, as an HDR source (Clip.defaultCompression()). False by default
+	 */
+	public boolean canExceedSdrWhite() {
+		return false;
+	}
+
 	public boolean isAudio() {return false;}
 
 	/**

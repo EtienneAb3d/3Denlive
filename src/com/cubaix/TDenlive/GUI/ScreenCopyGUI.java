@@ -37,10 +37,29 @@ public class ScreenCopyGUI {
 		TDeGUI aGUI = aTDe.gui;
 		Menu aMenu = new Menu(aButton.getShell(), SWT.POP_UP);
 		int aMode = aGUI.monitorGUI != null ? aGUI.monitorGUI.processingMode : TDConfig.PROCESSING_MODE_WORK;
-		item(aMenu, aGUI.lngs.get("Copy.Monitor").replace("%RES%", ""+aTDe.config.processingResValues[aMode])
-				, aGUI.imgsSwt.getIcon("camera.png"), () -> copyMonitor(aTDe));
-		item(aMenu, aGUI.lngs.get("Copy.Window"), null, () -> copyWindow(aTDe));
-		item(aMenu, aGUI.lngs.get("Copy.Screen"), null, () -> copyScreen(aTDe));
+		String aRes = ""+aTDe.config.processingResValues[aMode];
+		if(canCopyHdr(aTDe)) {
+			//The monitor computed in HDR: an SDR copy (image) or an HDR one (AVIF)
+			item(aMenu, aGUI.lngs.get("Copy.MonitorSdr").replace("%RES%", aRes)
+					, aGUI.imgsSwt.getIcon("camera.png"), () -> copyMonitor(aTDe, false));
+			item(aMenu, aGUI.lngs.get("Copy.MonitorHdr").replace("%RES%", aRes)
+					, aGUI.imgsSwt.getIcon("camera.png"), () -> copyMonitor(aTDe, true));
+		}
+		else {
+			item(aMenu, aGUI.lngs.get("Copy.Monitor").replace("%RES%", aRes)
+					, aGUI.imgsSwt.getIcon("camera.png"), () -> copyMonitor(aTDe, false));
+		}
+		if(isMac() && aGUI.monitorGUI != null && aGUI.monitorGUI.isHdrShown()) {
+			//The monitor shown in HDR: SDR captures, or HDR ones holding the HDR image of the monitor (AVIF)
+			item(aMenu, aGUI.lngs.get("Copy.WindowSdr"), null, () -> copyWindow(aTDe, false));
+			item(aMenu, aGUI.lngs.get("Copy.WindowHdr"), null, () -> copyWindow(aTDe, true));
+			item(aMenu, aGUI.lngs.get("Copy.ScreenSdr"), null, () -> copyScreen(aTDe, false));
+			item(aMenu, aGUI.lngs.get("Copy.ScreenHdr"), null, () -> copyScreen(aTDe, true));
+		}
+		else {
+			item(aMenu, aGUI.lngs.get("Copy.Window"), null, () -> copyWindow(aTDe, false));
+			item(aMenu, aGUI.lngs.get("Copy.Screen"), null, () -> copyScreen(aTDe, false));
+		}
 		Rectangle aB = aButton.getBounds();
 		Point aP = aButton.getParent().toDisplay(aB.x, aB.y+aB.height);
 		aMenu.setLocation(aP);
@@ -77,8 +96,30 @@ public class ScreenCopyGUI {
 		return System.getProperty("os.name").toLowerCase().contains("mac");
 	}
 
-	/** The monitor in its view mode at the resolution of its processing mode, the part shown by its zoom and position */
-	static void copyMonitor(TDenlive aTDe) {
+	/**
+	 * True if the monitor can be copied in HDR: its processing mode computed in HDR, a view mode with an HDR image
+	 * (side by side, one eye, a two-color anaglyph; not the interlaced ones)
+	 */
+	static boolean canCopyHdr(TDenlive aTDe) {
+		MonitorGUI aMon = aTDe.gui.monitorGUI;
+		if(aMon == null || aMon.mixer == null || !aTDe.config.processingHdr[aMon.processingMode]) {
+			return false;
+		}
+		return aMon.mixer.canMixHdr() || anaglyphType(aMon.mixer) != null;
+	}
+
+	static String anaglyphType(com.cubaix.TDenlive.processors.Mixer aMixer) {
+		return aMixer instanceof com.cubaix.TDenlive.processors.AnaMixer
+				? ((com.cubaix.TDenlive.processors.AnaMixer)aMixer).anaglyphType() : null;
+	}
+
+	/**
+	 * The monitor in its view mode at the resolution of its processing mode, the part shown by its zoom and position;
+	 * aHdr: its values above the SDR white kept, as an HDR AVIF (HdrStill, transfer HLG when the HDR output of the
+	 * videos is HLG, else PQ) put on the clipboard as AVIF data and as a file; else an SDR image (the HDR clips tone
+	 * mapped by the default compression, as on an SDR monitor)
+	 */
+	static void copyMonitor(TDenlive aTDe, boolean aHdr) {
 		TDeGUI aGUI = aTDe.gui;
 		MonitorGUI aMon = aGUI.monitorGUI;
 		if(aMon == null || aMon.media == null || aMon.mixer == null) {
@@ -100,31 +141,61 @@ public class ScreenCopyGUI {
 		Thread aTh = new Thread(() -> {
 			ImageData aID = null;
 			String aErr = null;
+			String aHdrPath = null;
 			try {
 				BufferedImage aL, aR;
 				//Not during an image of the AI hole filling precomputation, nor of the monitor
 				com.cubaix.TDenlive.processors.Inpainting.Precomputer.suspend();
 				try {
 					synchronized(aMon) {
-						long aT = aMedia.getRequestedTimePosMS();
-						aMedia.reBuild(aMode, aT);
-						aL = aMedia.getFinalLeft(aMode, aT);
-						aR = aMedia.getFinalRight(aMode, aT);
+						//SDR or HDR whatever the display of the monitor
+						com.cubaix.TDenlive.processors.HdrCompression.monitorCopySdr = !aHdr;
+						try {
+							long aT = aMedia.getRequestedTimePosMS();
+							aMedia.reBuild(aMode, aT);
+							aL = aMedia.getFinalLeft(aMode, aT);
+							aR = aMedia.getFinalRight(aMode, aT);
+						}
+						finally {
+							com.cubaix.TDenlive.processors.HdrCompression.monitorCopySdr = null;
+						}
 					}
 				}
 				finally {
 					com.cubaix.TDenlive.processors.Inpainting.Precomputer.resume();
+					//The monitor computed again in its own range
+					aGUI.display.asyncExec(aMon::redraw);
 				}
 				if(aL == null || aR == null) {
 					throw new Exception(aGUI.lngs.get("Copy.MonitorEmpty"));
 				}
-				//At the size of the views: one view (anaglyph...) or both side by side
-				Image aI = aMixer.mix2Swt(aL, aR, aMode, new Rectangle(0, 0, 2*aL.getWidth(), aL.getHeight()));
-				try {
-					aID = aI.getImageData();
+				if(aHdr) {
+					BufferedImage aBI;
+					String aAna = anaglyphType(aMixer);
+					if(aMixer.canMixHdr()) {
+						aBI = aMixer.mix2Hdr(aL, aR, aMode, new Rectangle(0, 0, aMixer.getNbViews()*aL.getWidth(), aL.getHeight()));
+					}
+					else {
+						aBI = com.cubaix.TDenlive.utils.HdrStill.anaglyph(
+								TDeGUI.zoomedHdr(aL, aMixer.getZoom(), aMixer.getX(), aMixer.getY())
+								, TDeGUI.zoomedHdr(aR, aMixer.getZoom(), aMixer.getX(), aMixer.getY()), aAna);
+					}
+					if(aBI == null) {
+						throw new Exception(aGUI.lngs.get("Copy.MonitorEmpty"));
+					}
+					java.io.File aF = hdrCopyFile();
+					com.cubaix.TDenlive.utils.HdrStill.save(aF.getAbsolutePath(), aBI, hdrTransfer(aTDe));
+					aHdrPath = aF.getAbsolutePath();
 				}
-				finally {
-					aI.dispose();
+				else {
+					//At the size of the views: one view (anaglyph...) or both side by side
+					Image aI = aMixer.mix2Swt(aL, aR, aMode, new Rectangle(0, 0, 2*aL.getWidth(), aL.getHeight()));
+					try {
+						aID = aI.getImageData();
+					}
+					finally {
+						aI.dispose();
+					}
 				}
 			}
 			catch(Throwable t) {
@@ -132,13 +203,17 @@ public class ScreenCopyGUI {
 				aErr = t.getMessage() == null ? t.toString() : t.getMessage();
 			}
 			final ImageData aFID = aID;
+			final String aFHdr = aHdrPath;
 			final String aFErr = aErr;
 			aGUI.display.asyncExec(() -> {
 				if(aGUI.shell.isDisposed()) {
 					return;
 				}
 				aGUI.shell.setCursor(null);
-				if(aFID != null) {
+				if(aFHdr != null) {
+					hdrToClipboard(aTDe, aFHdr);
+				}
+				else if(aFID != null) {
 					toClipboard(aTDe, aFID);
 				}
 				else {
@@ -151,19 +226,27 @@ public class ScreenCopyGUI {
 	}
 
 	/** The main window of the application */
-	static void copyWindow(TDenlive aTDe) {
-		copyArea(aTDe, aTDe.gui.shell.getBounds());
+	static void copyWindow(TDenlive aTDe, boolean aHdr) {
+		copyArea(aTDe, aTDe.gui.shell.getBounds(), aHdr);
 	}
 
 	/** The whole screen holding the main window */
-	static void copyScreen(TDenlive aTDe) {
-		copyArea(aTDe, aTDe.gui.shell.getMonitor().getBounds());
+	static void copyScreen(TDenlive aTDe, boolean aHdr) {
+		copyArea(aTDe, aTDe.gui.shell.getMonitor().getBounds(), aHdr);
 	}
 
-	/** The area aR of the screen (display coordinates) */
-	static void copyArea(TDenlive aTDe, Rectangle aR) {
+	/**
+	 * The area aR of the screen (display coordinates); aHdr (macOS, monitor shown in HDR): the capture of the system
+	 * (SDR: screencapture has no HDR option), with the HDR image of the monitor put back at its place, as an HDR
+	 * AVIF (see hdrToClipboard())
+	 */
+	static void copyArea(TDenlive aTDe, Rectangle aR, boolean aHdr) {
 		shutter();
 		try {
+			if(aHdr && isMac()) {
+				copyAreaHdr(aTDe, aR);
+				return;
+			}
 			if(isMac()) {
 				//-x: no sound of its own, -c: to the clipboard, -R: the area (points)
 				Process aP = new ProcessBuilder("/usr/sbin/screencapture", "-x", "-c", "-R"
@@ -197,6 +280,76 @@ public class ScreenCopyGUI {
 		}
 	}
 
+	static void copyAreaHdr(TDenlive aTDe, Rectangle aR) throws Exception {
+		TDeGUI aGUI = aTDe.gui;
+		Rectangle aMonR = new Rectangle(0, 0, 0, 0);
+		BufferedImage aMon = aGUI.monitorGUI != null ? aGUI.monitorGUI.hdrShown(aMonR) : null;
+		java.io.File aPng = java.io.File.createTempFile("3De_capture_", ".png");
+		Process aP = new ProcessBuilder("/usr/sbin/screencapture", "-x", "-t", "png", "-R"
+				, aR.x+","+aR.y+","+aR.width+","+aR.height, aPng.getAbsolutePath()).redirectErrorStream(true).start();
+		String aOut = new String(aP.getInputStream().readAllBytes());
+		int aExit = aP.waitFor();
+		if(aExit != 0 || !aPng.isFile()) {
+			throw new Exception("screencapture "+aExit+" "+aOut.trim());
+		}
+		aGUI.shell.setCursor(aGUI.waitCursor);
+		Thread aTh = new Thread(() -> {
+			String aErr = null, aPath = null;
+			try {
+				BufferedImage aCap = javax.imageio.ImageIO.read(aPng);
+				if(aCap == null) {
+					throw new Exception("capture not read");
+				}
+				BufferedImage aF = com.cubaix.TDenlive.utils.HdrStill.toFloat(aCap);
+				if(aMon != null) {
+					//Points -> pixels of the capture (Retina: 2)
+					double aK = aCap.getWidth()/(double)aR.width;
+					java.awt.geom.AffineTransform aAT = java.awt.geom.AffineTransform.getTranslateInstance(
+							(aMonR.x-aR.x)*aK, (aMonR.y-aR.y)*aK);
+					aAT.scale(aMonR.width*aK/aMon.getWidth(), aMonR.height*aK/aMon.getHeight());
+					com.cubaix.TDenlive.utils.FloatDraw.draw(aF, aMon, aAT, 1f);
+				}
+				aPath = hdrCopyFile().getAbsolutePath();
+				com.cubaix.TDenlive.utils.HdrStill.save(aPath, aF, hdrTransfer(aTDe));
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+				aErr = t.getMessage() == null ? t.toString() : t.getMessage();
+			}
+			finally {
+				aPng.delete();
+			}
+			final String aFPath = aPath, aFErr = aErr;
+			aGUI.display.asyncExec(() -> {
+				if(aGUI.shell.isDisposed()) {
+					return;
+				}
+				aGUI.shell.setCursor(null);
+				if(aFPath != null) {
+					hdrToClipboard(aTDe, aFPath);
+				}
+				else {
+					error(aTDe, aFErr);
+				}
+			});
+		}, "3De-CopyAreaHdr");
+		aTh.setDaemon(true);
+		aTh.start();
+	}
+
+	/** New file of an HDR copy (AVIF) in the temporary folder */
+	static java.io.File hdrCopyFile() {
+		java.io.File aDir = new java.io.File(System.getProperty("java.io.tmpdir"), "3Denlive_Copies");
+		aDir.mkdirs();
+		return new java.io.File(aDir, "3Denlive_"+new java.text.SimpleDateFormat("yyyyMMdd_HHmmss_SSS").format(new java.util.Date())
+				+com.cubaix.TDenlive.utils.HdrStill.EXT);
+	}
+
+	/** Transfer of the HDR copies: HLG when the HDR output of the videos is HLG, else PQ */
+	static String hdrTransfer(TDenlive aTDe) {
+		return "HLG".equals(aTDe.config.renderOutputHdr) ? "HLG" : "PQ";
+	}
+
 	static void toClipboard(TDenlive aTDe, ImageData aID) {
 		Clipboard aCB = new Clipboard(aTDe.gui.display);
 		try {
@@ -204,6 +357,50 @@ public class ScreenCopyGUI {
 		}
 		finally {
 			aCB.dispose();
+		}
+	}
+
+	/**
+	 * The HDR AVIF file aPath on the clipboard: its data (type public.avif: the applications reading the AVIF images)
+	 * and the file itself (Finder, mail, messages...); no SDR image with it, an application could take it instead
+	 */
+	static void hdrToClipboard(TDenlive aTDe, String aPath) {
+		try {
+			byte[] aData = java.nio.file.Files.readAllBytes(java.nio.file.Path.of(aPath));
+			Clipboard aCB = new Clipboard(aTDe.gui.display);
+			try {
+				aCB.setContents(new Object[] {aData, new String[] {aPath}}
+						, new Transfer[] {AvifTransfer.INSTANCE, org.eclipse.swt.dnd.FileTransfer.getInstance()});
+			}
+			finally {
+				aCB.dispose();
+			}
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+			error(aTDe, t.getMessage() == null ? t.toString() : t.getMessage());
+		}
+	}
+
+	/** Raw AVIF data on the clipboard (type public.avif on macOS, image/avif elsewhere) */
+	static class AvifTransfer extends org.eclipse.swt.dnd.ByteArrayTransfer {
+		static final String NAME = isMac() ? "public.avif" : "image/avif";
+		static final int ID = registerType(NAME);
+		static final AvifTransfer INSTANCE = new AvifTransfer();
+
+		@Override
+		protected String[] getTypeNames() {
+			return new String[] {NAME};
+		}
+
+		@Override
+		protected int[] getTypeIds() {
+			return new int[] {ID};
+		}
+
+		@Override
+		protected boolean validate(Object aO) {
+			return aO instanceof byte[];
 		}
 	}
 

@@ -29,6 +29,27 @@ import org.eclipse.swt.widgets.Display;
 import com.cubaix.TDenlive.TDConfig;
 
 public class ImageUtils {
+	/**
+	 * aHdr: an HDR still image (coded HLG / PQ, or with an ISO 21496-1 gain map) read with its HDR values as a float
+	 * image (HdrImage); the others as loadImage(aPath)
+	 */
+	static public final BufferedImage loadImage(String aPath,boolean aHdr) throws Exception {
+		if(aHdr) {
+			BufferedImage aBI = HdrImage.load(aPath);
+			if(aBI != null) {
+				return aBI;
+			}
+		}
+		else {
+			//An image coded HLG / PQ for an SDR processing: the default compression (an image with a gain map: its SDR base)
+			BufferedImage aBI = HdrImage.loadSdr(aPath);
+			if(aBI != null) {
+				return aBI;
+			}
+		}
+		return loadImage(aPath);
+	}
+
 	static public final BufferedImage loadImage(String aPath) throws Exception {
 		if(aPath.toLowerCase().endsWith(".pgm")) {
 			return PGMIO.read(aPath);
@@ -74,8 +95,15 @@ public class ImageUtils {
 		return aBI;
 	}
 	
+	/**
+	 * aBI written as a PNG. A float image (HDR processing) in 8 bits, its values clamped to the SDR white
+	 * (FloatDraw.clamped()): ImageIO has no writer for it and returned false without writing anything (instant images
+	 * of an HDR rendering missing). A failure throws.
+	 */
 	static public final void saveImage(String aPath,BufferedImage aBI) throws Exception {
-		ImageIO.write(aBI, "png", new File(aPath));
+		if(!ImageIO.write(FloatDraw.clamped(aBI), "png", new File(aPath))) {
+			throw new java.io.IOException("No PNG writer for this image: "+aPath);
+		}
 	}
 	
 	/**

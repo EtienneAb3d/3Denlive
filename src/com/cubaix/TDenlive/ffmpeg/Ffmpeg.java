@@ -113,6 +113,37 @@ public class Ffmpeg {
 	 */
 	public static volatile boolean hdrRendering = false;
 
+	static java.util.Set<String> encoders = null;
+
+	/** The ffmpeg found has the encoder aName (libx265, libaom-av1...): its list read once from `ffmpeg -encoders` */
+	public static synchronized boolean hasEncoder(String aName) {
+		if(encoders == null) {
+			java.util.Set<String> aSet = new java.util.HashSet<String>();
+			String aFfmpeg = ffmpegPath();
+			if(aFfmpeg != null) {
+				try {
+					Process aP = new ProcessBuilder(aFfmpeg, "-hide_banner", "-encoders").redirectErrorStream(true).start();
+					try(BufferedReader aR = new BufferedReader(new InputStreamReader(aP.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+						String aL;
+						while((aL = aR.readLine()) != null) {
+							//" V....D libx265              libx265 H.265 / HEVC"
+							java.util.regex.Matcher aM = java.util.regex.Pattern.compile("^\\s*[VAS][.A-Z]{5}\\s+(\\S+)\\s.*").matcher(aL);
+							if(aM.matches()) {
+								aSet.add(aM.group(1));
+							}
+						}
+					}
+					aP.waitFor();
+				}
+				catch(Throwable t) {
+					t.printStackTrace(System.err);
+				}
+			}
+			encoders = aSet;
+		}
+		return encoders.contains(aName);
+	}
+
 	/** The ffmpeg found has the zscale filter (libzimg), needed by the tone mapping */
 	public static boolean hasZscale() {
 		if(hasZscale == null) {
@@ -144,20 +175,86 @@ public class Ffmpeg {
 	}
 
 	/**
-	 * Tone mapping of an HDR video (HLG / PQ, BT.2020) to SDR BT.709 for the 8-bit images of the application (monitor,
-	 * work copies, film strips, SDR renderings), so that it is not shown dark and dull: linear light (100 nits = SDR
-	 * white), BT.2020 -> BT.709, Mobius curve (keeps the levels up to the white, compresses the highlights), BT.709.
-	 * Null for an SDR video (or without zscale). To put first in the -vf of a decoding of aPath
+	 * Conversion of an HDR video (HLG / PQ, BT.2020) to SDR for the 8-bit images of the application (work / texture
+	 * copies, monitor in SDR, SDR renderings, film strips, depth maps...), the same as the HDR compression processor
+	 * with its default values, so that adding it changes nothing before its settings are changed: linear light
+	 * (1 = 203 nits, as hdrLinearFilter()), BT.2020 -> BT.709 in linear light (as the HDR decoding: for an anaglyph
+	 * the conversion of the whole image, Anaglyph.bt2020To709(); the negative results clipped by the table), the
+	 * sigmoid of HdrCompression with its default values by a 1D table (sigmoidLut(): linear light -> value on the sRGB
+	 * curve, the encoding of the images of the application), then RGB 8 bits at full color resolution (gbrp, no
+	 * matrix: the anaglyph layers kept apart). Before: the Mobius curve of ffmpeg (an anaglyph: its HLG signal shown
+	 * as it is), another image than with the processor. Null for an SDR video (or without zscale / the table). To
+	 * put first in the -vf of a decoding of aPath
 	 */
 	public static String sdrFilter(String aPath) {
-		if(isAnaglyph(aPath)) {
-			return anaglyphFilter(aPath);
-		}
 		if(hdrTransfer(aPath) == null || !hasZscale()) {
 			return null;
 		}
-		return "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=0"
-				+ ",zscale=t=bt709:m=bt709:r=tv,format=yuv420p";
+		String aLut = sigmoidLut();
+		if(aLut == null) {
+			return null;
+		}
+		return "zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,format=gbrpf32le,lut1d=file="+aLut+",format=gbrp";
+	}
+
+	/**
+	 * sdrFilter() resized to aW x aH in its linear float part, before the table (as the HDR decoding resized by zscale
+	 * before the processor: the same image; resized after the table, by -s in 8 bits, the strong edges differed by up
+	 * to 113 / 255); null as sdrFilter()
+	 */
+	public static String sdrFilter(String aPath,int aW,int aH) {
+		String aF = sdrFilter(aPath);
+		if(aF == null || aW <= 0 || aH <= 0) {
+			return aF;
+		}
+		return aF.replace(",lut1d=", ",zscale=w="+aW+":h="+aH+":f=bilinear,format=gbrpf32le,lut1d=");
+	}
+
+	//Domain of the table of the sigmoid in linear light (x the SDR white): 32 = 6500 nits, the values above at its end
+	static final double LUT_DOMAIN = 32;
+	static final int LUT_SIZE = 65536;
+	static String sigmoidLutPath = null;
+
+	/**
+	 * 1D table (.cube) of the default sigmoid of HdrCompression: linear light 0..LUT_DOMAIN -> value on the sRGB curve,
+	 * written once per set of default values in the temporary folder; its path escaped for a filter graph of ffmpeg,
+	 * null on failure
+	 */
+	static synchronized String sigmoidLut() {
+		if(sigmoidLutPath != null) {
+			return sigmoidLutPath;
+		}
+		try {
+			double[] aV = com.cubaix.TDenlive.processors.HdrCompression.defaultValues();
+			com.cubaix.TDenlive.processors.HdrCompression.Sigmoid aS = new com.cubaix.TDenlive.processors.HdrCompression.Sigmoid(aV);
+			String aKey = Integer.toHexString(java.util.Arrays.toString(aV).hashCode());
+			File aF = new File(System.getProperty("java.io.tmpdir"), "3De_hdr_sigmoid_"+aKey+".cube");
+			if(!aF.isFile() || aF.length() == 0) {
+				File aTmp = new File(aF.getPath()+".tmp");
+				try(java.io.PrintWriter aW = new java.io.PrintWriter(aTmp, "US-ASCII")) {
+					aW.println("TITLE \"3Denlive HDR sigmoid\"");
+					aW.println("LUT_1D_SIZE "+LUT_SIZE);
+					aW.println("DOMAIN_MIN 0 0 0");
+					aW.println("DOMAIN_MAX "+LUT_DOMAIN+" "+LUT_DOMAIN+" "+LUT_DOMAIN);
+					for(int i = 0;i < LUT_SIZE;i++) {
+						double aO = com.cubaix.TDenlive.processors.HdrCompression.toValue(aS.map(i*LUT_DOMAIN/(LUT_SIZE-1)));
+						String aT = String.format(java.util.Locale.ROOT, "%.6f", aO);
+						aW.println(aT+" "+aT+" "+aT);
+					}
+				}
+				aF.delete();
+				if(!aTmp.renameTo(aF)) {
+					return null;
+				}
+			}
+			//Filter graph: '/' everywhere, ':' and '\'' escaped
+			sigmoidLutPath = aF.getAbsolutePath().replace('\\', '/').replace(":", "\\:").replace("'", "\\'");
+			return sigmoidLutPath;
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+			return null;
+		}
 	}
 
 	//Videos imported as anaglyphs (absolute paths, StereoImage.loadImageLR()): their color layers are views, kept apart
@@ -171,28 +268,6 @@ public class Ffmpeg {
 
 	public static boolean isAnaglyph(String aPath) {
 		return aPath != null && ANAGLYPHS.contains(new File(aPath).getAbsolutePath());
-	}
-
-	/**
-	 * Decoding of an anaglyph video: each color layer is a view, so nothing may mix them. The tone mapping of
-	 * sdrFilter() does (BT.2020 -> BT.709 primaries: R709 = 1.66 R - 0.59 G - 0.07 B, the dark post of the cyan view
-	 * became a bright ghost in the red view; the Mobius curve scaling the 3 layers by the strongest; the 4:2:0 output
-	 * halving the colors, where the red / cyan separation lies). HLG: shown as it is (its signal is made for SDR
-	 * screens), only the YUV BT.2020 -> RGB conversion at full color resolution; PQ: each layer to linear light then
-	 * to BT.709 on its own (highlights clipped); SDR: null (plain decoding, full color resolution)
-	 */
-	static String anaglyphFilter(String aPath) {
-		String aT = hdrTransfer(aPath);
-		if(aT == null) {
-			return null;
-		}
-		if("HLG".equals(aT)) {
-			return "scale=in_color_matrix=bt2020:in_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=gbrp";
-		}
-		if(!hasZscale()) {
-			return null;
-		}
-		return "zscale=t=linear:npl=100,format=gbrpf32le,zscale=t=bt709,format=gbrp";
 	}
 
 	static String findFfmpeg() {
@@ -244,13 +319,26 @@ public class Ffmpeg {
 		return "zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,format=gbrpf32le";
 	}
 
+	/**
+	 * hdrLinearFilter() for the file aPath: an anaglyph is only linearized, layer by layer, its BT.2020 primaries
+	 * kept, then converted as a whole by Anaglyph.bt2020To709() before the views are separated: BT.2020 -> BT.709 mixed the layers, the views
+	 * (Anaglyph.view(), separated at the loading) would take light from each other
+	 */
+	public static String hdrLinearFilter(String aPath) {
+		if(isAnaglyph(aPath)) {
+			return "zscale=t=linear:npl=203,format=gbrpf32le";
+		}
+		return hdrLinearFilter();
+	}
+
 	//Linear light -> value of the float images (sRGB curve, extended above 1), indexed by the square root of the
 	//linear value: SQRT_MAX^2 = 64 x the SDR white (13000 nits, above the 10000 of PQ)
-	static final int ENC_SIZE = 1 << 16;
-	static final double SQRT_MAX = 8;
+	public static final int ENC_SIZE = 1 << 16;
+	public static final double SQRT_MAX = 8;
 	static float[] ENC = null;
 
-	static synchronized float[] encodeTable() {
+	/** The table: value of the linear light l at the index (int)(min(SQRT_MAX, sqrt(l)) * ENC_SIZE / SQRT_MAX + 0.5) */
+	public static synchronized float[] encodeTable() {
 		if(ENC == null) {
 			float[] aT = new float[ENC_SIZE+1];
 			for(int i = 0;i <= ENC_SIZE;i++) {

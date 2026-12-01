@@ -270,5 +270,58 @@ public class TimeControllerGUI extends ProcessorGUI {
 				}
 			}
 		};
+
+		addHlgPeak(aWGT, aClip);
+	}
+
+	//Slider of the peak luminance of the HLG display: log2(nits / 1000) x HLG_SCALE
+	static final double HLG_SCALE = 1000;
+
+	/**
+	 * An HLG source with a mode computed in HDR: the peak luminance of the display it is shown for (Clip.hlgPeakNits,
+	 * utils.HlgPeak), logarithmic slider, 1000 nits (BT.2100) at the middle button
+	 */
+	void addHlgPeak(Composite aWGT, Clip aClip) {
+		boolean aHdr = false;
+		for(int m = 0;m < tde.config.processingHdr.length;m++) {
+			aHdr |= tde.config.processingHdr[m];
+		}
+		if(!aHdr || aClip.getMedia() == null || !aClip.getMedia().isHlgSource()) {
+			return;
+		}
+		Label aL = new Label(aWGT, SWT.WRAP);
+		aL.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
+		aL.setBackground(tde.gui.colorsSwt.WHITE);
+		aL.setForeground(tde.gui.colorsSwt.CUBAIX_BLUE);
+		tde.gui.tip(aL, "HlgPeak");
+		Runnable aShow = () -> {
+			long aN = Math.round(aClip.hlgPeakNits);
+			aL.setText(tde.gui.lngs.get("TimeController.HlgPeak").replace("%N%", ""+aN)
+					+(aN == Math.round(com.cubaix.TDenlive.utils.HlgPeak.REF_NITS) ? " "+tde.gui.lngs.get("TimeController.HlgPeakNorm") : ""));
+		};
+		aShow.run();
+		new com.cubaix.TDenlive.GUI.widgets.LabelScale(tde, aWGT, tde.gui.lngs.get("TimeController.HlgPeakLetter")
+				, toHlgSlider(com.cubaix.TDenlive.utils.HlgPeak.MIN_NITS), 0, toHlgSlider(com.cubaix.TDenlive.utils.HlgPeak.MAX_NITS)
+				, toHlgSlider(aClip.hlgPeakNits)) {
+			@Override
+			public void change(int aValue) {
+				double aN = com.cubaix.TDenlive.utils.HlgPeak.REF_NITS*Math.pow(2, aValue/HLG_SCALE);
+				//Whole tens of nits
+				aClip.hlgPeakNits = Math.max(com.cubaix.TDenlive.utils.HlgPeak.MIN_NITS
+						, Math.min(com.cubaix.TDenlive.utils.HlgPeak.MAX_NITS, Math.round(aN/10)*10.0));
+				aShow.run();
+				if(!isDragging()) {
+					tde.gui.monitorGUI.redraw();
+				}
+			}
+			@Override
+			public void changeEnd() {
+				tde.gui.monitorGUI.redraw();
+			}
+		}.tip("HlgPeak");
+	}
+
+	static int toHlgSlider(double aNits) {
+		return (int)Math.round(Math.log(aNits/com.cubaix.TDenlive.utils.HlgPeak.REF_NITS)/Math.log(2)*HLG_SCALE);
 	}
 }

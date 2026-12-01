@@ -45,6 +45,17 @@ public class FfmpegTranscoder extends Ffmpeg {
 
 	/** aDone (may be null) runs in the thread of the encoding once it is over, made or failed */
 	public void createWorkCopy(String aPathIn,String aPathWork,int aWidth,int aHeight,double aFps,Runnable aDone) {
+		createWorkCopy(aPathIn, aPathWork, aWidth, aHeight, aFps, false, aDone);
+	}
+
+	/**
+	 * aHdr: the HDR work copy of an HDR video (StringUtils.path2hdrcopy()): its signal kept (HLG / PQ, BT.2020
+	 * primaries), resized in linear light as the HDR decoding of the original (hdrLinearFilter() + zscale), back to its
+	 * transfer, RGB 10 bits (the layers of an anaglyph apart), libx265 CRF 6: decoded in linear light, mean error 0.5 / 255
+	 * on the values of the application against the original decoded at the same size (12 bits: no better, the
+	 * compression dominates), decoded at 330 images per second in 720p (the 4K VP9 original: 70)
+	 */
+	public void createWorkCopy(String aPathIn,String aPathWork,int aWidth,int aHeight,double aFps,boolean aHdr,Runnable aDone) {
 		Thread aTh = new Thread(new Runnable() {
 			@Override
 			public void run() {
@@ -77,36 +88,68 @@ public class FfmpegTranscoder extends Ffmpeg {
 					ArrayList<String> aCmdA = new ArrayList<String>();
 					aCmdA.add(ffmpegPath);
 					aCmdA.add("-i"); aCmdA.add(aPI);
-					//HDR video: the copy is tone mapped to SDR BT.709 (read as such afterwards)
-					String aSdr = sdrFilter(aPI);
-					//Anaglyph: its layers are views, coded as RGB (libx264rgb: the 3 layers at the same quality; measured on
-					//an HLG anaglyph, error of the red layer on fine details 1.1 / 255 against 8.0 in 4:2:0 and 2.9 in 4:4:4)
-					boolean aAna = isAnaglyph(aPI);
-					if(aAna) {
-						//Tagged SDR in the frames (the encoder takes them from the filters, not from -color_trc)
-						aSdr = (aSdr == null ? "format=gbrp" : aSdr)+",setparams=color_primaries=bt709:color_trc=bt709:colorspace=gbr";
-						aCmdA.add("-vf"); aCmdA.add(aSdr);
-						//Read back as SDR as it is (not tone mapped again: the HDR tags of the source would be copied)
-						aCmdA.add("-color_primaries"); aCmdA.add("bt709");
-						aCmdA.add("-color_trc"); aCmdA.add("bt709");
-						aCmdA.add("-colorspace"); aCmdA.add("rgb");
-						aSdr = null;
+					//Frames on the grid k / aFps, as the SDR copy (see below)
+					String aFpsH = "setpts=PTS-if(gt(FRAME_RATE\\,0)\\,0.5/FRAME_RATE\\,0)/TB,fps="+aFps+":round=up:start_time=0";
+					if(aHdr) {
+						String aTrc = "PQ".equals(hdrTransfer(aPI)) ? "smpte2084" : "arib-std-b67";
+						aCmdA.add("-vf"); aCmdA.add(aFpsH+",zscale=t=linear:npl=203,format=gbrpf32le"
+								+",zscale=w="+aWidth+":h="+aHeight+":f=bilinear,format=gbrpf32le"
+								+",zscale=t="+aTrc+":npl=203,format=gbrp10le"
+								//Tags of the frames (the encoder takes them from the filters): read back as the original
+								+",setparams=color_primaries=bt2020:color_trc="+aTrc+":colorspace=gbr");
+						aCmdA.add("-an");
+						aCmdA.add("-vcodec"); aCmdA.add("libx265");
+						aCmdA.add("-preset"); aCmdA.add("fast");
+						aCmdA.add("-crf"); aCmdA.add("6");
+						aCmdA.add("-x265-params"); aCmdA.add("log-level=error");
+						aCmdA.add("-pix_fmt"); aCmdA.add("gbrp10le");
+						aCmdA.add(StringUtils.path2processing(aPW));
 					}
-					if(aSdr != null) {
-						aCmdA.add("-vf"); aCmdA.add(aSdr);
-						aCmdA.add("-color_primaries"); aCmdA.add("bt709");
-						aCmdA.add("-color_trc"); aCmdA.add("bt709");
-						aCmdA.add("-colorspace"); aCmdA.add("bt709");
+					else {
+						//HDR video: the copy is tone mapped to SDR BT.709 (read as such afterwards)
+						//Resized in its linear float part, before the table of the sigmoid (sdrFilter(path, w, h))
+						String aSdr = sdrFilter(aPI, aWidth, aHeight);
+						//Anaglyph: its layers are views, coded as RGB (libx264rgb: the 3 layers at the same quality; measured on
+						//an HLG anaglyph, error of the red layer on fine details 1.1 / 255 against 8.0 in 4:2:0 and 2.9 in 4:4:4);
+						//an HDR video too: sdrFilter() gives RGB values on the sRGB curve, kept as they are (no matrix)
+						boolean aAna = isAnaglyph(aPI) || aSdr != null;
+						//Frames of the copy: the frame of the original nearest to each time k / aFps, as the decoder of the
+						//original gives it (FfmpegDecoder: nearest frame of its grid). The output option -r took frames 80 to
+						//110 ms early (measured at 24 to 60 fps, mp4 / webm / mkv): another image at the same time when the
+						//original is read instead (HDR compression, rendering), a zoom on a traveling. The frames moved back
+						//by half a frame of the source, then fps rounding up = the last frame at or before k / aFps + half a frame
+						String aFpsF = "setpts=PTS-if(gt(FRAME_RATE\\,0)\\,0.5/FRAME_RATE\\,0)/TB,fps="+aFps+":round=up:start_time=0";
+						if(aSdr == null && !aAna) {
+							aCmdA.add("-vf"); aCmdA.add(aFpsF);
+						}
+						else if(aSdr != null) {
+							aSdr = aFpsF+","+aSdr;
+						}
+						if(aAna) {
+							//Tagged SDR in the frames (the encoder takes them from the filters, not from -color_trc)
+							aSdr = (aSdr == null ? aFpsF+",format=gbrp" : aSdr)+",setparams=color_primaries=bt709:color_trc=bt709:colorspace=gbr";
+							aCmdA.add("-vf"); aCmdA.add(aSdr);
+							//Read back as SDR as it is (not tone mapped again: the HDR tags of the source would be copied)
+							aCmdA.add("-color_primaries"); aCmdA.add("bt709");
+							aCmdA.add("-color_trc"); aCmdA.add("bt709");
+							aCmdA.add("-colorspace"); aCmdA.add("rgb");
+							aSdr = null;
+						}
+						if(aSdr != null) {
+							aCmdA.add("-vf"); aCmdA.add(aSdr);
+							aCmdA.add("-color_primaries"); aCmdA.add("bt709");
+							aCmdA.add("-color_trc"); aCmdA.add("bt709");
+							aCmdA.add("-colorspace"); aCmdA.add("bt709");
+						}
+						aCmdA.add("-s"); aCmdA.add(aWidth+"x"+aHeight);
+						aCmdA.add("-an"); //No audio
+						//Constant quality (a fixed 300 kbit/s gave blocks at the work resolution of the monitor)
+						aCmdA.add("-vcodec"); aCmdA.add(aAna ? "libx264rgb" : "libx264");
+						aCmdA.add("-crf"); aCmdA.add("18");
+						aCmdA.add("-preset"); aCmdA.add("veryfast");
+						aCmdA.add("-pix_fmt"); aCmdA.add(aAna ? "gbrp" : "yuv420p");
+						aCmdA.add(StringUtils.path2processing(aPW));
 					}
-					aCmdA.add("-s"); aCmdA.add(aWidth+"x"+aHeight);
-					aCmdA.add("-r"); aCmdA.add(""+aFps);
-					aCmdA.add("-an"); //No audio
-					//Constant quality (a fixed 300 kbit/s gave blocks at the work resolution of the monitor)
-					aCmdA.add("-vcodec"); aCmdA.add(aAna ? "libx264rgb" : "libx264");
-					aCmdA.add("-crf"); aCmdA.add("18");
-					aCmdA.add("-preset"); aCmdA.add("veryfast");
-					aCmdA.add("-pix_fmt"); aCmdA.add(aAna ? "gbrp" : "yuv420p");
-					aCmdA.add(StringUtils.path2processing(aPW));
 					String[] aCmd = new String[aCmdA.size()];
 					StringBuffer aCmdSB = new StringBuffer();
 					for(int c = 0;c < aCmdA.size();c++) {

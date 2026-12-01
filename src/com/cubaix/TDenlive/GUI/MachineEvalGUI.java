@@ -141,6 +141,7 @@ public class MachineEvalGUI {
 			aLGD.verticalIndent = 8;
 			aLegend.setLayoutData(aLGD);
 			aLegend.setForeground(tde.gui.colorsSwt.DARK_GRAY);
+			hdrSection();
 			body.layout(true, true);
 			shell.pack();
 		}
@@ -189,6 +190,123 @@ public class MachineEvalGUI {
 		aC.setToolTipText(aTip);
 		aN.setToolTipText(aTip);
 		aS.setToolTipText(aTip);
+	}
+
+	//------------------------------------------------------------------ HDR
+
+	/**
+	 * HDR capacity: the screen of the main window (DisplayHdr), the HDR display of the monitor (macOS / Windows,
+	 * utils.HdrSurface, on a screen with an HDR headroom), the reading of the HDR sources (zscale of ffmpeg), the HDR
+	 * videos (libx265) and images (libaom-av1). One row each: name, Yes / No / - badge, details.
+	 */
+	void hdrSection() {
+		Label aTitle = label(body, l("HdrTitle"), tde.gui.fontsSwt.robotoBold, SWT.NONE);
+		GridData aTGD = new GridData();
+		aTGD.verticalIndent = 14;
+		aTitle.setLayoutData(aTGD);
+		Composite aGrid = new Composite(body, SWT.NONE);
+		aGrid.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
+		tde.gui.applyColorFont(aGrid);
+		GridLayout aGL = new GridLayout(3, false);
+		aGL.horizontalSpacing = 8;
+		aGL.verticalSpacing = 4;
+		aGrid.setLayout(aGL);
+		String aOs = System.getProperty("os.name", "").toLowerCase();
+		boolean aWin = aOs.contains("win");
+		boolean aSurface = mac || aWin;
+
+		//Screens: one row each, the one of the main window marked
+		java.util.List<com.cubaix.TDenlive.utils.DisplayHdr.Info> aAll = com.cubaix.TDenlive.utils.DisplayHdr.queryAll(tde.gui.shell);
+		com.cubaix.TDenlive.utils.DisplayHdr.Info aMain = null;
+		Vector<String> aOtherHdr = new Vector<String>();
+		if(aAll.isEmpty()) {
+			hdrRow(aGrid, l("HdrScreen").replace("%N%", ""), NA, l("HdrScreenUnknown"));
+		}
+		int aN = 0;
+		for(com.cubaix.TDenlive.utils.DisplayHdr.Info aI : aAll) {
+			aN++;
+			String aName = aI.name.isEmpty() ? "?" : aI.name;
+			boolean aHdr = aI.headroom() > 1.01;
+			if(aI.main) {
+				aMain = aI;
+			}
+			else if(aHdr) {
+				aOtherHdr.add(aName);
+			}
+			StringBuilder aSB = new StringBuilder(aName).append(" : ");
+			if(aI.potential > 0) {
+				aSB.append(aHdr ? l("HdrScreenMac").replace("%MAX%", num(aI.potential)).replace("%CUR%", num(aI.current)) : l("HdrScreenSdr"));
+			}
+			else if(!aI.hdrCapable) {
+				aSB.append(l("HdrScreenSdr"));
+			}
+			else {
+				aSB.append(aI.maxNits > 0 ? l("HdrScreenNits").replace("%NITS%", String.format("%.0f", aI.maxNits)) : l("HdrScreenCapable"));
+				if(aI.sdrWhiteNits > 0) {
+					aSB.append(", ").append(l("HdrScreenSdrWhite").replace("%NITS%", String.format("%.0f", aI.sdrWhiteNits)));
+				}
+				if(aI.hdrActive != null) {
+					aSB.append(", ").append(l(aI.hdrActive ? "HdrScreenOn" : "HdrScreenOff"));
+				}
+				if(aI.fromEdid) {
+					aSB.append(" ").append(l("HdrScreenEdid"));
+				}
+			}
+			if(aI.main) {
+				aSB.append(" ").append(l("HdrScreenMain"));
+			}
+			//HDR now: Yes; capable but its state unknown (Linux): -; else No
+			int aSt = aHdr ? GPU : (aI.hdrCapable && aI.hdrActive == null && aI.potential <= 0 ? NA : NO);
+			hdrRow(aGrid, l("HdrScreen").replace("%N%", aAll.size() > 1 ? " "+aN : ""), aSt, aSB.toString());
+		}
+
+		//HDR display of the monitor, on the screen of the main window
+		boolean aMainHdr = aMain != null && aMain.headroom() > 1.01;
+		String aMonDetail;
+		int aMonSt;
+		if(!aSurface) {
+			aMonSt = NA;
+			aMonDetail = l("HdrMonitorNotHere");
+		}
+		else if(aMainHdr) {
+			aMonSt = GPU;
+			aMonDetail = l("HdrMonitorYes");
+		}
+		else {
+			aMonSt = NO;
+			aMonDetail = l(aMain != null && aMain.hdrCapable && Boolean.FALSE.equals(aMain.hdrActive) ? "HdrMonitorOff" : "HdrMonitorSdr");
+			if(!aOtherHdr.isEmpty()) {
+				aMonDetail += " "+l("HdrMonitorMove").replace("%NAMES%", String.join(", ", aOtherHdr));
+			}
+		}
+		hdrRow(aGrid, l("HdrMonitor"), aMonSt, aMonDetail);
+
+		//Sources, outputs
+		boolean aZ = com.cubaix.TDenlive.ffmpeg.Ffmpeg.hasZscale();
+		hdrRow(aGrid, l("HdrRead"), aZ ? GPU : NO, l(aZ ? "HdrReadYes" : "HdrReadNo"));
+		boolean aX265 = com.cubaix.TDenlive.ffmpeg.Ffmpeg.hasEncoder("libx265");
+		hdrRow(aGrid, l("HdrVideo"), aX265 ? GPU : NO, l(aX265 ? "HdrVideoYes" : "HdrVideoNo"));
+		boolean aAv1 = com.cubaix.TDenlive.ffmpeg.Ffmpeg.hasEncoder("libaom-av1");
+		hdrRow(aGrid, l("HdrImage"), aAv1 ? GPU : NO, l(aAv1 ? "HdrImageYes" : "HdrImageNo"));
+	}
+
+	static String num(double aV) {
+		return aV >= 10 ? String.format("%.0f", aV) : String.format("%.1f", aV);
+	}
+
+	/** Row of the HDR section: name, badge (GPU = Yes green, NO = No red, NA = - gray), details */
+	void hdrRow(Composite aGrid, String aName, int aStatus, String aDetail) {
+		label(aGrid, aName, tde.gui.fontsSwt.robotoBold, SWT.NONE);
+		Label aS = label(aGrid, " "+l(aStatus == GPU ? "Yes" : aStatus == NO ? "No" : "Na")+" ", tde.gui.fontsSwt.robotoBold, SWT.CENTER);
+		GridData aSGD = new GridData();
+		aSGD.widthHint = 44;
+		aS.setLayoutData(aSGD);
+		aS.setBackground(aStatus == GPU ? green : aStatus == NA ? gray : red);
+		aS.setForeground(tde.gui.colorsSwt.WHITE);
+		Label aD = label(aGrid, aDetail, null, SWT.WRAP);
+		GridData aDGD = new GridData(GridData.FILL_HORIZONTAL);
+		aDGD.widthHint = 480;
+		aD.setLayoutData(aDGD);
 	}
 
 	/**

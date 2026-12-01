@@ -112,6 +112,67 @@ public abstract class Mixer extends Processor {
 		return mix2SwtStrips(aMedia.getFinalLeft(aProcessingMode,aTime), aMedia.getFinalRight(aProcessingMode,aTime), aProcessingMode, aTargetSize);
 	}
 
+	/**
+	 * True if mix2Hdr() can show this mode: views side by side or a single eye (not the anaglyphs / interlaced)
+	 */
+	public boolean canMixHdr() {
+		return getNbViews() == 2 || getViewEye(0) != 0;
+	}
+
+	/**
+	 * The views of the mode (side by side or a single eye) fitted in aTargetSize, zoom and position of the mixer, as a
+	 * float image (ImageUtils.createHdr()) whose values above 1 are kept (HDR display of the monitor: HdrSurface); null
+	 * if !canMixHdr()
+	 */
+	public BufferedImage mix2Hdr(BufferedImage aLI,BufferedImage aRI,int aProcessingMode,Rectangle aTargetSize) {
+		if(!canMixHdr() || aLI == null || aRI == null) {
+			return null;
+		}
+		final int aNb = getNbViews();
+		final int aW = aLI.getWidth();
+		final int aH = aLI.getHeight();
+		double aFact = Math.min(aTargetSize.width/(double)(aNb*aW), aTargetSize.height/(double)aH);
+		final int aWidth = (int)(aW*aFact);
+		final int aHeight = (int)(aH*aFact);
+		if(aWidth <= 0 || aHeight <= 0) {
+			return null;
+		}
+		lastW = aW;
+		lastH = aH;
+		lastSizedW = aWidth;
+		lastSizedH = aHeight;
+		BufferedImage aOut = ImageUtils.createHdr(aWidth*aNb, aHeight);
+		float[] aO = ((java.awt.image.DataBufferFloat)aOut.getRaster().getDataBuffer()).getData();
+		for(int v = 0;v < aNb;v++) {
+			BufferedImage aSrc = getViewEye(v) > 0 ? aRI : aLI;
+			//Each view in its own image: a zoomed view does not overflow into the other one
+			BufferedImage aV = viewHdr(aSrc, aProcessingMode, aWidth, aHeight);
+			float[] aD = ((java.awt.image.DataBufferFloat)aV.getRaster().getDataBuffer()).getData();
+			final int aOff = v*aWidth;
+			for(int y = 0;y < aHeight;y++) {
+				System.arraycopy(aD, y*aWidth*4, aO, (y*aWidth*aNb+aOff)*4, aWidth*4);
+			}
+		}
+		return aOut;
+	}
+
+	/**
+	 * The part of the view aSrc shown (zoom and position of the mixer, as resize()) as a float image aWidth x aHeight,
+	 * values above 1 kept, over the checkerboard in the WORK mode
+	 */
+	BufferedImage viewHdr(BufferedImage aSrc,int aProcessingMode,int aWidth,int aHeight) {
+		int aW = aSrc.getWidth(), aH = aSrc.getHeight();
+		double aSX = x*aW+aW*0.5*(1.0-1.0/zoom), aSY = y*aH+aH*0.5*(1.0-1.0/zoom);
+		java.awt.geom.AffineTransform aAT = java.awt.geom.AffineTransform.getScaleInstance(aWidth*zoom/aW, aHeight*zoom/aH);
+		aAT.translate(-aSX, -aSY);
+		BufferedImage aV = ImageUtils.createHdr(aWidth, aHeight);
+		if(aProcessingMode == TDConfig.PROCESSING_MODE_WORK) {
+			ImageUtils.checkerBck(aV, CHECKER_CELL);
+		}
+		com.cubaix.TDenlive.utils.FloatDraw.draw(aV, aSrc, aAT, 1f);
+		return aV;
+	}
+
 	public void resize(BufferedImage aBI,BufferedImage aSizedBI,int aProcessingMode
 			,int aW,int aH,int aSizedW,int aSizedH) {
 		lastW = aW;

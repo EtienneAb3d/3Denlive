@@ -66,14 +66,27 @@ public class ColorTemperature extends ImageParamProcessor {
 		return aRGB;
 	}
 
-	@Override
-	protected void process(Planes aP, double[] aV, boolean aLeft, double aScale, int aProcessingMode, long aTime) {
+	/** Multipliers of R, G, B of the values aV */
+	static float[] gains(double[] aV) {
 		double[] aC = kelvin2rgb(aV[KELVIN]);
 		double[] aRef = kelvin2rgb(6500);
 		double aTint = aV[TINT];
-		float aMR = (float)(aC[0]/aRef[0]*(1+0.15*aTint));
-		float aMG = (float)(aC[1]/aRef[1]*(1-0.3*aTint));
-		float aMB = (float)(aC[2]/aRef[2]*(1+0.15*aTint));
+		return new float[] {(float)(aC[0]/aRef[0]*(1+0.15*aTint)), (float)(aC[1]/aRef[1]*(1-0.3*aTint)), (float)(aC[2]/aRef[2]*(1+0.15*aTint))};
+	}
+
+	/** A key with a multiplier above 1 brings an SDR image above the SDR white (HDR computation: not clipped) */
+	@Override
+	public boolean canExceedSdrWhite() {
+		return anyKey(aV -> {
+			float[] aG = gains(aV);
+			return aG[0] > 1.0001f || aG[1] > 1.0001f || aG[2] > 1.0001f;
+		});
+	}
+
+	@Override
+	protected void process(Planes aP, double[] aV, boolean aLeft, double aScale, int aProcessingMode, long aTime) {
+		float[] aGains = gains(aV);
+		float aMR = aGains[0], aMG = aGains[1], aMB = aGains[2];
 		boolean aPreserve = (int)aV[PRESERVE] == 0;
 		for(int p = 0;p < aP.w*aP.h;p++) {
 			float r = aP.r[p], g = aP.g[p], b = aP.b[p];

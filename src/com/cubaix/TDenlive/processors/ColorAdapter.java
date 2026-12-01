@@ -64,6 +64,22 @@ public class ColorAdapter extends Processor {
 	}
 	Vector<Key> keys = new Vector<Key>();
 
+	/**
+	 * A key that moves light into a layer (from red to green / blue or the reverse) can bring an SDR image above the SDR
+	 * white (HDR computation: not clipped)
+	 */
+	@Override
+	public boolean canExceedSdrWhite() {
+		synchronized(keys) {
+			for(Key aK : keys) {
+				if(aK.gFromR > 0 || aK.bFromR > 0 || aK.rFromGB > 0) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	public ColorAdapter(TDenlive aTDe,Media aTargetMedia) {
 		super(aTDe,aTargetMedia);
 		keys.add(new Key());

@@ -1,3 +1,4 @@
+*.log
 /bin/
 /distrib/ffmpeg/
 /distrib/Linux/javafx/

@@ -96,6 +96,14 @@ public class VideoReader {
 		return texture ? StringUtils.path2texturecopy(path, aDir) : StringUtils.path2workingcopy(path, aDir);
 	}
 
+	/** HDR work copy (StringUtils.path2hdrcopy()), read instead of the original by the HDR modes outside RENDER */
+	String hdrPath() {
+		return StringUtils.path2hdrcopy(path, tde == null ? null : tde.getWorkCacheDir());
+	}
+
+	//The HDR work copy was wanted in this session (made, then checked again when the work resolution changes)
+	volatile boolean hdrCopyWanted = false;
+
 	int workRes() {
 		if(texture) {
 			return TEXTURE_H;
@@ -127,10 +135,19 @@ public class VideoReader {
 	 * Meanwhile the original is read, resized (see read() and evalResize()).
 	 */
 	void checkWorkCopy() {
-		if(origHeight <= 0 || origWidth <= 0) {
+		checkWorkCopy(false);
+	}
+
+	/**
+	 * aHdr: the same for the HDR work copy (hdrPath(), FfmpegTranscoder.createWorkCopy(..., true, ...)), made the
+	 * first time an HDR mode outside RENDER wants the HDR values of the video (wantsHdr(): a clip with an HDR
+	 * compression); meanwhile the original is decoded in HDR
+	 */
+	void checkWorkCopy(boolean aHdr) {
+		if(origHeight <= 0 || origWidth <= 0 || (aHdr && texture)) {
 			return;
 		}
-		String aPathWork = workPath();
+		String aPathWork = aHdr ? hdrPath() : workPath();
 		int[] aSize = workSize();
 		synchronized(MAKING) {
 			if(MAKING.contains(aPathWork)) {
@@ -151,24 +168,44 @@ public class VideoReader {
 		}
 		new File(aPathWork).delete();
 		new File(StringUtils.path2processing(aPathWork)).delete();//Left by a session stopped while making it
+		double aWorkFps = Math.min(15, origFps > 0 ? origFps : 15);
+		if(aHdr) {
+			System.out.println("HDR work copy "+aSize[0]+"x"+aSize[1]+": "+path);
+			new FfmpegTranscoder().createWorkCopy(path, aPathWork, aSize[0], aSize[1], aWorkFps, true, () -> workCopyDone(aPathWork, true));
+			return;
+		}
+		//The older copies: frames taken early (no "t" at the end of the key), of an HDR video with the Mobius curve too
+		//(no "s" before it either)
+		String aNoT = aPathWork.replaceFirst("t(_3De_WorkCopy(HQ|Tex)[.]mp4)$", "$1");
+		if(!aNoT.equals(aPathWork)) {
+			new File(aNoT).delete();
+			if(Ffmpeg.hdrTransfer(path) != null) {
+				String aOld = aNoT.replaceFirst("s(_3De_WorkCopy(HQ|Tex)[.]mp4)$", "$1");
+				if(!aOld.equals(aNoT)) {
+					new File(aOld).delete();
+				}
+			}
+		}
 		if(tde != null && !texture) {
 			new File(StringUtils.oldWorkingCopy(path, tde.getWorkCacheDir())).delete();
 		}
-		double aWorkFps = Math.min(15, origFps > 0 ? origFps : 15);
 		System.out.println((texture ? "Texture copy " : "Work copy ")+aSize[0]+"x"+aSize[1]+": "+path);
-		new FfmpegTranscoder().createWorkCopy(path, aPathWork, aSize[0], aSize[1], aWorkFps, () -> {
-			synchronized(MAKING) {
-				MAKING.remove(aPathWork);
-			}
-			//The readers take the new copy; checked again if the resolution changed meanwhile
-			for(VideoReader aVR : readersOf(path)) {
-				aVR.restartFeed();
-			}
-			if(new File(aPathWork).length() > 0) {
-				checkWorkCopy();
-			}
-			redrawMonitor();
-		});
+		new FfmpegTranscoder().createWorkCopy(path, aPathWork, aSize[0], aSize[1], aWorkFps, () -> workCopyDone(aPathWork, false));
+	}
+
+	/** End of the making of a work copy (made or failed) */
+	void workCopyDone(String aPathWork,boolean aHdr) {
+		synchronized(MAKING) {
+			MAKING.remove(aPathWork);
+		}
+		//The readers take the new copy; checked again if the resolution changed meanwhile
+		for(VideoReader aVR : readersOf(path)) {
+			aVR.restartFeed();
+		}
+		if(new File(aPathWork).length() > 0) {
+			checkWorkCopy(aHdr);
+		}
+		redrawMonitor();
 	}
 
 	/** Height of the first image of a video, -1 if none */
@@ -235,6 +272,10 @@ public class VideoReader {
 			for(VideoReader aVR : aL) {
 				if(aVR.path != null && aDone.add(aVR.texture+"|"+aVR.path)) {
 					aVR.checkWorkCopy();
+					//The HDR work copy too when there is one or it was wanted
+					if(!aVR.texture && (aVR.hdrCopyWanted || new File(aVR.hdrPath()).length() > 0)) {
+						aVR.checkWorkCopy(true);
+					}
 				}
 			}
 			for(VideoReader aVR : aL) {
@@ -249,14 +290,19 @@ public class VideoReader {
 	public void read(int aProcessingMode,long aTimeOffset,int aNbFrames,String aResize,double aFps) {
 		long aTime = System.currentTimeMillis();
 		String aPath = workPath();
-		if(aProcessingMode == TDConfig.PROCESSING_MODE_RENDER || new File(aPath).length() == 0) {
+		boolean aHdr = wantsHdr(aProcessingMode);
+		if(aHdr && aProcessingMode != TDConfig.PROCESSING_MODE_RENDER) {
+			//HDR values outside RENDER: the HDR work copy (the original meanwhile, the copy made in the background)
+			aPath = hdrWorkPath();
+		}
+		else if(aProcessingMode == TDConfig.PROCESSING_MODE_RENDER || new File(aPath).length() == 0 || aHdr) {
 			aPath = path;
 		}
 		if(decoder == null) {
-			//Frame grid of the file read: the work copy at 15 fps at most, else the original (known after the first
+			//Frame grid of the file read: the work copies at 15 fps at most, else the original (known after the first
 			//reading, at 0)
 			double aFileFps = durationMS < 0 || origFps <= 0 ? -1 : aPath.equals(path) ? origFps : Math.min(15, origFps);
-			currentHdr = wantsHdr(aProcessingMode) && aPath.equals(path);
+			currentHdr = aHdr;
 			decoder = new FfmpegDecoder(aPath,aTimeOffset,-1,aResize,aFps,aFileFps,currentHdr);
 			countFrames = 0;
 			currentResize = aResize;
@@ -369,13 +415,46 @@ public class VideoReader {
 	}
 	
 	/**
-	 * HDR end to end: in the RENDER mode of an HDR rendering (Ffmpeg.hdrRendering: HLG / PQ output, HDR processing),
-	 * an HDR video is decoded as float images with its highlights instead of being tone mapped to SDR
+	 * HDR end to end: in any mode computed in HDR (processingHdr[mode]; the RENDER mode of an HDR rendering,
+	 * Ffmpeg.hdrRendering), an HDR video is decoded as float images with its highlights (its HDR work copy outside
+	 * RENDER, hdrWorkPath(); the original in RENDER), whatever the processors of its clips; an SDR output gets the
+	 * default compression at the end of each clip (Clip.defaultCompression()). In a mode computed in SDR it is tone
+	 * mapped by ffmpeg (Ffmpeg.sdrFilter(): its SDR work copy outside RENDER)
 	 */
 	boolean wantsHdr(int aProcessingMode) {
-		//Not an anaglyph: its layers kept apart in SDR (Ffmpeg.anaglyphFilter())
-		return aProcessingMode == TDConfig.PROCESSING_MODE_RENDER && Ffmpeg.hdrRendering && !texture && !Ffmpeg.isAnaglyph(path)
+		boolean aWanted = (aProcessingMode == TDConfig.PROCESSING_MODE_RENDER && Ffmpeg.hdrRendering)
+				|| (tde != null && aProcessingMode >= 0 && aProcessingMode < tde.config.processingHdr.length
+						&& tde.config.processingHdr[aProcessingMode]);
+		//An anaglyph too: linearized layer by layer (Ffmpeg.hdrLinearFilter(path)), its views separated at the loading
+		return aWanted && !texture
 				&& Ffmpeg.hdrTransfer(path) != null && Ffmpeg.hasZscale();
+	}
+
+	/**
+	 * The file read for the HDR values outside RENDER: the HDR work copy when it is made (an anaglyph: marked as such,
+	 * read with the same filters as the original, Ffmpeg.hdrLinearFilter(path)), else the original, and the copy
+	 * asked (made in the background, the readers restarted at its end)
+	 */
+	String hdrWorkPath() {
+		String aCopy = hdrPath();
+		if(!hdrCopyWanted) {
+			//First time in this session: made, or its size checked (another work resolution), in the background
+			hdrCopyWanted = true;
+			Thread aTh = new Thread(() -> checkWorkCopy(true), "3De-HdrWorkCopy");
+			aTh.setDaemon(true);
+			aTh.start();
+		}
+		boolean aMaking;
+		synchronized(MAKING) {
+			aMaking = MAKING.contains(aCopy);
+		}
+		if(!aMaking && new File(aCopy).length() > 0) {
+			if(Ffmpeg.isAnaglyph(path)) {
+				Ffmpeg.markAnaglyph(aCopy);
+			}
+			return aCopy;
+		}
+		return path;
 	}
 
 	String evalResize(int aProcessingMode) {

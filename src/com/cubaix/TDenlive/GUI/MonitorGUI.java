@@ -59,6 +59,20 @@ public class MonitorGUI {
 	final Object procLock = new Object();
 	//Shown image (UI thread only: set and disposed by showProcessed())
 	com.cubaix.TDenlive.utils.SwtStrips processedI = null;
+	//Shown image in HDR (UI thread only, see showHdr()): float image of the mixer, values above 1 kept
+	BufferedImage processedHdr = null;
+	//HDR display of the image (macOS EDR layer over the canvas, utils.HdrSurface), created at the first need
+	com.cubaix.TDenlive.utils.HdrSurface hdrSurface = null;
+	Canvas hdrCanvas = null;
+	//The monitor computes floats for the HDR display (set by the UI thread before a computation)
+	volatile boolean hdrDisplay = false;
+	//Screen of the window able to show HDR (DisplayHdr, read at most every HDR_CHECK_MS)
+	boolean hdrScreen = false;
+	String hdrScreenDesc = null;
+	long hdrCheckMS = 0;
+	static final long HDR_CHECK_MS = 2000;
+	//Composed image of the canvas (RGB floats), reused
+	float[] hdrBuf = null;
 	//redraw() while computing: the computing thread goes on with the next image
 	boolean redrawAsked = false;
 	//redraw() while idle: the next paint computes, even if merged with a paint only showing an image
@@ -71,6 +85,10 @@ public class MonitorGUI {
 	//its media; one mix at a time, the latest pair waiting wins
 	volatile boolean rendering = false;
 	Image renderedI = null;
+	//Same in HDR (float, values above 1 kept), shown by the HDR surface (renderHdr)
+	volatile BufferedImage renderedHdr = null;
+	//The images of the rendering are shown in HDR: an HDR screen (UI thread, updateHdrDisplay())
+	volatile boolean renderHdr = false;
 	BufferedImage[] renderPending = null;
 	boolean renderMixing = false;
 
@@ -414,6 +432,7 @@ public class MonitorGUI {
 			renderPending = null;
 		}
 		if(!aOn) {
+			renderedHdr = null;
 			Image aOld = renderedI;
 			renderedI = null;
 			if(aOld != null && !aOld.isDisposed()) {
@@ -493,12 +512,28 @@ public class MonitorGUI {
 					continue;
 				}
 				try {
+					if(renderHdr && mixer.canMixHdr() && com.cubaix.TDenlive.utils.FloatDraw.isFloat(aPair[0])) {
+						//HDR rendering on an HDR screen: shown with its values above the SDR white
+						BufferedImage aHI = mixer.mix2Hdr(aPair[0], aPair[1], TDConfig.PROCESSING_MODE_FULLSCREEN, aR0);
+						if(aHI == null) {
+							continue;
+						}
+						tde.gui.display.asyncExec(() -> {
+							if(!rendering || canvas.isDisposed()) {
+								return;
+							}
+							renderedHdr = aHI;
+							canvas.redraw();
+						});
+						continue;
+					}
 					Image aI = mixer.mix2Swt(ldr(aPair[0]), ldr(aPair[1]), TDConfig.PROCESSING_MODE_FULLSCREEN, aR0);
 					tde.gui.display.asyncExec(() -> {
 						if(!rendering || canvas.isDisposed()) {
 							aI.dispose();
 							return;
 						}
+						renderedHdr = null;
 						Image aOld = renderedI;
 						renderedI = aI;
 						if(aOld != null && !aOld.isDisposed()) {
@@ -526,7 +561,8 @@ public class MonitorGUI {
 		}
 		BufferedImage aO = com.cubaix.TDenlive.utils.ImageUtils.createImage(aBI.getWidth(), aBI.getHeight());
 		java.awt.Graphics2D aG = aO.createGraphics();
-		aG.drawImage(aBI, 0, 0, null);
+		//Clamped first: Java2D wraps the values above 1 of a float image
+		aG.drawImage(com.cubaix.TDenlive.utils.FloatDraw.clamped(aBI), 0, 0, null);
 		aG.dispose();
 		return aO;
 	}
@@ -619,12 +655,21 @@ public class MonitorGUI {
 					if(edgeDetector != null) {
 						edgeDetector.process2Awt(aMedia, processingMode, aT);
 					}
+					if(hdrDisplay && mixer.canMixHdr()) {
+						//HDR display: the float views as they are (showHdr())
+						BufferedImage aHI = mixer.mix2Hdr(aMedia.getFinalLeft(processingMode,aT), aMedia.getFinalRight(processingMode,aT), processingMode, clientR);
+						long aDurationMS = System.currentTimeMillis()-aStartMS;
+						frameMS = frameMS <= 0 ? aDurationMS : Math.min(MAX_AHEAD_MS, 0.7*frameMS+0.3*aDurationMS);
+						showProcessedHdr(aHI, aDurationMS);
+					}
+					else {
 					//In bands converted on all the cores
 					com.cubaix.TDenlive.utils.SwtStrips aI = mixer.process2SwtStrips(aMedia,processingMode,clientR,aT);
 					long aDurationMS = System.currentTimeMillis()-aStartMS;
 					//Duration of an image (shown as fps), smoothed: the time computed ahead while playing
 					frameMS = frameMS <= 0 ? aDurationMS : Math.min(MAX_AHEAD_MS, 0.7*frameMS+0.3*aDurationMS);
 					showProcessed(aI, aDurationMS);
+					}
 				}
 			}
 			catch(Throwable t) {
@@ -696,29 +741,63 @@ public class MonitorGUI {
 				}
 				com.cubaix.TDenlive.utils.SwtStrips aOld = processedI;
 				processedI = aI;
+				processedHdr = null;
 				if(aOld != null && !aOld.isDisposed()) {
 					aOld.dispose();
 				}
-				if(_TRACE_DRAW_TIME) {
-					System.out.println("Draw: "+(countDraw++)+" "+aDurationMS+" ms");
-				}
-				NumberFormat aNF = NumberFormat.getInstance();
-				aNF.setMaximumFractionDigits(3);
-				aNF.setMinimumFractionDigits(3);
-				aNF.setMaximumIntegerDigits(3);
-				aNF.setMinimumIntegerDigits(3);
-				tde.gui.monitorControlGUI.status.setText((aNF.format(1000.0/Math.max(1, aDurationMS))+" fps"));
-				tde.gui.monitorControlGUI.status.setImage(tde.gui.imgsSwt.getIcon("tuneButton.gif"));
-				tde.gui.monitorControlGUI.status.layout(true);
-				//Paint only showing it (no new computation for this paint)
-				selfRepaint = true;
-				canvas.redraw();
+				showFps(aDurationMS);
 			});
 		}
 		catch(Throwable t) {
 			//Display disposed meanwhile
 			aI.dispose();
 		}
+	}
+
+	/**
+	 * Float image just computed for the HDR display (computing thread): shown by the UI thread (showHdr())
+	 */
+	void showProcessedHdr(BufferedImage aI,long aDurationMS) {
+		if(aI == null) {
+			return;
+		}
+		try {
+			tde.gui.display.asyncExec(() -> {
+				if(canvas.isDisposed()) {
+					return;
+				}
+				com.cubaix.TDenlive.utils.SwtStrips aOld = processedI;
+				processedI = null;
+				processedHdr = aI;
+				if(aOld != null && !aOld.isDisposed()) {
+					aOld.dispose();
+				}
+				showFps(aDurationMS);
+			});
+		}
+		catch(Throwable t) {
+			//Display disposed meanwhile
+		}
+	}
+
+	/**
+	 * Duration of the image computed shown as fps, then a paint only showing it (UI thread)
+	 */
+	void showFps(long aDurationMS) {
+		if(_TRACE_DRAW_TIME) {
+			System.out.println("Draw: "+(countDraw++)+" "+aDurationMS+" ms");
+		}
+		NumberFormat aNF = NumberFormat.getInstance();
+		aNF.setMaximumFractionDigits(3);
+		aNF.setMinimumFractionDigits(3);
+		aNF.setMaximumIntegerDigits(3);
+		aNF.setMinimumIntegerDigits(3);
+		tde.gui.monitorControlGUI.status.setText((aNF.format(1000.0/Math.max(1, aDurationMS))+" fps"));
+		tde.gui.monitorControlGUI.status.setImage(tde.gui.imgsSwt.getIcon("tuneButton.gif"));
+		tde.gui.monitorControlGUI.status.layout(true);
+		//Paint only showing it (no new computation for this paint)
+		selfRepaint = true;
+		canvas.redraw();
 	}
 
 	public void redraw() {
@@ -740,7 +819,10 @@ public class MonitorGUI {
 		if(tde.gui.playerControlGUI != null) {
 			tde.gui.playerControlGUI.showZoom(mixer.getZoom());
 		}
-		drawDbl(aGC);
+		if(drawDbl(aGC)) {
+			//Shown in HDR: the messages are in its image
+			return;
+		}
 		int aY = drawWorkCopies(aGC, aClientR);
 		drawComputing(aGC, aClientR, aY);
 	}
@@ -813,15 +895,25 @@ public class MonitorGUI {
 		}
 		aGC.setForeground(tde.gui.colorsSwt.WHITE);
 		aGC.drawText(aMsg, aX0+aPad+aIB.width+(aIB.width > 0 ? aPad : 0), aY0+aPad+(aH-aE.y)/2, true);
-		tde.gui.display.timerExec(1000, () -> {
-			if(!canvas.isDisposed()) {
-				canvas.redraw();
-			}
-		});
+		//One timer at a time (the HDR display draws the messages twice per paint)
+		if(!computingTimer) {
+			computingTimer = true;
+			tde.gui.display.timerExec(1000, () -> {
+				computingTimer = false;
+				if(!canvas.isDisposed()) {
+					canvas.redraw();
+				}
+			});
+		}
 	}
+	boolean computingTimer = false;
 
-	void drawDbl(GC aGC) {
+	/**
+	 * Draws the monitor; true if its image was shown in HDR (showHdr(): nothing drawn by SWT)
+	 */
+	boolean drawDbl(GC aGC) {
 		long aStartMS = System.currentTimeMillis();
+		updateHdrDisplay();
 		tde.gui.monitorControlGUI.status.setImage(tde.gui.imgsSwt.getIcon("gearsBlack.gif"));
 		tde.gui.monitorControlGUI.status.layout(true);
 		clientR = canvas.getClientArea();
@@ -831,10 +923,15 @@ public class MonitorGUI {
 			//Images of the rendering in progress
 			tde.gui.monitorControlGUI.status.setImage(tde.gui.imgsSwt.getIcon("tuneButton.gif"));
 			tde.gui.monitorControlGUI.status.layout(true);
+			BufferedImage aRH = renderedHdr;
+			if(aRH != null && renderHdr && showHdr(aRH, false)) {
+				return true;
+			}
 			Image aRI = renderedI;
+			hideHdr();
 			if(aRI == null || aRI.isDisposed()) {
 				drawGrid(aGC,clientR);
-				return;
+				return false;
 			}
 			Rectangle aB = aRI.getBounds();
 			int aX = (clientR.width-aB.width)/2;
@@ -842,20 +939,23 @@ public class MonitorGUI {
 			aGC.drawImage(aRI, aX, aY);
 			piBounds = new Rectangle(aX, aY, aB.width, aB.height);
 			drawGrid(aGC,piBounds);
-			return;
+			return false;
 		}
 		if(media == null) {
+			hideHdr();
 			tde.gui.monitorControlGUI.status.setImage(tde.gui.imgsSwt.getIcon("tuneButton.gif"));
 			tde.gui.monitorControlGUI.status.layout(true);
 			drawGrid(aGC,clientR);
-			return;
+			return false;
 		}
 		//A paint asked by showProcessed() only shows the image; any other one (redraw(), expose, resize...) computes
 		boolean aSelf = selfRepaint;
 		selfRepaint = false;
 		boolean aStart = false;
 		synchronized (procLock) {
-			if(processing == 0 && (processedI == null || !aSelf || computeAsked)) {
+			if(processing == 0 && ((processedI == null && processedHdr == null) || !aSelf || computeAsked
+					//Switched between the SDR and the HDR displays: computed again for the other one
+					|| (processedHdr != null) != (hdrDisplay && mixer.canMixHdr()))) {
 				processing = 1;//Processing
 				computeAsked = false;
 				aStart = true;
@@ -866,9 +966,19 @@ public class MonitorGUI {
 			aTh.setDaemon(true);
 			aTh.start();
 		}
+		if(processedHdr != null && hdrDisplay && mixer.canMixHdr()) {
+			if(!aStart && processing == 0) {
+				tde.gui.monitorControlGUI.status.setImage(tde.gui.imgsSwt.getIcon("tuneButton.gif"));
+				tde.gui.monitorControlGUI.status.layout(true);
+			}
+			if(showHdr(processedHdr, true)) {
+				return true;
+			}
+		}
+		hideHdr();
 		if(processedI == null) {
 			drawGrid(aGC,clientR);
-			return;
+			return false;
 		}
 		Rectangle aLeftR = processedI.getBounds();
 		int aX = (int)((clientR.width - aLeftR.width)/2.0);
@@ -885,6 +995,173 @@ public class MonitorGUI {
 			tde.gui.monitorControlGUI.status.layout(true);
 		}
 		drawGrid(aGC,piBounds = new Rectangle(aX, aY, aLeftR.width, aLeftR.height));
+		return false;
+	}
+
+	/**
+	 * Whether the image is computed for the HDR display (UI thread, each paint): macOS or Windows (HDR on), the mode of the monitor
+	 * computed in HDR, a screen able to show HDR (or -Dtde.hdrMonitor=on), a mixer showing the views as they are
+	 * (side by side, one eye); the mode of the monitor then keeps its values above the SDR white
+	 * (HdrCompression.sdrOutput())
+	 */
+	void updateHdrDisplay() {
+		String aForce = System.getProperty("tde.hdrMonitor", "");
+		//While rendering: its images in HDR (renderHdr) when they are float (HDR processing of the rendering)
+		boolean aWanted = !"off".equals(aForce) && (rendering || tde.config.processingHdr[processingMode]);
+		if(aWanted) {
+			long aNow = System.currentTimeMillis();
+			if(aNow-hdrCheckMS > HDR_CHECK_MS) {
+				hdrCheckMS = aNow;
+				com.cubaix.TDenlive.utils.DisplayHdr.Info aI = com.cubaix.TDenlive.utils.DisplayHdr.query(canvas.getShell());
+				boolean aScreen = aI != null && aI.headroom() > 1.01;
+				String aDesc = aI == null ? "unknown" : aI.name+", headroom "+aI.headroom()+(aI.current > 0 ? " (now "+aI.current+")" : "")
+						+(aI.sdrWhiteNits > 0 ? ", SDR white "+aI.sdrWhiteNits+" nits" : "");
+				if(!aDesc.equals(hdrScreenDesc)) {
+					hdrScreenDesc = aDesc;
+					System.err.println("Monitor: screen "+aDesc+(aScreen ? ": HDR" : ": SDR"));
+				}
+				hdrScreen = aScreen;
+			}
+			aWanted = hdrScreen || "on".equals(aForce);
+		}
+		if(aWanted && (hdrSurface == null || hdrCanvas != canvas)) {
+			hdrCanvas = canvas;
+			hdrSurface = com.cubaix.TDenlive.utils.HdrSurface.create(canvas);
+		}
+		aWanted = aWanted && hdrSurface != null && hdrSurface.isUsable();
+		renderHdr = rendering && aWanted;
+		aWanted = aWanted && !rendering;
+		if(aWanted != hdrDisplay) {
+			hdrDisplay = aWanted;
+			System.err.println("Monitor: HDR display "+(aWanted ? "on" : "off"));
+		}
+		int aMode = hdrDisplay && mixer.canMixHdr() ? processingMode : -1;
+		if(com.cubaix.TDenlive.processors.HdrCompression.hdrMonitorMode != aMode) {
+			com.cubaix.TDenlive.processors.HdrCompression.hdrMonitorMode = aMode;
+		}
+	}
+
+	/** True while the image of the monitor is shown in HDR (UI thread) */
+	public boolean isHdrShown() {
+		return hdrSurface != null && hdrSurface.isShown() && hdrBuf != null && !canvas.isDisposed();
+	}
+
+	/**
+	 * The HDR image shown (copy of the composed client area: float RGBA, opaque) and, in aBounds, its place on the
+	 * display (points); null if not shown in HDR (UI thread)
+	 */
+	public BufferedImage hdrShown(Rectangle aBounds) {
+		if(!isHdrShown() || clientR == null || hdrBuf.length != clientR.width*clientR.height*3) {
+			return null;
+		}
+		int aW = clientR.width, aH = clientR.height;
+		BufferedImage aBI = com.cubaix.TDenlive.utils.ImageUtils.createHdr(aW, aH);
+		float[] aD = ((java.awt.image.DataBufferFloat)aBI.getRaster().getDataBuffer()).getData();
+		float[] aS = hdrBuf;
+		for(int p = 0;p < aW*aH;p++) {
+			aD[4*p] = aS[3*p];
+			aD[4*p+1] = aS[3*p+1];
+			aD[4*p+2] = aS[3*p+2];
+			aD[4*p+3] = 1f;
+		}
+		Rectangle aR = tde.gui.display.map(canvas, null, clientR);
+		aBounds.x = aR.x;
+		aBounds.y = aR.y;
+		aBounds.width = aR.width;
+		aBounds.height = aR.height;
+		return aBI;
+	}
+
+	void hideHdr() {
+		if(hdrSurface != null) {
+			hdrSurface.hide();
+		}
+	}
+
+	/**
+	 * aImg (processedHdr, or an image of a rendering) shown by the HDR surface over the canvas, with what SWT draws over the image (frame, grid, shapes
+	 * edited, messages) composed into it at the SDR values; false if not possible (SWT drawing then)
+	 */
+	boolean showHdr(BufferedImage aImg,boolean aOverlay) {
+		final int aCW = clientR.width, aCH = clientR.height;
+		if(aImg == null || aCW <= 0 || aCH <= 0 || hdrSurface == null || !hdrSurface.isUsable()) {
+			return false;
+		}
+		final int aIW = aImg.getWidth(), aIH = aImg.getHeight();
+		final int aX = (int)((aCW-aIW)/2.0), aY = (int)((aCH-aIH)/2.0);
+		piBounds = new Rectangle(clientR.x+aX, clientR.y+aY, aIW, aIH);
+		if(hdrBuf == null || hdrBuf.length != aCW*aCH*3) {
+			hdrBuf = new float[aCW*aCH*3];
+		}
+		final float[] aBuf = hdrBuf;
+		final float[] aSrc = ((java.awt.image.DataBufferFloat)aImg.getRaster().getDataBuffer()).getData();
+		//The image over the white background of the monitor (as drawDbl())
+		com.cubaix.TDenlive.utils.Par.rows(aCH, (aY0, aY1) -> {
+			for(int y = aY0;y < aY1;y++) {
+				int aSY = y-aY;
+				for(int x = 0;x < aCW;x++) {
+					int aO = (y*aCW+x)*3;
+					int aSX = x-aX;
+					if(aSY < 0 || aSY >= aIH || aSX < 0 || aSX >= aIW) {
+						aBuf[aO] = aBuf[aO+1] = aBuf[aO+2] = 1f;
+						continue;
+					}
+					int aS = (aSY*aIW+aSX)*4;
+					float aA = Math.max(0f, Math.min(1f, aSrc[aS+3]));
+					aBuf[aO] = aSrc[aS]*aA+(1f-aA);
+					aBuf[aO+1] = aSrc[aS+1]*aA+(1f-aA);
+					aBuf[aO+2] = aSrc[aS+2]*aA+(1f-aA);
+				}
+			}
+		});
+		//Frame of the image and grid, white
+		hdrLine(aBuf, aCW, aCH, aX, aY, aX+aIW-1, aY);
+		hdrLine(aBuf, aCW, aCH, aX, aY+aIH-1, aX+aIW-1, aY+aIH-1);
+		hdrLine(aBuf, aCW, aCH, aX, aY, aX, aY+aIH-1);
+		hdrLine(aBuf, aCW, aCH, aX+aIW-1, aY, aX+aIW-1, aY+aIH-1);
+		for(int g = 1;g <= grid;g++) {
+			hdrLine(aBuf, aCW, aCH, aX, aY+(g*aIH)/(grid+1), aX+aIW, aY+(g*aIH)/(grid+1));
+			hdrLine(aBuf, aCW, aCH, aX+(g*aIW)/(grid+1), aY, aX+(g*aIW)/(grid+1), aY+aIH);
+		}
+		//Drawings of SWT over the image: shapes edited, messages (not over the images of a rendering)
+		if(!aOverlay) {
+			hdrSurface.show(aBuf, aCW, aCH);
+			return hdrSurface.isUsable();
+		}
+		if(getEditedShapes() == null) {
+			drawShapesOverlay(null, piBounds);
+		}
+		if(getEditedShapes() != null || com.cubaix.TDenlive.ffmpeg.VideoReader.workCopiesInProgress() > 0
+				|| com.cubaix.TDenlive.model3d.SmartFill.isComputing()) {
+			composeOverlay(aBuf, aCW, aCH);
+		}
+		hdrSurface.show(aBuf, aCW, aCH);
+		return hdrSurface.isUsable();
+	}
+
+	/** Horizontal or vertical white line of the HDR image, ends included */
+	static void hdrLine(float[] aBuf,int aW,int aH,int aX0,int aY0,int aX1,int aY1) {
+		for(int y = Math.max(0, Math.min(aY0, aY1));y <= Math.min(aH-1, Math.max(aY0, aY1));y++) {
+			for(int x = Math.max(0, Math.min(aX0, aX1));x <= Math.min(aW-1, Math.max(aX0, aX1));x++) {
+				int aO = (y*aW+x)*3;
+				aBuf[aO] = aBuf[aO+1] = aBuf[aO+2] = 1f;
+			}
+		}
+	}
+
+	/**
+	 * What SWT draws over the image (shapes edited, messages) composed over aBuf: drawn once on black and once on
+	 * white (a GC of SWT does not write the alpha of an image on macOS), alpha = 1 - (white - black), color =
+	 * black / alpha
+	 */
+	void composeOverlay(float[] aBuf,int aW,int aH) {
+		com.cubaix.TDenlive.utils.HdrSurface.composeSwt(tde.gui.display, aBuf, aW, aH, aGC -> {
+			//Client area coordinates (origin 0, 0 as the canvas)
+			drawShapesOverlay(aGC, piBounds);
+			Rectangle aR = new Rectangle(0, 0, aW, aH);
+			int aY = drawWorkCopies(aGC, aR);
+			drawComputing(aGC, aR, aY);
+		});
 	}
 	
 	void drawGrid(GC aGC,Rectangle aR) {

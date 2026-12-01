@@ -1300,12 +1300,15 @@ public class TDeGUI {
 			BufferedImage aBIR;
 			//Not during an image of the AI hole filling precomputation
 			com.cubaix.TDenlive.processors.Inpainting.Precomputer.suspend();
+			//An HDR AVIF (HdrStill.transfer()): an HDR output, no default compression of the HDR clips
+			com.cubaix.TDenlive.processors.HdrCompression.hdrStillRendering = com.cubaix.TDenlive.utils.HdrStill.transfer(tde) != null;
 			try {
 				tde.timeLineStack.reBuild(TDConfig.PROCESSING_MODE_RENDER, tde.timeLineStack.getTimePosMS());
 				aBIL = aMedia.getFinalLeft(TDConfig.PROCESSING_MODE_RENDER, tde.timeLineStack.getTimePosMS());
 				aBIR = aMedia.getFinalRight(TDConfig.PROCESSING_MODE_RENDER, tde.timeLineStack.getTimePosMS());
 			}
 			finally {
+				com.cubaix.TDenlive.processors.HdrCompression.hdrStillRendering = false;
 				com.cubaix.TDenlive.processors.Inpainting.Precomputer.resume();
 			}
 			NumberFormat aNF = NumberFormat.getInstance();
@@ -1313,23 +1316,47 @@ public class TDeGUI {
 			aNF.setGroupingUsed(false);
 			//Named after the project once saved, 3De_ before (as the rendering)
 			String aPrefix = tde.projectName == null ? "3De_" : tde.projectName.replaceAll("(?i)([.]3de)+$", "")+"_";
+			//HDR rendering with an HDR output (HLG / PQ): AVIF HDR (utils.HdrStill), else 8-bit PNG
+			String aHdr = com.cubaix.TDenlive.utils.HdrStill.transfer(tde);
+			String aExt = aHdr != null ? com.cubaix.TDenlive.utils.HdrStill.EXT : ".png";
 			for(int i = 1;i < 10000;i++) {
 				String aBase = tde.renderDir+File.separatorChar+aPrefix+aNF.format(i);
-				aPaths = new String[] {aBase+"_Left.png", aBase+"_Right.png", aBase+"_X.png", aBase+"_P.png"};
+				aPaths = new String[] {aBase+"_Left"+aExt, aBase+"_Right"+aExt, aBase+"_X"+aExt, aBase+"_P"+aExt};
 				if(!new File(aPaths[0]).exists() && !new File(aPaths[1]).exists()) {
 					break;
 				}
 			}
-			ImageUtils.saveImage(aPaths[0], aBIL);
-			ImageUtils.saveImage(aPaths[1], aBIR);
-			BufferedImage aBI = ImageUtils.createImage(aBIL.getWidth()*2, aBIL.getHeight(), tde.config.processingHdr[TDConfig.PROCESSING_MODE_RENDER]);
-			Graphics aG = aBI.getGraphics();
-			aG.drawImage(aBIL, 0, 0, null);
-			aG.drawImage(aBIR, aBIL.getWidth(), 0, null);
-			ImageUtils.saveImage(aPaths[3], aBI);
-			aG.drawImage(aBIR, 0, 0, null);
-			aG.drawImage(aBIL, aBIL.getWidth(), 0, null);
-			ImageUtils.saveImage(aPaths[2], aBI);
+			if(aHdr != null) {
+				//Float compositions (FloatDraw: the values above the SDR white kept)
+				BufferedImage aL = com.cubaix.TDenlive.utils.HdrStill.toFloat(aBIL);
+				BufferedImage aR = com.cubaix.TDenlive.utils.HdrStill.toFloat(aBIR);
+				com.cubaix.TDenlive.utils.HdrStill.save(aPaths[0], aL, aHdr);
+				com.cubaix.TDenlive.utils.HdrStill.save(aPaths[1], aR, aHdr);
+				BufferedImage aBI = ImageUtils.createImage(aL.getWidth()*2, aL.getHeight(), true);
+				com.cubaix.TDenlive.utils.FloatDraw.draw(aBI, aL, null, 1f);
+				com.cubaix.TDenlive.utils.FloatDraw.draw(aBI, aR, java.awt.geom.AffineTransform.getTranslateInstance(aL.getWidth(), 0), 1f);
+				com.cubaix.TDenlive.utils.HdrStill.save(aPaths[3], aBI, aHdr);
+				aBI = ImageUtils.createImage(aL.getWidth()*2, aL.getHeight(), true);
+				com.cubaix.TDenlive.utils.FloatDraw.draw(aBI, aR, null, 1f);
+				com.cubaix.TDenlive.utils.FloatDraw.draw(aBI, aL, java.awt.geom.AffineTransform.getTranslateInstance(aL.getWidth(), 0), 1f);
+				com.cubaix.TDenlive.utils.HdrStill.save(aPaths[2], aBI, aHdr);
+			}
+			else {
+				//8 bits (an HDR rendering clamped to the SDR white, as ImageUtils.saveImage()): Java2D would wrap the
+				//values of the float images above 1 in the compositions below
+				aBIL = com.cubaix.TDenlive.utils.FloatDraw.clamped(aBIL);
+				aBIR = com.cubaix.TDenlive.utils.FloatDraw.clamped(aBIR);
+				ImageUtils.saveImage(aPaths[0], aBIL);
+				ImageUtils.saveImage(aPaths[1], aBIR);
+				BufferedImage aBI = ImageUtils.createImage(aBIL.getWidth()*2, aBIL.getHeight(), false);
+				Graphics aG = aBI.getGraphics();
+				aG.drawImage(aBIL, 0, 0, null);
+				aG.drawImage(aBIR, aBIL.getWidth(), 0, null);
+				ImageUtils.saveImage(aPaths[3], aBI);
+				aG.drawImage(aBIR, 0, 0, null);
+				aG.drawImage(aBIL, aBIL.getWidth(), 0, null);
+				ImageUtils.saveImage(aPaths[2], aBI);
+			}
 		}
 		catch(Throwable t) {
 			t.printStackTrace(System.err);
@@ -1370,12 +1397,15 @@ public class TDeGUI {
 			BufferedImage aBIR;
 			//Not during an image of the AI hole filling precomputation
 			com.cubaix.TDenlive.processors.Inpainting.Precomputer.suspend();
+			//An HDR AVIF (HdrStill.transfer()): an HDR output, no default compression of the HDR clips
+			com.cubaix.TDenlive.processors.HdrCompression.hdrStillRendering = com.cubaix.TDenlive.utils.HdrStill.transfer(tde) != null;
 			try {
 				tde.timeLineStack.reBuild(TDConfig.PROCESSING_MODE_RENDER, aTime);
 				aBIL = aMedia.getFinalLeft(TDConfig.PROCESSING_MODE_RENDER, aTime);
 				aBIR = aMedia.getFinalRight(TDConfig.PROCESSING_MODE_RENDER, aTime);
 			}
 			finally {
+				com.cubaix.TDenlive.processors.HdrCompression.hdrStillRendering = false;
 				com.cubaix.TDenlive.processors.Inpainting.Precomputer.resume();
 			}
 			if(aBIL == null || aBIR == null) {
@@ -1387,13 +1417,16 @@ public class TDeGUI {
 			aNF.setMinimumIntegerDigits(4);
 			aNF.setGroupingUsed(false);
 			String aPrefix = tde.projectName == null ? "3De_" : tde.projectName.replaceAll("(?i)([.]3de)+$", "")+"_";
+			//HDR rendering with an HDR output (HLG / PQ): AVIF HDR (utils.HdrStill), else 8-bit PNG
+			String aHdr = com.cubaix.TDenlive.utils.HdrStill.transfer(tde);
+			String aExt = aHdr != null ? com.cubaix.TDenlive.utils.HdrStill.EXT : ".png";
 			for(int i = 1;i < 100000;i++) {
-				aOut = new File(aDir, aPrefix+"Snapshot_"+aNF.format(i)+".png");
+				aOut = new File(aDir, aPrefix+"Snapshot_"+aNF.format(i)+aExt);
 				if(!aOut.exists()) {
 					break;
 				}
 			}
-			//8 bits per channel (also from an HDR rendering), the alpha of the montage kept
+			//8 bits per channel (PNG), or HDR (AVIF) for an HDR rendering with an HDR output; the alpha of the montage kept
 			//The part of each view shown by the zoom and position of the monitor, at the size of the view
 			com.cubaix.TDenlive.processors.Mixer aMix = monitorGUI.mixer;
 			double aZ = aMix == null ? 1.0 : aMix.getZoom();
@@ -1403,7 +1436,22 @@ public class TDeGUI {
 			//anaglyph of the colors of its glasses
 			String aAnaType = aMix instanceof com.cubaix.TDenlive.processors.AnaMixer
 					? ((com.cubaix.TDenlive.processors.AnaMixer)aMix).anaglyphType() : null;
-			if(aAnaType != null) {
+			if(aAnaType != null && aHdr != null) {
+				//HDR: the anaglyph of the colors of the glasses (each view keeps the layers of its filter), cropped as
+				//the monitor shows it
+				BufferedImage aBI = com.cubaix.TDenlive.utils.HdrStill.anaglyph(zoomedHdr(aBIL, aZ, aX, aY), zoomedHdr(aBIR, aZ, aX, aY), aAnaType);
+				com.cubaix.TDenlive.utils.HdrStill.save(aOut.getAbsolutePath(), aBI, aHdr);
+				tde.mediaList.loadImageAnaglyph(aOut.getAbsolutePath(), aAnaType, TDConfig.PROCESSING_MODE_RENDER, 0);
+			}
+			else if(aHdr != null) {
+				BufferedImage aZL = zoomedHdr(aBIL, aZ, aX, aY), aZR = zoomedHdr(aBIR, aZ, aX, aY);
+				BufferedImage aBI = ImageUtils.createImage(aZL.getWidth()+aZR.getWidth(), Math.max(aZL.getHeight(), aZR.getHeight()), true);
+				com.cubaix.TDenlive.utils.FloatDraw.draw(aBI, aZL, null, 1f);
+				com.cubaix.TDenlive.utils.FloatDraw.draw(aBI, aZR, java.awt.geom.AffineTransform.getTranslateInstance(aZL.getWidth(), 0), 1f);
+				com.cubaix.TDenlive.utils.HdrStill.save(aOut.getAbsolutePath(), aBI, aHdr);
+				tde.mediaList.loadImageP(aOut.getAbsolutePath(), TDConfig.PROCESSING_MODE_RENDER, 0);
+			}
+			else if(aAnaType != null) {
 				com.cubaix.TDenlive.processors.AnaMixer aAna = (com.cubaix.TDenlive.processors.AnaMixer)aMix.copyMode();
 				aAna.setZoom(aZ);
 				aAna.setX(aX);
@@ -1437,6 +1485,22 @@ public class TDeGUI {
 			return;
 		}
 		shell.setCursor(null);
+	}
+
+	/**
+	 * aView as a float image at its size, cropped as the mixer of the monitor shows it (as drawZoomed(), the values
+	 * above the SDR white kept): zoom aZ, position aX / aY; a zoom below 1 leaves transparent margins
+	 */
+	static BufferedImage zoomedHdr(BufferedImage aView, double aZ, double aX, double aY) {
+		int aW = aView.getWidth();
+		int aH = aView.getHeight();
+		double aSX = aX*aW+aW*0.5*(1.0-1.0/aZ);
+		double aSY = aY*aH+aH*0.5*(1.0-1.0/aZ);
+		BufferedImage aOut = ImageUtils.createImage(aW, aH, true);
+		java.awt.geom.AffineTransform aAT = java.awt.geom.AffineTransform.getScaleInstance(aZ, aZ);
+		aAT.translate(-aSX, -aSY);
+		com.cubaix.TDenlive.utils.FloatDraw.draw(aOut, aView, aAT, 1f);
+		return aOut;
 	}
 
 	/**

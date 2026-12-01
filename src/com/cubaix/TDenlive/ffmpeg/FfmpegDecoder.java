@@ -75,11 +75,26 @@ public class FfmpegDecoder extends Ffmpeg {
 			aCmdA.add("-ss"); aCmdA.add(String.format(java.util.Locale.ROOT, "%.6f", seekMS/1000.0));
 			aCmdA.add("-i"); aCmdA.add(pathIn);
 			//HDR video: kept HDR in linear light (float images), or tone mapped to SDR (8-bit images)
-			String aSdr = hdrOut ? hdrLinearFilter() : sdrFilter(pathIn);
+			String aSize = resizeOpt == null ? "" : resizeOpt.trim().replaceAll("^-s +", "");
+			boolean aSizeOpt = resizeOpt != null && !resizeOpt.trim().isEmpty();
+			String aSdr = hdrOut ? hdrLinearFilter(pathIn) : sdrFilter(pathIn);
+			if(!hdrOut && aSdr != null && aSize.matches("\\d+x\\d+")) {
+				//Resized in the linear float part, before the table of the sigmoid (sdrFilter(path, w, h)): the same image as
+				//the HDR decoding resized by zscale then the HDR compression processor
+				String[] aWH = aSize.split("x");
+				aSdr = sdrFilter(pathIn, Integer.parseInt(aWH[0]), Integer.parseInt(aWH[1]));
+				aSizeOpt = false;
+			}
+			if(hdrOut && aSdr != null && aSize.matches("\\d+x\\d+")) {
+				//Resized by zscale on the float images: the -s of ffmpeg (swscale) clamps them to 1 (the highlights lost)
+				String[] aWH = aSize.split("x");
+				aSdr += ",zscale=w="+aWH[0]+":h="+aWH[1]+":f=bilinear,format=gbrpf32le";
+				aSizeOpt = false;
+			}
 			if(aSdr != null) {
 				aCmdA.add("-vf"); aCmdA.add(aSdr);
 			}
-			if(resizeOpt != null && !resizeOpt.trim().isEmpty()) {
+			if(aSizeOpt) {
 				resizeOpt = resizeOpt.trim().replaceAll(" +", " ");
 				aCmdA.add(resizeOpt.split(" ")[0]); aCmdA.add(resizeOpt.split(" ")[1]);//+ " -s "+(2*1280)+"x"+720
 			}

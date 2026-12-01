@@ -28,7 +28,12 @@
  *     the player then falls back to the Canvas 2D renderer (no pixel read back) instead of SBS;
  *   - data-layout="sbs|crossed|mono|anaglyph": layout of the file (default sbs = parallel).
  *     A crossed file (_X) is shown in every format (its halves swapped back); a mono (_Left,
- *     _Right) or anaglyph (_A, _Dubois) file can't be recomposed: shown as is, no format selector.
+ *     _Right) or anaglyph (_A, _Dubois) file can't be recomposed: shown as is, no format selector;
+ *   - variants: a video named <base>_P|_X|_A|_Dubois.<ext> looks for the other ones next to it (HEAD on a
+ *     web server, metadata of a hidden <video> from the disk); a format with its own file shows it as it is
+ *     (<video>, same time), the others are computed from the parallel / crossed file;
+ *   - data-hdr="1": HDR file; the canvas is 8 bits (SDR): the formats to compute are labeled "(SDR)" and
+ *     the player does not open in one of them.
  */
 (function () {
   "use strict";
@@ -38,20 +43,41 @@
   var STORE_KEY = "3De.stereoPlayer.mode";
   var PRIME_TIMEOUT = 15000; // ms max spent on one player's first frame before moving on
   var players = [];
+  // Suffix of the name of a video -> format it is in (variants of a rendering of 3Denlive)
+  var SUFFIX_MODES = { P: "sbs", X: "crossed", A: "anaglyph", Dubois: "dubois" };
+
+  // Calls cb(true) if the file at url exists: a HEAD request on a web server (no 404); from the disk (file://,
+  // no fetch), the metadata of the video read by a hidden <video>
+  function probe(url, cb) {
+    var done = false;
+    function end(ok) { if (done) return; done = true; cb(ok); }
+    if (/^https?:$/i.test(location.protocol) && window.fetch) {
+      fetch(url, { method: "HEAD" }).then(function (r) { end(r.ok); }, function () { end(false); });
+      return;
+    }
+    var v = document.createElement("video");
+    v.preload = "metadata";
+    v.muted = true;
+    function stop(ok) { v.removeAttribute("src"); try { v.load(); } catch (e) {} end(ok); }
+    v.addEventListener("loadedmetadata", function () { stop(true); });
+    v.addEventListener("error", function () { stop(false); });
+    setTimeout(function () { stop(false); }, PRIME_TIMEOUT);
+    v.src = url;
+  }
 
   var lang = (window.$lng || document.documentElement.lang || navigator.language || "en")
     .toString().toLowerCase().slice(0, 2);
   var T = {
-    en: { anaglyph: "Anaglyph", dubois: "Anaglyph (Dubois)", sbs: "SBS (parallel)", crossed: "Crossed",
+    en: { hdrNote: "HDR video: only the format of the file keeps the HDR, the other formats are computed in SDR.", anaglyph: "Anaglyph", dubois: "Anaglyph (Dubois)", sbs: "SBS (parallel)", crossed: "Crossed",
           play: "Play", pause: "Pause", mute: "Mute", unmute: "Unmute",
           fullscreen: "Full screen", format: "Stereo format", error: "Unable to load the video." },
-    fr: { anaglyph: "Anaglyphe", dubois: "Anaglyphe (Dubois)", sbs: "SBS (parallèle)", crossed: "Croisé",
+    fr: { hdrNote: "Vidéo HDR : seul le format du fichier garde le HDR, les autres formats sont calculés en SDR.", anaglyph: "Anaglyphe", dubois: "Anaglyphe (Dubois)", sbs: "SBS (parallèle)", crossed: "Croisé",
           play: "Lecture", pause: "Pause", mute: "Couper le son", unmute: "Rétablir le son",
           fullscreen: "Plein écran", format: "Format stéréo", error: "Impossible de charger la vidéo." },
-    de: { anaglyph: "Anaglyphe", dubois: "Anaglyphe (Dubois)", sbs: "SBS (parallel)", crossed: "Gekreuzt", play: "Wiedergabe", pause: "Pause", mute: "Ton aus", unmute: "Ton an", fullscreen: "Vollbild", format: "Stereoformat", error: "Video kann nicht geladen werden." },
-    es: { anaglyph: "Anaglifo", dubois: "Anaglifo (Dubois)", sbs: "SBS (paralelo)", crossed: "Cruzado", play: "Reproducir", pause: "Pausa", mute: "Silenciar", unmute: "Activar sonido", fullscreen: "Pantalla completa", format: "Formato estéreo", error: "No se puede cargar el vídeo." },
-    it: { anaglyph: "Anaglifo", dubois: "Anaglifo (Dubois)", sbs: "SBS (parallelo)", crossed: "Incrociato", play: "Riproduci", pause: "Pausa", mute: "Disattiva audio", unmute: "Attiva audio", fullscreen: "Schermo intero", format: "Formato stereo", error: "Impossibile caricare il video." },
-    pt: { anaglyph: "Anáglifo", dubois: "Anáglifo (Dubois)", sbs: "SBS (paralelo)", crossed: "Cruzado", play: "Reproduzir", pause: "Pausa", mute: "Silenciar", unmute: "Ativar som", fullscreen: "Ecrã inteiro", format: "Formato estéreo", error: "Não foi possível carregar o vídeo." },
+    de: { hdrNote: "HDR-Video: Nur das Format der Datei behält HDR, die anderen Formate werden in SDR berechnet.", anaglyph: "Anaglyphe", dubois: "Anaglyphe (Dubois)", sbs: "SBS (parallel)", crossed: "Gekreuzt", play: "Wiedergabe", pause: "Pause", mute: "Ton aus", unmute: "Ton an", fullscreen: "Vollbild", format: "Stereoformat", error: "Video kann nicht geladen werden." },
+    es: { hdrNote: "Vídeo HDR: solo el formato del archivo conserva el HDR, los demás formatos se calculan en SDR.", anaglyph: "Anaglifo", dubois: "Anaglifo (Dubois)", sbs: "SBS (paralelo)", crossed: "Cruzado", play: "Reproducir", pause: "Pausa", mute: "Silenciar", unmute: "Activar sonido", fullscreen: "Pantalla completa", format: "Formato estéreo", error: "No se puede cargar el vídeo." },
+    it: { hdrNote: "Video HDR: solo il formato del file mantiene l'HDR, gli altri formati sono calcolati in SDR.", anaglyph: "Anaglifo", dubois: "Anaglifo (Dubois)", sbs: "SBS (parallelo)", crossed: "Incrociato", play: "Riproduci", pause: "Pausa", mute: "Disattiva audio", unmute: "Attiva audio", fullscreen: "Schermo intero", format: "Formato stereo", error: "Impossibile caricare il video." },
+    pt: { hdrNote: "Vídeo HDR: só o formato do ficheiro mantém o HDR, os outros formatos são calculados em SDR.", anaglyph: "Anáglifo", dubois: "Anáglifo (Dubois)", sbs: "SBS (paralelo)", crossed: "Cruzado", play: "Reproduzir", pause: "Pausa", mute: "Silenciar", unmute: "Ativar som", fullscreen: "Ecrã inteiro", format: "Formato estéreo", error: "Não foi possível carregar o vídeo." },
   };
   T = T[lang] || T.en;
 
@@ -253,9 +279,44 @@
     var crossedSrc = srcLayout === "crossed";
     // Format shown by the <video> / <img> itself, without the canvas
     var rawMode = crossedSrc ? "crossed" : "sbs";
-    var previewUrl = host.getAttribute("data-preview") || src.replace(/\.[^.\/]*$/, "") + ".preview.jpg";
+    function previewOf(s) { return s.replace(/\.[^.\/]*$/, "") + ".preview.jpg"; }
+    var previewUrl = host.getAttribute("data-preview") || previewOf(src);
     var img = null; // preview image (same layout as the video), once loaded
-    var mode = MODES.indexOf(host.getAttribute("data-mode")) >= 0 ? host.getAttribute("data-mode") : loadMode();
+    // Variants of the video already computed in a format, found by their name (same base, suffix of the format:
+    // a_P.mp4, a_X.mp4, a_A.mp4, a_Dubois.mp4), looked for by probeVariants() (they may be made at other times).
+    // Such a format shows its file as it is (<video>); the others are computed by the canvas from the parallel /
+    // crossed file
+    var files = {};
+    var variant = /^(.*)_(P|X|A|Dubois)(\.[^.\/]*)$/.exec(src);
+    var ownMode = variant ? SUFFIX_MODES[variant[2]] : null;
+    if (ownMode && (ownMode === "sbs" || ownMode === "crossed") !== !flat) ownMode = null; // name and layout differ
+    if (!ownMode && !flat) ownMode = rawMode;
+    if (ownMode) files[ownMode] = src;
+    // Parallel / crossed file the computed formats come from
+    var stereoFile = null;
+    function updateStereo() {
+      stereoFile = files.sbs ? { src: files.sbs, layout: "sbs" } : files.crossed ? { src: files.crossed, layout: "crossed" } : null;
+    }
+    updateStereo();
+    function fileFor(m) {
+      if (files[m]) return { src: files[m], layout: m === "sbs" || m === "crossed" ? m : "anaglyph" };
+      return stereoFile;
+    }
+    function available(m) { return srcLayout !== "mono" && !!fileFor(m); }
+    // HDR file: the canvas (WebGL / 2D, 8 bits) shows it in SDR; only the <video> itself (a file computed in that
+    // format) keeps the HDR: a format to compute is labeled SDR, and the player does not open in one
+    var hdr = host.getAttribute("data-hdr") === "1";
+    // Format wanted: given by the page, else that of an anaglyph file, else the one remembered
+    var wanted = MODES.indexOf(host.getAttribute("data-mode")) >= 0 ? host.getAttribute("data-mode")
+      : flat ? ownMode : loadMode();
+    var userChose = false;
+    // Format to open in, from the files known now (wanted again once the variants are found)
+    function openMode() {
+      var m = wanted;
+      if (!m || !available(m) || (hdr && !files[m] && ownMode)) m = ownMode || rawMode;
+      return m;
+    }
+    var mode = openMode();
 
     host.innerHTML = "";
     host.classList.add("sp");
@@ -290,22 +351,38 @@
     var vol = el("input", "sp-vol"); vol.type = "range"; vol.min = 0; vol.max = 1; vol.step = 0.05; vol.value = 1;
     vol.setAttribute("aria-label", "Volume");
     var sel = el("select", "sp-mode"); sel.title = T.format; sel.setAttribute("aria-label", T.format);
-    MODES.forEach(function (m) { var o = el("option"); o.value = m; o.textContent = T[m]; sel.appendChild(o); });
     var bFs = el("button", "", ICON.fs); bFs.type = "button"; bFs.title = T.fullscreen;
     var items = isImage ? [sel, bFs] : [bPlay, time, seek, bMute, vol, sel, bFs];
-    if (flat) items = items.filter(function (n) { return n !== sel; });
     items.forEach(function (n) { bar.appendChild(n); });
+    // Options of the formats available (again when variants are found); hidden when fewer than 2
+    function buildSel() {
+      sel.innerHTML = "";
+      var nb = 0;
+      MODES.forEach(function (m) {
+        if (!available(m)) return;
+        nb++;
+        var o = el("option"); o.value = m; o.textContent = T[m] + (hdr && !files[m] ? " (SDR)" : ""); sel.appendChild(o);
+      });
+      sel.title = hdr && MODES.some(function (m) { return available(m) && !files[m]; }) ? T.format + " - " + T.hdrNote : T.format;
+      sel.style.display = nb < 2 ? "none" : "";
+      sel.value = mode;
+    }
+    buildSel();
     if (isImage) { var gap = el("span"); gap.style.flex = "1"; bar.insertBefore(gap, bar.firstChild); stage.style.cursor = "default"; }
     host.appendChild(stage); host.appendChild(bar);
 
     var renderer = new SharedGLRenderer(canvas), is2D = false;
 
     var frameReady = false, loopOn = false;
+    var started = false;
+    // The format opened has its own file: that one from the start (not loaded yet)
+    useFile(fileFor(mode));
+    probeVariants();
 
     /* Sequential loading: start() attaches the source; prime(cb) starts it and
        calls cb once the first frame is shown (or on error / timeout), so the
        queue can move on to the next player. */
-    var started = false, primed = false, firstSeek = false, onPrimed = null, primeTimer = 0;
+    var primed = false, firstSeek = false, onPrimed = null, primeTimer = 0;
     function start() {
       if (started) return;
       started = true;
@@ -400,8 +477,10 @@
     function stopLoop() { loopOn = false; }
 
     function setMode(m, silent) {
+      if (!available(m)) return;
       mode = m;
       sel.value = m;
+      useFile(fileFor(m));
       layout();
       if (!silent) {
         saveMode(m);
@@ -409,6 +488,55 @@
       }
     }
     this.setMode = setMode;
+
+    // Looks for the variants of the other formats next to the video; then the options, and the format wanted if
+    // it can now be shown (not once the user chose one)
+    function probeVariants() {
+      if (isImage || !variant || srcLayout === "mono") return;
+      var todo = 0;
+      Object.keys(SUFFIX_MODES).forEach(function (suf) {
+        var m = SUFFIX_MODES[suf], url = variant[1] + "_" + suf + variant[3];
+        if (files[m]) return;
+        todo++;
+        probe(url, function (ok) {
+          if (ok) files[m] = url;
+          if (--todo > 0) return;
+          updateStereo();
+          var m2 = userChose ? mode : openMode();
+          if (m2 !== mode) setMode(m2, true);
+          buildSel();
+        });
+      });
+    }
+
+    // Shows the file aF ({src, layout}) instead of the current one: same time, playing if it was
+    function useFile(aF) {
+      if (!aF || aF.src === src || isImage) return;
+      var t = video.currentTime || 0, playing = !video.paused && !video.ended;
+      src = aF.src;
+      srcLayout = aF.layout;
+      flat = srcLayout === "mono" || srcLayout === "anaglyph";
+      crossedSrc = srcLayout === "crossed";
+      rawMode = crossedSrc ? "crossed" : "sbs";
+      frameReady = false;
+      img = null;
+      var url = previewUrl = previewOf(src);
+      var im = new Image();
+      im.onload = function () {
+        if (url !== previewUrl) return; // another file chosen meanwhile
+        img = im;
+        layout();
+      };
+      im.src = previewUrl;
+      if (!host.getAttribute("data-poster")) video.poster = previewUrl;
+      if (!started) return;
+      video.src = src;
+      video.addEventListener("loadedmetadata", function back() {
+        video.removeEventListener("loadedmetadata", back);
+        if (t > 0) { try { video.currentTime = t; } catch (e) {} }
+        if (playing) { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      });
+    }
     this.pause = function () { if (!isImage) video.pause(); };
 
     function togglePlay() {
@@ -416,8 +544,22 @@
       start(); // user wants this one now, even if the queue has not reached it
       if (video.paused || video.ended) {
         players.forEach(function (p) { if (p !== self) p.pause(); });
+        // At the end: back to the start explicitly. play() should do it, but Safari (file:// pages)
+        // leaves an ended video where it is, and play() then does nothing until the page is reloaded.
+        var atEnd = video.ended || (video.duration && video.currentTime >= video.duration - 0.05);
+        if (atEnd) {
+          try { video.currentTime = 0; } catch (e) {}
+        }
         var pr = video.play();
-        if (pr && pr.catch) pr.catch(function () {});
+        if (pr && pr.catch) pr.catch(function () {
+          if (!atEnd) return;
+          // Refused while seeking back: play once the start is reached
+          video.addEventListener("seeked", function again() {
+            video.removeEventListener("seeked", again);
+            var p2 = video.play();
+            if (p2 && p2.catch) p2.catch(function () {});
+          });
+        });
       } else video.pause();
     }
     function updTime() {
@@ -444,7 +586,10 @@
       video.addEventListener("pause", function () {
         host.classList.remove("sp-playing"); bPlay.innerHTML = ICON.play; bPlay.title = T.play; stopLoop(); render();
       });
-      video.addEventListener("ended", function () { stopLoop(); });
+      video.addEventListener("ended", function () {
+        // Not every browser sends "pause" at the end: the controls back to Play here too
+        host.classList.remove("sp-playing"); bPlay.innerHTML = ICON.play; bPlay.title = T.play; stopLoop(); render();
+      });
       video.addEventListener("volumechange", function () {
         var m = video.muted || video.volume === 0;
         bMute.innerHTML = m ? ICON.mute : ICON.vol;
@@ -468,7 +613,7 @@
       else video.muted = true;
     });
     vol.addEventListener("input", function () { video.volume = +vol.value; video.muted = +vol.value === 0; });
-    sel.addEventListener("change", function () { setMode(sel.value); });
+    sel.addEventListener("change", function () { userChose = true; setMode(sel.value); });
     bFs.addEventListener("click", function () {
       var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
       if (fsEl) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }

@@ -239,6 +239,7 @@ public class ProjectFiles {
 			//Named from the path (and the date for the sound): known before the move
 			File aOldWorkCopy = new File(StringUtils.path2workingcopy(aPath, aWork));
 			File aOldTexCopy = new File(StringUtils.path2texturecopy(aPath, aWork));
+			File aOldHdrCopy = new File(StringUtils.path2hdrcopy(aPath, aWork));
 			File aOldSound = AudioReader.cacheFileFor(aPath, aWork);
 			Vector<String[]> aDepths = new Vector<String[]>();
 			for(boolean aVideo : new boolean[] {false, true}) {
@@ -258,6 +259,9 @@ public class ProjectFiles {
 			}
 			if(aOldTexCopy.isFile()) {
 				transferWork(aOldTexCopy, new File(StringUtils.path2texturecopy(aNew, aWork)), aMove);
+			}
+			if(aOldHdrCopy.isFile()) {
+				transferWork(aOldHdrCopy, new File(StringUtils.path2hdrcopy(aNew, aWork)), aMove);
 			}
 			transferWork(aOldSound, AudioReader.cacheFileFor(aNew, aWork), aMove);
 			//The other audio streams decoded (multi-track mixer)

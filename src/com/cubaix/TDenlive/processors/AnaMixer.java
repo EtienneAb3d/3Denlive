@@ -79,6 +79,114 @@ public class AnaMixer extends Mixer {
 		}
 	}
 
+	/** Every mode in HDR: mix2Hdr() */
+	@Override
+	public boolean canMixHdr() {
+		return true;
+	}
+
+	/**
+	 * The views mixed as by mix2Awt(), on floats: the values above 1 kept (HDR display of the monitor), only the
+	 * negative ones of the Dubois / Zhang-Allister matrices cut; opaque
+	 */
+	@Override
+	public BufferedImage mix2Hdr(BufferedImage aLI,BufferedImage aRI,int aProcessingMode,Rectangle aTargetSize) {
+		if(aLI == null || aRI == null) {
+			return null;
+		}
+		final int aW = aLI.getWidth();
+		final int aH = aLI.getHeight();
+		double aFact = Math.min(aTargetSize.width/(double)aW, aTargetSize.height/(double)aH);
+		final int aWidth = (int)(aW*aFact);
+		final int aHeight = (int)(aH*aFact);
+		if(aWidth <= 0 || aHeight <= 0) {
+			return null;
+		}
+		lastW = aW;
+		lastH = aH;
+		lastSizedW = aWidth;
+		lastSizedH = aHeight;
+		final BufferedImage[] aV = new BufferedImage[2];
+		try {
+			Par.Task aThL = new Par.Task(() -> aV[0] = viewHdr(aLI, aProcessingMode, aWidth, aHeight));
+			Par.Task aThR = new Par.Task(() -> aV[1] = viewHdr(aRI, aProcessingMode, aWidth, aHeight));
+			aThL.start();
+			aThR.start();
+			aThL.join();
+			aThR.join();
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+			return null;
+		}
+		final float[] aL = ((DataBufferFloat)aV[0].getRaster().getDataBuffer()).getData();
+		final float[] aR = ((DataBufferFloat)aV[1].getRaster().getDataBuffer()).getData();
+		BufferedImage aOut = ImageUtils.createHdr(aWidth, aHeight);
+		final float[] aO = ((DataBufferFloat)aOut.getRaster().getDataBuffer()).getData();
+		Par.rows(aHeight, (aY0, aY1) -> {
+			for(int y = aY0;y < aY1;y++) {
+				for(int x = 0;x < aWidth;x++) {
+					int p = (y*aWidth+x)*4;
+					//Over black (as mix2Awt())
+					float aAL = aL[p+3], aAR = aR[p+3];
+					float aRL = aL[p]*aAL, aGL = aL[p+1]*aAL, aBL = aL[p+2]*aAL;
+					float aRR = aR[p]*aAR, aGR = aR[p+1]*aAR, aBR = aR[p+2]*aAR;
+					float r, g, b;
+					switch(mode) {
+					case 0://RC
+						r = aRL; g = aGR; b = aBR;
+						break;
+					case 1://YB
+						r = aRL; g = aGL; b = aBR;
+						break;
+					case 2://GM
+						r = aRR; g = aGL; b = aBR;
+						break;
+					case 3://Dubois
+						r = Math.max(0f, (float)(aRL*(0.4561) + aGL*(0.500484) + aBL*(0.176381) + aRR*(-0.0434706) + aGR*(-0.0879388) + aBR*(-0.00155529)));
+						g = Math.max(0f, (float)(aRL*(-0.0400822) + aGL*(-0.0378246) + aBL*(-0.0157589) + aRR*(0.378476) + aGR*(0.73364) + aBR*(-0.0184503)));
+						b = Math.max(0f, (float)(aRL*(-0.0152161) + aGL*(-0.0205971) + aBL*(-0.00546856) + aRR*(-0.0721527) + aGR*(-0.112961) + aBR*(1.2264)));
+						break;
+					case 4://ZhangAllister
+						r = Math.max(0f, (float)(aRL*(0.4154) + aGL*(0.4710) + aBL*(0.1669) + aRR*(-0.0109) + aGR*(-0.0364) + aBR*(-0.0060)));
+						g = Math.max(0f, (float)(aRL*(-0.0458) + aGL*(-0.0484) + aBL*(-0.0257) + aRR*(0.3756) + aGR*(0.7333) + aBR*(-0.0111)));
+						b = Math.max(0f, (float)(aRL*(-0.0547) + aGL*(-0.0615) + aBL*(-0.0128) + aRR*(-0.0651) + aGR*(-0.1287) + aBR*(1.2971)));
+						break;
+					case 5://Interlaced H
+					case 6:
+						if(((y+mode)%2) == 0) {
+							r = aRL; g = aGL; b = aBL;
+						}
+						else {
+							r = aRR; g = aGR; b = aBR;
+						}
+						break;
+					case 7://Interlaced V
+					case 8:
+						if(((x+mode)%2) == 0) {
+							r = aRL; g = aGL; b = aBL;
+						}
+						else {
+							r = aRR; g = aGR; b = aBR;
+						}
+						break;
+					case 10://Right
+						r = aRR; g = aGR; b = aBR;
+						break;
+					default://Left
+						r = aRL; g = aGL; b = aBL;
+						break;
+					}
+					aO[p] = r;
+					aO[p+1] = g;
+					aO[p+2] = b;
+					aO[p+3] = 1f;
+				}
+			}
+		});
+		return aOut;
+	}
+
 	@Override
 	public Mixer copyMode() {
 		return new AnaMixer(tde,null,mode);

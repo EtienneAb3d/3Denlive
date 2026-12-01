@@ -641,34 +641,31 @@ public class StereoAligner extends Processor {
 						aGL.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
 					}
 					com.cubaix.TDenlive.utils.FloatDraw.draw(aGL, aProcessedBIL, aBIL, aFinalL, 1f);
-					aGL.setComposite(AlphaComposite.Clear);
 					if(secureCropLeft
 							//always with auto align
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
-						aGL.fillRect(0, 0, aCropRect.x, aHeightOut);//Left
+						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGL, aProcessedBIL, 0, 0, aCropRect.x, aHeightOut);//Left
 					}
 					if(secureCropRight
 							//always with auto align
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
-						aGL.fillRect(aCropRect.x+aCropRect.width, 0, aWidthOut-(aCropRect.x+aCropRect.width), aHeightOut);//Right
+						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGL, aProcessedBIL, aCropRect.x+aCropRect.width, 0, aWidthOut-(aCropRect.x+aCropRect.width), aHeightOut);//Right
 					}
 					if(secureCropTop
 							//always with auto align
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
-						aGL.fillRect(0, 0, aWidthOut, aCropRect.y);//Top
+						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGL, aProcessedBIL, 0, 0, aWidthOut, aCropRect.y);//Top
 					}
 					if(secureCropBottom
 							//always with auto align
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
-						aGL.fillRect(0, aCropRect.y+aCropRect.height, aWidthOut, aHeightOut-(aCropRect.y+aCropRect.height));//Bottom
+						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGL, aProcessedBIL, 0, aCropRect.y+aCropRect.height, aWidthOut, aHeightOut-(aCropRect.y+aCropRect.height));//Bottom
 					}
-					aGL.setComposite(AlphaComposite.SrcOver);
 					if(aMedia.selState > 0 && showSecureCropBox
 							//Only in processing mode
 							&& aProcessingMode == TDConfig.PROCESSING_MODE_WORK) {
-						aGL.setColor(Color.GRAY);
-						aGL.drawRect(aCropRect.x,aCropRect.y,aCropRect.width,aCropRect.height);
-						aGL.setColor(Color.WHITE);
+						//Written directly on a float image (Java2D wraps the values above 1 of the tiles it draws on)
+						com.cubaix.TDenlive.utils.FloatDraw.drawRect(aGL, aProcessedBIL, aCropRect.x,aCropRect.y,aCropRect.width,aCropRect.height, Color.GRAY);
 					}
 					aGL.dispose();
 					aMedia.setWorkLeft(aProcessedBIL);
@@ -685,34 +682,30 @@ public class StereoAligner extends Processor {
 						aGR.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
 					}
 					com.cubaix.TDenlive.utils.FloatDraw.draw(aGR, aProcessedBIR, aBIR, aFinalR, 1f);
-					aGR.setComposite(AlphaComposite.Clear);
 					if(secureCropLeft
 							//always with auto align
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
-						aGR.fillRect(0, 0, aCropRect.x, aHeightOut);//Left
+						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGR, aProcessedBIR, 0, 0, aCropRect.x, aHeightOut);//Left
 					}
 					if(secureCropRight
 							//always with auto align
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
-						aGR.fillRect(aCropRect.x+aCropRect.width, 0, aWidthOut-(aCropRect.x+aCropRect.width), aHeightOut);//Right
+						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGR, aProcessedBIR, aCropRect.x+aCropRect.width, 0, aWidthOut-(aCropRect.x+aCropRect.width), aHeightOut);//Right
 					}
 					if(secureCropTop
 							//always with auto align
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
-						aGR.fillRect(0, 0, aWidthOut, aCropRect.y);//Top
+						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGR, aProcessedBIR, 0, 0, aWidthOut, aCropRect.y);//Top
 					}
 					if(secureCropBottom
 							//always with auto align
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
-						aGR.fillRect(0, aCropRect.y+aCropRect.height, aWidthOut, aHeightOut-(aCropRect.y+aCropRect.height));//Bottom
+						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGR, aProcessedBIR, 0, aCropRect.y+aCropRect.height, aWidthOut, aHeightOut-(aCropRect.y+aCropRect.height));//Bottom
 					}
-					aGR.setComposite(AlphaComposite.SrcOver);
 					if(aMedia.selState > 0 && showSecureCropBox
 							//Only in processing mode
 							&& aProcessingMode == TDConfig.PROCESSING_MODE_WORK) {
-						aGR.setColor(Color.LIGHT_GRAY);
-						aGR.drawRect(aCropRect.x,aCropRect.y,aCropRect.width,aCropRect.height);
-						aGR.setColor(Color.WHITE);
+						com.cubaix.TDenlive.utils.FloatDraw.drawRect(aGR, aProcessedBIR, aCropRect.x,aCropRect.y,aCropRect.width,aCropRect.height, Color.LIGHT_GRAY);
 					}
 					aGR.dispose();
 					aMedia.setWorkRight(aProcessedBIR);

@@ -37,6 +37,7 @@ public class ProcessorLibGUI extends TreeView {
 		createProcessor(aFolder,tde.gui.lngs.get("Processor.ColorTemperature"), "ColorTemperature",true);
 		createProcessor(aFolder,tde.gui.lngs.get("Processor.ColorBalance"), "ColorBalance",true);
 		createProcessor(aFolder,tde.gui.lngs.get("Processor.Vibrance"), "Vibrance",true);
+		createProcessor(aFolder,tde.gui.lngs.get("Processor.HdrCompression"), "HdrCompression",true);
 		aFolder = createFolder(tree, tde.gui.lngs.get("Processor.Image"));
 		createProcessor(aFolder,tde.gui.lngs.get("Processor.LensCorrection"), "LensCorrection",true);
 		createProcessor(aFolder,tde.gui.lngs.get("Processor.Sharpen"), "Sharpen",true);
@@ -68,6 +69,7 @@ public class ProcessorLibGUI extends TreeView {
 		createProcessor(aSub,tde.gui.lngs.get("Processor.Histogram"), "Histogram",true);
 		createProcessor(aSub,tde.gui.lngs.get("Processor.Waveform"), "Waveform",true);
 		createProcessor(aSub,tde.gui.lngs.get("Processor.Vectorscope"), "Vectorscope",true);
+		createProcessor(aSub,tde.gui.lngs.get("Processor.HdrCurve"), "HdrCurve",true);
 		aSub.setExpanded(true);
 		aSub = createSubFolder(aFolder, tde.gui.lngs.get("Processor.Audio"));
 		createProcessor(aSub,tde.gui.lngs.get("Processor.AudioMeter"), "AudioMeter",true);

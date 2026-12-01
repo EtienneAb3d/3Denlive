@@ -82,6 +82,13 @@ public class RendererGUI {
 	volatile BufferedImage lastL = null;
 	volatile BufferedImage lastR = null;
 	BufferedImage thumbL = null;//Pair of the current thumbnail
+	//HDR thumbnail (float pair: HDR processing of the rendering), float RGB thumbHdrW x thumbHdrH, shown by
+	//thumbSurface on a screen with an HDR headroom (macOS)
+	float[] thumbHdr = null;
+	int thumbHdrW = 0, thumbHdrH = 0;
+	com.cubaix.TDenlive.utils.HdrSurface thumbSurface = null;
+	boolean thumbScreenHdr = false;
+	long thumbCheckMS = 0;
 	String progress = null;
 	
 	public RendererGUI(TDenlive aTDe) {
@@ -204,7 +211,7 @@ public class RendererGUI {
 		aProcessingRes.setText(tde.config.processingResNames[TDConfig.PROCESSING_MODE_RENDER]);
 
 		//Dynamic range of the processing: images in 8 bits, or floating point (as the setting of the RENDER mode)
-		Combo aProcHdr = comboRow("Renderer.ProcessingHdr", "RenderProcessingHdr", TDConfig.HDRLIST);
+		Combo aProcHdr = procHdrC = comboRow("Renderer.ProcessingHdr", "RenderProcessingHdr", TDConfig.HDRLIST);
 		aProcHdr.select(tde.config.processingHdr[TDConfig.PROCESSING_MODE_RENDER] ? 1 : 0);
 		aProcHdr.addListener(SWT.Selection, e -> {
 			tde.config.processingHdr[TDConfig.PROCESSING_MODE_RENDER] = aProcHdr.getSelectionIndex() == 1;
@@ -536,6 +543,9 @@ public class RendererGUI {
 	}
 
 	void paintThumb(GC aGC) {
+		if(paintThumbHdr()) {
+			return;
+		}
 		Rectangle aCA = thumbCanvas.getClientArea();
 		if(thumbSwt == null || thumbSwt.isDisposed()) {
 			return;
@@ -544,9 +554,79 @@ public class RendererGUI {
 		int aX = (aCA.width-aIB.width)/2;
 		int aY = (aCA.height-aIB.height)/2;
 		aGC.drawImage(thumbSwt, aX, aY);
+		drawProgress(aGC, aX, aY, aIB.width, aIB.height);
+	}
+
+	/**
+	 * The HDR thumbnail shown by the HDR surface over the canvas (background of the canvas, progress composed into it);
+	 * false if not possible (no HDR thumbnail, SDR screen, other systems: SWT drawing)
+	 */
+	boolean paintThumbHdr() {
+		String aForce = System.getProperty("tde.hdrMonitor", "");
+		float[] aT = thumbHdr;
+		boolean aWanted = aT != null && !"off".equals(aForce);
+		if(aWanted) {
+			long aNow = System.currentTimeMillis();
+			if(aNow-thumbCheckMS > 2000) {
+				thumbCheckMS = aNow;
+				com.cubaix.TDenlive.utils.DisplayHdr.Info aI = com.cubaix.TDenlive.utils.DisplayHdr.query(shell);
+				thumbScreenHdr = aI != null && aI.headroom() > 1.01;
+			}
+			aWanted = thumbScreenHdr || "on".equals(aForce);
+		}
+		if(aWanted && thumbSurface == null) {
+			thumbSurface = com.cubaix.TDenlive.utils.HdrSurface.create(thumbCanvas);
+		}
+		if(!aWanted || thumbSurface == null || !thumbSurface.isUsable()) {
+			if(thumbSurface != null) {
+				thumbSurface.hide();
+			}
+			return false;
+		}
+		Rectangle aCA = thumbCanvas.getClientArea();
+		final int aCW = aCA.width, aCH = aCA.height;
+		final int aIW = thumbHdrW, aIH = thumbHdrH;
+		if(aCW <= 0 || aCH <= 0 || aT.length != aIW*aIH*3) {
+			thumbSurface.hide();
+			return false;
+		}
+		final int aX = (aCW-aIW)/2, aY = (aCH-aIH)/2;
+		org.eclipse.swt.graphics.RGB aBg = thumbCanvas.getBackground().getRGB();
+		final float aBR = aBg.red/255f, aBG = aBg.green/255f, aBB = aBg.blue/255f;
+		final float[] aBuf = new float[aCW*aCH*3];
+		com.cubaix.TDenlive.utils.Par.rows(aCH, (aY0, aY1) -> {
+			for(int y = aY0;y < aY1;y++) {
+				int aSY = y-aY;
+				for(int x = 0;x < aCW;x++) {
+					int aO = (y*aCW+x)*3;
+					int aSX = x-aX;
+					if(aSY < 0 || aSY >= aIH || aSX < 0 || aSX >= aIW) {
+						aBuf[aO] = aBR;
+						aBuf[aO+1] = aBG;
+						aBuf[aO+2] = aBB;
+						continue;
+					}
+					int aS = (aSY*aIW+aSX)*3;
+					aBuf[aO] = aT[aS];
+					aBuf[aO+1] = aT[aS+1];
+					aBuf[aO+2] = aT[aS+2];
+				}
+			}
+		});
+		if(progress != null) {
+			com.cubaix.TDenlive.utils.HdrSurface.composeSwt(tde.gui.display, aBuf, aCW, aCH
+					, aGC -> drawProgress(aGC, aX, aY, aIW, aIH));
+		}
+		thumbSurface.show(aBuf, aCW, aCH);
+		return thumbSurface.isUsable();
+	}
+
+	/** Progress in the bottom right corner of the thumbnail at aX, aY, aIW x aIH */
+	void drawProgress(GC aGC, int aX, int aY, int aIW, int aIH) {
 		if(progress == null) {
 			return;
 		}
+		Rectangle aIB = new Rectangle(aX, aY, aIW, aIH);
 		//Progress in the bottom right corner of the image, white on a dark box
 		aGC.setFont(tde.gui.fontsSwt.robotoBold);
 		Point aTE = aGC.textExtent(progress);
@@ -593,6 +673,10 @@ public class RendererGUI {
 			}
 			Image aOld = thumbSwt;
 			thumbSwt = new Image(tde.gui.display, aID);
+			thumbHdr = com.cubaix.TDenlive.utils.FloatDraw.isFloat(aL) && com.cubaix.TDenlive.utils.FloatDraw.isFloat(aR)
+					? anaglyphHdr(aL, aR, aW, aH) : null;
+			thumbHdrW = aW;
+			thumbHdrH = aH;
 			if(aOld != null && !aOld.isDisposed()) {
 				aOld.dispose();
 			}
@@ -602,19 +686,78 @@ public class RendererGUI {
 		}
 	}
 
+	/** Red / cyan anaglyph of the float views aL, aR at aW x aH, over black, values above 1 kept (float RGB) */
+	static float[] anaglyphHdr(BufferedImage aL, BufferedImage aR, int aW, int aH) {
+		float[] aPL = scaledHdr(aL, aW, aH);
+		float[] aPR = scaledHdr(aR, aW, aH);
+		float[] aO = new float[aW*aH*3];
+		for(int p = 0;p < aW*aH;p++) {
+			aO[3*p] = aPL[4*p]*Math.max(0f, Math.min(1f, aPL[4*p+3]));
+			float aA = Math.max(0f, Math.min(1f, aPR[4*p+3]));
+			aO[3*p+1] = aPR[4*p+1]*aA;
+			aO[3*p+2] = aPR[4*p+2]*aA;
+		}
+		return aO;
+	}
+
+	/** Float view scaled bilinearly to aW x aH, values above 1 kept (RGBA) */
+	static float[] scaledHdr(BufferedImage aBI, int aW, int aH) {
+		BufferedImage aS = com.cubaix.TDenlive.utils.ImageUtils.createHdr(aW, aH);
+		com.cubaix.TDenlive.utils.FloatDraw.draw(aS, aBI
+				, java.awt.geom.AffineTransform.getScaleInstance(aW/(double)aBI.getWidth(), aH/(double)aBI.getHeight()), 1f);
+		return ((java.awt.image.DataBufferFloat)aS.getRaster().getDataBuffer()).getData();
+	}
+
 	static int[] scaled(BufferedImage aBI, int aW, int aH) {
 		BufferedImage aS = new BufferedImage(aW, aH, BufferedImage.TYPE_INT_RGB);
 		Graphics2D aG = aS.createGraphics();
 		aG.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-		aG.drawImage(aBI, 0, 0, aW, aH, null);
+		//A float image (HDR) clamped first: Java2D wraps the values above 1
+		aG.drawImage(com.cubaix.TDenlive.utils.FloatDraw.clamped(aBI), 0, 0, aW, aH, null);
 		aG.dispose();
 		return ((DataBufferInt)aS.getRaster().getDataBuffer()).getData();
 	}
 	
+	//Combo of the dynamic range of the processing
+	Combo procHdrC = null;
+
+	/**
+	 * True when a clip of the montage rendered has an active HDR compression (processors.HdrCompression): it needs
+	 * the HDR processing of the rendering, else its HDR videos are decoded tone mapped to SDR by the curve of ffmpeg
+	 * (Ffmpeg.sdrFilter(), Mobius) and the processor only sees 8 bits images (no effect)
+	 */
+	boolean usesHdrCompression() {
+		for(com.cubaix.TDenlive.medias.VideoTimeLine aTL : new java.util.Vector<com.cubaix.TDenlive.medias.VideoTimeLine>(tde.timeLineStack.videoTimeLineStack)) {
+			for(com.cubaix.TDenlive.medias.Clip aC : new java.util.Vector<com.cubaix.TDenlive.medias.Clip>(aTL.clipList)) {
+				if(aC.needsHdrSource()) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	void start() {
 		if(playing) {
 			//Not twice
 			return;
+		}
+		if(!tde.config.processingHdr[TDConfig.PROCESSING_MODE_RENDER] && usesHdrCompression()) {
+			//The HDR compression replaces the tone mapping of the decoding only with the HDR processing
+			MessageBox aMB = new MessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO | SWT.CANCEL);
+			aMB.setText(tde.gui.lngs.get("Renderer.HdrCompressionTitle"));
+			aMB.setMessage(tde.gui.lngs.get("Renderer.HdrCompressionAsk"));
+			int aR = aMB.open();
+			if(aR == SWT.CANCEL) {
+				return;
+			}
+			if(aR == SWT.YES) {
+				tde.config.processingHdr[TDConfig.PROCESSING_MODE_RENDER] = true;
+				tde.config.saveGeneral(tde.configPath);
+				if(procHdrC != null && !procHdrC.isDisposed()) {
+					procHdrC.select(1);
+				}
+			}
 		}
 		//One file per format checked
 		int aNbF = 0;
@@ -642,6 +785,7 @@ public class RendererGUI {
 		doneButton.setEnabled(false);
 		renderer = null;//Not the one of a previous rendering
 		lastL = lastR = thumbL = null;
+		thumbHdr = null;
 		progress = null;
 		if(tde.gui.monitorGUI != null) {
 			tde.gui.monitorGUI.setMedia(null);

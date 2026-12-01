@@ -297,84 +297,91 @@ public class Renderer extends Processor {
 	 * bilinearly to width x height, composited over black (alpha), 8 bits or HDR images; lines on all the cores
 	 */
 	byte[] hdrFrame(BufferedImage aL, BufferedImage aR) {
-		final int aW2 = 2*width;
-		final byte[] aOut = new byte[aW2*height*6];
+		final byte[] aOut = new byte[2*width*height*6];
+		hdrInto(aL, width, height, hdr, aOut, 2*width, 0);
+		hdrInto(aR, width, height, hdr, aOut, 2*width, width);
+		return aOut;
+	}
+
+	/**
+	 * aSrc (8 bits or HDR, values on the sRGB curve, 1 = the SDR white put at REF_NITS) scaled bilinearly to aW x aH,
+	 * composited over black (alpha), in BT.2020 with the transfer aHdr ("HLG" / "PQ"), written as rgb48le into aOut
+	 * (lines of aOutW pixels) from the column aX0; lines on all the cores. Also used for the HDR still images
+	 * (utils.HdrStill)
+	 */
+	public static void hdrInto(BufferedImage aSrc, int aW, int aH, String aHdr, byte[] aOut, int aOutW, int aX0) {
+		if(aSrc == null) {
+			return;
+		}
+		final int width = aW, height = aH, aW2 = aOutW;
 		final float[] aEotf = eotf();
-		final int[] aOetf = oetf(hdr);
-		final double aK = linearScale(hdr);
-		final boolean aHlg = "HLG".equals(hdr);
-		for(int e = 0;e < 2;e++) {
-			final BufferedImage aSrc = e == 0 ? aL : aR;
-			if(aSrc == null) {
-				continue;
-			}
-			final int aX0 = e*width;
-			final int aSW = aSrc.getWidth(), aSH = aSrc.getHeight();
-			final java.awt.image.Raster aRas = aSrc.getRaster();
-			final int aBands = aRas.getNumBands();
-			final boolean aFloat = aRas.getDataBuffer() instanceof java.awt.image.DataBufferFloat;
-			final float aNorm = aFloat ? 1f : 1f/255f;
-			final boolean aAlpha = aSrc.getColorModel().hasAlpha() && aBands > 3;
-			com.cubaix.TDenlive.utils.Par.rows(height, (aY0, aY1) -> {
-				float[] aRow0 = new float[aSW*aBands], aRow1 = new float[aSW*aBands];
-				int aLoaded0 = -1, aLoaded1 = -1;
-				for(int y = aY0;y < aY1;y++) {
-					double aSy = Math.max(0, Math.min(aSH-1, (y+0.5)*aSH/(double)height-0.5));
-					int y0 = (int)aSy, y1 = Math.min(aSH-1, y0+1);
-					float fy = (float)(aSy-y0);
-					if(aLoaded0 != y0) {
-						if(aLoaded1 == y0) {
-							float[] aT = aRow0; aRow0 = aRow1; aRow1 = aT;
-							aLoaded0 = y0; aLoaded1 = -1;
-						}
-						else {
-							aRas.getPixels(0, y0, aSW, 1, aRow0);
-							aLoaded0 = y0;
-						}
+		final int[] aOetf = oetf(aHdr);
+		final double aK = linearScale(aHdr);
+		final boolean aHlg = "HLG".equals(aHdr);
+		final int aSW = aSrc.getWidth(), aSH = aSrc.getHeight();
+		final java.awt.image.Raster aRas = aSrc.getRaster();
+		final int aBands = aRas.getNumBands();
+		final boolean aFloat = aRas.getDataBuffer() instanceof java.awt.image.DataBufferFloat;
+		final float aNorm = aFloat ? 1f : 1f/255f;
+		final boolean aAlpha = aSrc.getColorModel().hasAlpha() && aBands > 3;
+		com.cubaix.TDenlive.utils.Par.rows(height, (aY0, aY1) -> {
+			float[] aRow0 = new float[aSW*aBands], aRow1 = new float[aSW*aBands];
+			int aLoaded0 = -1, aLoaded1 = -1;
+			for(int y = aY0;y < aY1;y++) {
+				double aSy = Math.max(0, Math.min(aSH-1, (y+0.5)*aSH/(double)height-0.5));
+				int y0 = (int)aSy, y1 = Math.min(aSH-1, y0+1);
+				float fy = (float)(aSy-y0);
+				if(aLoaded0 != y0) {
+					if(aLoaded1 == y0) {
+						float[] aT = aRow0; aRow0 = aRow1; aRow1 = aT;
+						aLoaded0 = y0; aLoaded1 = -1;
 					}
-					if(aLoaded1 != y1) {
-						aRas.getPixels(0, y1, aSW, 1, aRow1);
-						aLoaded1 = y1;
-					}
-					int o = (y*aW2+aX0)*6;
-					double[] aLin = new double[3];
-					double[] aL2020 = new double[3];
-					for(int x = 0;x < width;x++) {
-						double aSx = Math.max(0, Math.min(aSW-1, (x+0.5)*aSW/(double)width-0.5));
-						int x0 = (int)aSx, x1 = Math.min(aSW-1, x0+1);
-						float fx = (float)(aSx-x0);
-						int i00 = x0*aBands, i01 = x1*aBands;
-						float aA = 1;
-						if(aAlpha) {
-							aA = aNorm*((aRow0[i00+3]*(1-fx)+aRow0[i01+3]*fx)*(1-fy)+(aRow1[i00+3]*(1-fx)+aRow1[i01+3]*fx)*fy);
-						}
-						for(int c = 0;c < 3;c++) {
-							float v = aNorm*aA*((aRow0[i00+c]*(1-fx)+aRow0[i01+c]*fx)*(1-fy)+(aRow1[i00+c]*(1-fx)+aRow1[i01+c]*fx)*fy);
-							int aI = (int)(Math.max(0, Math.min(V_MAX, v))*EOTF_STEPS);
-							aLin[c] = aEotf[aI];
-						}
-						for(int c = 0;c < 3;c++) {
-							double[] m = M709_2020[c];
-							aL2020[c] = Math.max(0, m[0]*aLin[0]+m[1]*aLin[1]+m[2]*aLin[2]);
-						}
-						double aOotf = aK;
-						if(aHlg) {
-							//Display light (fraction of the 1000 nits of the HLG reference display) back to scene light:
-							//inverse OOTF of BT.2100, system gamma 1.2, on the luminance (white of 203 nits -> 75 %)
-							double aYd = (0.2627*aL2020[0]+0.6780*aL2020[1]+0.0593*aL2020[2])*HLG_WHITE;
-							aOotf = aYd > 1e-9 ? HLG_WHITE*Math.pow(aYd, 1/HLG_GAMMA-1) : 0;
-						}
-						for(int c = 0;c < 3;c++) {
-							double aYs = Math.max(0, Math.min(1, aL2020[c]*aOotf));
-							int aV = aOetf[(int)(Math.sqrt(aYs)*(OETF_SIZE-1)+0.5)];
-							aOut[o++] = (byte)(aV & 0xFF);
-							aOut[o++] = (byte)((aV >> 8) & 0xFF);
-						}
+					else {
+						aRas.getPixels(0, y0, aSW, 1, aRow0);
+						aLoaded0 = y0;
 					}
 				}
-			});
-		}
-		return aOut;
+				if(aLoaded1 != y1) {
+					aRas.getPixels(0, y1, aSW, 1, aRow1);
+					aLoaded1 = y1;
+				}
+				int o = (y*aW2+aX0)*6;
+				double[] aLin = new double[3];
+				double[] aL2020 = new double[3];
+				for(int x = 0;x < width;x++) {
+					double aSx = Math.max(0, Math.min(aSW-1, (x+0.5)*aSW/(double)width-0.5));
+					int x0 = (int)aSx, x1 = Math.min(aSW-1, x0+1);
+					float fx = (float)(aSx-x0);
+					int i00 = x0*aBands, i01 = x1*aBands;
+					float aA = 1;
+					if(aAlpha) {
+						aA = aNorm*((aRow0[i00+3]*(1-fx)+aRow0[i01+3]*fx)*(1-fy)+(aRow1[i00+3]*(1-fx)+aRow1[i01+3]*fx)*fy);
+					}
+					for(int c = 0;c < 3;c++) {
+						float v = aNorm*aA*((aRow0[i00+c]*(1-fx)+aRow0[i01+c]*fx)*(1-fy)+(aRow1[i00+c]*(1-fx)+aRow1[i01+c]*fx)*fy);
+						int aI = (int)(Math.max(0, Math.min(V_MAX, v))*EOTF_STEPS);
+						aLin[c] = aEotf[aI];
+					}
+					for(int c = 0;c < 3;c++) {
+						double[] m = M709_2020[c];
+						aL2020[c] = Math.max(0, m[0]*aLin[0]+m[1]*aLin[1]+m[2]*aLin[2]);
+					}
+					double aOotf = aK;
+					if(aHlg) {
+						//Display light (fraction of the 1000 nits of the HLG reference display) back to scene light:
+						//inverse OOTF of BT.2100, system gamma 1.2, on the luminance (white of 203 nits -> 75 %)
+						double aYd = (0.2627*aL2020[0]+0.6780*aL2020[1]+0.0593*aL2020[2])*HLG_WHITE;
+						aOotf = aYd > 1e-9 ? HLG_WHITE*Math.pow(aYd, 1/HLG_GAMMA-1) : 0;
+					}
+					for(int c = 0;c < 3;c++) {
+						double aYs = Math.max(0, Math.min(1, aL2020[c]*aOotf));
+						int aV = aOetf[(int)(Math.sqrt(aYs)*(OETF_SIZE-1)+0.5)];
+						aOut[o++] = (byte)(aV & 0xFF);
+						aOut[o++] = (byte)((aV >> 8) & 0xFF);
+					}
+				}
+			}
+		});
 	}
 
 	/**

@@ -80,21 +80,62 @@ public class EdgeDetector extends Processor {
 		}
 	}
 	
+	/**
+	 * Sobel edges of each color layer of an 8-bit image, in a new image (the input is never changed): magnitude / SCALE,
+	 * at most 255, opaque, black border
+	 */
 	BufferedImage processAwtImage(BufferedImage aBI) {
-		int[] aPixels = ((DataBufferInt)aBI.getRaster().getDataBuffer()).getData();
-		int[] aPixelsFiltered = filterRGBAll(aBI.getWidth(), aBI.getHeight(), aPixels);
-		for(int p = 0;p<aPixels.length;p++) {
-			aPixels[p] = aPixelsFiltered[p];
-		}
-		return aBI;
+		final int aW = aBI.getWidth(), aH = aBI.getHeight();
+		final int[] aIn = aBI.getRGB(0, 0, aW, aH, null, 0, aW);
+		BufferedImage aOut = com.cubaix.TDenlive.utils.ImageUtils.createImage(aW, aH);
+		final int[] aO = ((DataBufferInt)aOut.getRaster().getDataBuffer()).getData();
+		Par.rows(aH, (aY0, aY1) -> {
+			for(int y = aY0;y < aY1;y++) {
+				for(int x = 0;x < aW;x++) {
+					if(x == 0 || y == 0 || x == aW-1 || y == aH-1) {
+						aO[y*aW+x] = 0xFF000000;
+						continue;
+					}
+					int aPix = 0xFF000000;
+					for(int aShift = 16;aShift >= 0;aShift -= 8) {
+						double aM = sobel(aIn, y*aW+x, aW, aShift);
+						aPix |= Math.min(255, (int)(aM/SCALE)) << aShift;
+					}
+					aO[y*aW+x] = aPix;
+				}
+			}
+		});
+		return aOut;
 	}
-	
+
+	/**
+	 * The same on a float image (HDR processing): each layer in the values of the image (1 = SDR white), magnitude /
+	 * SCALE, values above 1 kept (edges of the highlights brighter), opaque, black border
+	 */
 	BufferedImage processAwtHdr(BufferedImage aBI) {
-		//Do nothing for now
-		return aBI;
+		final int aW = aBI.getWidth(), aH = aBI.getHeight();
+		final int aB = aBI.getRaster().getNumBands();
+		final float[] aIn = aBI.getRaster().getPixels(0, 0, aW, aH, (float[])null);
+		BufferedImage aOut = com.cubaix.TDenlive.utils.ImageUtils.createHdr(aW, aH);
+		final float[] aO = ((java.awt.image.DataBufferFloat)aOut.getRaster().getDataBuffer()).getData();
+		Par.rows(aH, (aY0, aY1) -> {
+			for(int y = aY0;y < aY1;y++) {
+				for(int x = 0;x < aW;x++) {
+					int o = (y*aW+x)*4;
+					aO[o+3] = 1f;
+					if(x == 0 || y == 0 || x == aW-1 || y == aH-1) {
+						continue;
+					}
+					for(int c = 0;c < 3;c++) {
+						aO[o+c] = (float)(sobel(aIn, y*aW+x, aW, aB, Math.min(c, aB-1))/SCALE);
+					}
+				}
+			}
+		});
+		return aOut;
 	}
 
-
+	/** Former filter, kept as it is for AutoAligner / AutoDepthmap (their results depend on it) */
 	public int[] filterRGBAll( int width, int height, int[] rgbPixels ){
 		int[] newPixels = new int[height*width];
 		long sum1, sum2;
@@ -191,4 +232,26 @@ public class EdgeDetector extends Processor {
 		return newPixels;
 	}
 
+	/** Magnitude of the Sobel gradient at the pixel aP of ARGB pixels (layer at aShift) */
+	static double sobel(int[] aIn, int aP, int aW, int aShift) {
+		int a = (aIn[aP-aW-1] >> aShift) & 0xFF, b = (aIn[aP-aW] >> aShift) & 0xFF, c = (aIn[aP-aW+1] >> aShift) & 0xFF;
+		int d = (aIn[aP-1] >> aShift) & 0xFF, f = (aIn[aP+1] >> aShift) & 0xFF;
+		int g = (aIn[aP+aW-1] >> aShift) & 0xFF, h = (aIn[aP+aW] >> aShift) & 0xFF, i = (aIn[aP+aW+1] >> aShift) & 0xFF;
+		return magnitude(a, b, c, d, f, g, h, i);
+	}
+
+	/** Magnitude of the Sobel gradient at the pixel aP of float pixels of aB bands (band aC) */
+	static double sobel(float[] aIn, int aP, int aW, int aB, int aC) {
+		double a = aIn[(aP-aW-1)*aB+aC], b = aIn[(aP-aW)*aB+aC], c = aIn[(aP-aW+1)*aB+aC];
+		double d = aIn[(aP-1)*aB+aC], f = aIn[(aP+1)*aB+aC];
+		double g = aIn[(aP+aW-1)*aB+aC], h = aIn[(aP+aW)*aB+aC], i = aIn[(aP+aW+1)*aB+aC];
+		return magnitude(a, b, c, d, f, g, h, i);
+	}
+
+	/** a b c / d . f / g h i */
+	static double magnitude(double a, double b, double c, double d, double f, double g, double h, double i) {
+		double aGx = c-a+2*(f-d)+i-g;
+		double aGy = g+2*h+i-(a+2*b+c);
+		return Math.sqrt(aGx*aGx+aGy*aGy);
+	}
 }

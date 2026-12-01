@@ -123,6 +123,8 @@ public class ColorAdapterGUI extends ProcessorGUI {
 				}
 			}
 		}.tip("AdaptCyan");
+		//Can make an SDR clip HDR (ColorAdapter.canExceedSdrWhite())
+		addHdrNotice(wgt);
 
 		lkf.change(lkf.displayKey(lkf.getSelection()));
 		tde.timeLineStack.addTimeListener(this);

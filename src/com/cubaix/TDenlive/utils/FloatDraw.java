@@ -94,6 +94,64 @@ public class FloatDraw {
 		return aV <= 0 ? 0 : aV >= 1 ? 255 : (int)(aV*255+0.5f);
 	}
 
+	/**
+	 * aG.drawRect(aX, aY, aW, aH) in the color aC (opaque), the pixels written directly on a float image: Java2D draws
+	 * on it (antialiasing on) by tiles of 32 x 32 pixels read and written back through 8 bits, which wraps the values
+	 * above 1 of the whole tiles (1.2 gives 0.2: dark bands along the line on an HDR image)
+	 */
+	public static void drawRect(Graphics2D aG, BufferedImage aDst, int aX, int aY, int aW, int aH, java.awt.Color aC) {
+		if(!isFloat(aDst)) {
+			java.awt.Color aOld = aG.getColor();
+			aG.setColor(aC);
+			aG.drawRect(aX, aY, aW, aH);
+			aG.setColor(aOld);
+			return;
+		}
+		float[] aV = {aC.getRed()/255f, aC.getGreen()/255f, aC.getBlue()/255f, 1f};
+		fill(aDst, aX, aY, aW+1, 1, aV);
+		fill(aDst, aX, aY+aH, aW+1, 1, aV);
+		fill(aDst, aX, aY, 1, aH+1, aV);
+		fill(aDst, aX+aW, aY, 1, aH+1, aV);
+	}
+
+	/**
+	 * The rectangle made transparent (as aG.fillRect() with AlphaComposite.Clear), written directly on a float image
+	 * (see drawRect())
+	 */
+	public static void clearRect(Graphics2D aG, BufferedImage aDst, int aX, int aY, int aW, int aH) {
+		if(aW <= 0 || aH <= 0) {
+			return;
+		}
+		if(!isFloat(aDst)) {
+			java.awt.Composite aOld = aG.getComposite();
+			aG.setComposite(java.awt.AlphaComposite.Clear);
+			aG.fillRect(aX, aY, aW, aH);
+			aG.setComposite(aOld);
+			return;
+		}
+		fill(aDst, aX, aY, aW, aH, new float[4]);
+	}
+
+	/** The pixels of the rectangle (clipped to the image) set to aV (all the bands) */
+	static void fill(BufferedImage aDst, int aX, int aY, int aW, int aH, float[] aV) {
+		WritableRaster aWR = aDst.getRaster();
+		int aX0 = Math.max(0, aX), aY0 = Math.max(0, aY);
+		int aX1 = Math.min(aDst.getWidth(), aX+aW), aY1 = Math.min(aDst.getHeight(), aY+aH);
+		if(aX0 >= aX1 || aY0 >= aY1) {
+			return;
+		}
+		int aB = aWR.getNumBands();
+		float[] aRow = new float[(aX1-aX0)*aB];
+		for(int x = 0;x < aX1-aX0;x++) {
+			for(int b = 0;b < aB;b++) {
+				aRow[x*aB+b] = aV[Math.min(b, aV.length-1)];
+			}
+		}
+		for(int y = aY0;y < aY1;y++) {
+			aWR.setPixels(aX0, y, aX1-aX0, 1, aRow);
+		}
+	}
+
 	/** Source as premultiplied float RGBA (0..1 for 8 bits, values above 1 kept for float) */
 	static final class Src {
 		float[] p;

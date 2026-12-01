@@ -90,6 +90,18 @@ public abstract class ParamProcessor extends Processor {
 	}
 	protected final Vector<Key> keys = new Vector<Key>();
 
+	/** True if the values of a key satisfy aTest (Processor.canExceedSdrWhite() of the subclasses) */
+	protected boolean anyKey(java.util.function.Predicate<double[]> aTest) {
+		synchronized(keys) {
+			for(Key aK : keys) {
+				if(aTest.test(aK.v)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	public ParamProcessor(TDenlive aTDe,Media aTargetMedia) {
 		super(aTDe, aTargetMedia);
 		isExpended = true;

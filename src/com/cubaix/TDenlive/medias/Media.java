@@ -40,6 +40,19 @@ public abstract class Media extends Drawable {
 		return libName != null && !libName.trim().isEmpty() ? libName.trim() : fileName;
 	}
 
+	/** True for an HDR source coded HLG (its clips: Clip.hlgPeakNits). False by default */
+	public boolean isHlgSource() {
+		return false;
+	}
+
+	/**
+	 * True for an HDR source (a video or an image file coded HLG / PQ, an image with a gain map): its clips get the
+	 * default compression for an SDR output (Clip.defaultCompression()). False by default
+	 */
+	public boolean isHdrSource() {
+		return false;
+	}
+
 	/**
 	 * Medias of the media list this one uses, by UID, with the kind of use (language key MediaProps.Use_<kind>):
 	 * none by default (Model3DMedia: its textures)

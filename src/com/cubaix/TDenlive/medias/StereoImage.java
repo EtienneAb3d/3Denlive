@@ -217,8 +217,14 @@ public class StereoImage extends Media {
 		return tde.lastDir+File.separatorChar+new File(aPath).getName();
 	}
 	
+	/** HDR processing of the mode aProcessingMode: the images loaded for it keep their HDR values (origHdr) */
+	boolean hdrFor(int aProcessingMode) {
+		return aProcessingMode >= 0 && aProcessingMode < tde.config.processingHdr.length ? tde.config.processingHdr[aProcessingMode] : tde.config.processingHdr[0];
+	}
+
 	BufferedImage loadImage(String aPath,int aProcessingMode,long aTime,boolean aIsLeft) throws Exception {
-		BufferedImage aBI = ImageUtils.loadImage(aPath);
+		//With its HDR values when the images are loaded for an HDR processing (origHdr)
+		BufferedImage aBI = ImageUtils.loadImage(aPath, origHdr);
 		if(origWidth <= 0) {
 			origWidth = aBI.getWidth();
 			origHeight = aBI.getHeight();
@@ -231,27 +237,31 @@ public class StereoImage extends Media {
 		pathL = findPath(aPathL);
 		pathR = findPath(aPathR);
 		if(com.cubaix.TDenlive.utils.Anaglyph.isAnaglyph(anaglyph)) {
-			//Its decodings keep the color layers apart (Ffmpeg.anaglyphFilter())
+			//Its decodings keep the color layers apart (RGB at full color resolution, Ffmpeg.sdrFilter())
 			com.cubaix.TDenlive.ffmpeg.Ffmpeg.markAnaglyph(pathL);
 		}
-		origHdr = tde.config.processingHdr[0];
+		origHdr = hdrFor(aProcessingMode);
 		Graphics2D aG;
 		BufferedImage aOrig = loadImage(pathL,aProcessingMode,aTime,true);
 		int aWidth = aOrig.getWidth();
 		int aHeight = aOrig.getHeight();
-		loadedLeft = ImageUtils.createImage(aWidth, aHeight,tde.config.processingHdr[0] || FloatDraw.isFloat(aOrig));
+		loadedLeft = ImageUtils.createImage(aWidth, aHeight,origHdr || FloatDraw.isFloat(aOrig));
 		aG = (Graphics2D)loadedLeft.getGraphics();
 		FloatDraw.draw(aG, loadedLeft, aOrig, 0, 0, 0, 0);
 		aG.dispose();
 		if(com.cubaix.TDenlive.utils.Anaglyph.isAnaglyph(anaglyph)) {
 			//One file, both views taken from its color layers (the file read once)
 			BufferedImage aAna = loadedLeft;
+			if(FloatDraw.isFloat(aOrig) && com.cubaix.TDenlive.utils.HdrImage.codedTransfer(pathL) != null) {
+				//Decoded in HDR in linear light with its BT.2020 primaries: to BT.709 as a whole, before the views
+				com.cubaix.TDenlive.utils.Anaglyph.bt2020To709(aAna);
+			}
 			loadedLeft = com.cubaix.TDenlive.utils.Anaglyph.view(aAna, anaglyph, true);
 			loadedRight = com.cubaix.TDenlive.utils.Anaglyph.view(aAna, anaglyph, false);
 		}
 		else {
 			aOrig = loadImage(pathR,aProcessingMode,aTime,false);
-			loadedRight = ImageUtils.createImage(aWidth, aHeight,tde.config.processingHdr[0] || FloatDraw.isFloat(aOrig));
+			loadedRight = ImageUtils.createImage(aWidth, aHeight,origHdr || FloatDraw.isFloat(aOrig));
 			aG = (Graphics2D)loadedRight.getGraphics();
 			FloatDraw.draw(aG, loadedRight, aOrig, 0, 0, 0, 0);
 			aG.dispose();
@@ -275,17 +285,17 @@ public class StereoImage extends Media {
 		pathL = findPath(aPath);
 		pathR = pathL;
 		origRatio = 1;
-		origHdr = tde.config.processingHdr[0];
+		origHdr = hdrFor(aProcessingMode);
 		Graphics2D aG;
 		BufferedImage aOrig = loadImage(pathL,aProcessingMode,aTime,true);
 		int aWidth = aOrig.getWidth()/2;
 		int aHeight = origRes = aOrig.getHeight();
 		origRatio = aWidth/(double)aHeight;
-		loadedLeft = ImageUtils.createImage(aWidth, aHeight,tde.config.processingHdr[0] || FloatDraw.isFloat(aOrig));
+		loadedLeft = ImageUtils.createImage(aWidth, aHeight,origHdr || FloatDraw.isFloat(aOrig));
 		aG = (Graphics2D)loadedLeft.getGraphics();
 		FloatDraw.draw(aG, loadedLeft, aOrig, -aWidth, 0, 0, 0);
 		aG.dispose();
-		loadedRight = ImageUtils.createImage(aWidth, aHeight,tde.config.processingHdr[0] || FloatDraw.isFloat(aOrig));
+		loadedRight = ImageUtils.createImage(aWidth, aHeight,origHdr || FloatDraw.isFloat(aOrig));
 		aG = (Graphics2D)loadedRight.getGraphics();
 		FloatDraw.draw(aG, loadedRight, aOrig, 0, 0, 0, 0);
 		aG.dispose();
@@ -306,17 +316,17 @@ public class StereoImage extends Media {
 		pathL = findPath(aPath);
 		pathR = pathL;
 		origRatio = 2;
-		origHdr = tde.config.processingHdr[0];
+		origHdr = hdrFor(aProcessingMode);
 		Graphics2D aG;
 		BufferedImage aOrig = loadImage(pathL,aProcessingMode,aTime,true);
 		int aWidth = aOrig.getWidth()/2;
 		int aHeight = origRes = aOrig.getHeight();
 		origRatio = aWidth/(double)aHeight;
-		BufferedImage aOrigLeft = ImageUtils.createImage(aWidth, aHeight,tde.config.processingHdr[0] || FloatDraw.isFloat(aOrig));
+		BufferedImage aOrigLeft = ImageUtils.createImage(aWidth, aHeight,origHdr || FloatDraw.isFloat(aOrig));
 		aG = (Graphics2D)aOrigLeft.getGraphics();
 		FloatDraw.draw(aG, aOrigLeft, aOrig, 0, 0, 0, 0);
 		aG.dispose();
-		BufferedImage aOrigRight = ImageUtils.createImage(aWidth, aHeight,tde.config.processingHdr[0] || FloatDraw.isFloat(aOrig));
+		BufferedImage aOrigRight = ImageUtils.createImage(aWidth, aHeight,origHdr || FloatDraw.isFloat(aOrig));
 		aG = (Graphics2D)aOrigRight.getGraphics();
 		FloatDraw.draw(aG, aOrigRight, aOrig, -aWidth, 0, 0, 0);
 		aG.dispose();
@@ -486,6 +496,22 @@ public class StereoImage extends Media {
 		return getWorkRight(aProcessingMode,aTime);
 	}
 	
+	@Override
+	public boolean isHlgSource() {
+		//Image files only (as isHdrSource())
+		return getClass() == StereoImage.class && pathL != null && com.cubaix.TDenlive.utils.HdrImage.mayBeHdr(pathL)
+				&& "HLG".equals(com.cubaix.TDenlive.utils.HdrImage.codedTransfer(pathL));
+	}
+
+	@Override
+	public boolean isHdrSource() {
+		//Image files only (not the color backgrounds, 3D models, scenes... that extend this class)
+		if(getClass() != StereoImage.class) {
+			return false;
+		}
+		return com.cubaix.TDenlive.utils.HdrImage.isHdr(pathL) || (pathR != null && !pathR.equals(pathL) && com.cubaix.TDenlive.utils.HdrImage.isHdr(pathR));
+	}
+
 	@Override
 	public void buildThumb() {
 		if(com.cubaix.TDenlive.utils.Anaglyph.isAnaglyph(anaglyph) && loadedRight != null) {

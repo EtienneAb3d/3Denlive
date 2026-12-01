@@ -52,6 +52,10 @@ public class HtmlViewer {
 			if(aLayout != null && !aLayout.equals("sbs")) {
 				aSB.append(" data-layout=\"").append(esc(aLayout)).append("\"");
 			}
+			if(com.cubaix.TDenlive.ffmpeg.Ffmpeg.hdrTransfer(aVideoPath) != null) {
+				//HDR (HLG / PQ): the player opens it in the format of the file, the only one shown in HDR
+				aSB.append(" data-hdr=\"1\"");
+			}
 			aSB.append("></div></div>\n");
 			footer(aSB);
 			Files.writeString(aHtml.toPath(), aSB.toString(), StandardCharsets.UTF_8);

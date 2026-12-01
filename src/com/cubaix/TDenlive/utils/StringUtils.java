@@ -28,8 +28,13 @@ public class StringUtils {
 		if(aWorkCacheDir == null) {
 			return new File(aIn.getParentFile(), aBase+(com.cubaix.TDenlive.ffmpeg.Ffmpeg.isAnaglyph(aPath) ? "_a" : "")+"_3De_WorkCopyHQ.mp4").getPath();
 		}
-		//An anaglyph: its own copy (layers kept apart, 4:4:4: see Ffmpeg.anaglyphFilter()), made again from the older ones
-		String aKey = Integer.toHexString(aIn.getAbsolutePath().hashCode())+(com.cubaix.TDenlive.ffmpeg.Ffmpeg.isAnaglyph(aPath) ? "a" : "");
+		//An anaglyph: its own copy (layers kept apart, RGB: see Ffmpeg.sdrFilter()), made again from the older ones; an
+		//HDR video: converted by the default sigmoid of HdrCompression ("s", the copies of the Mobius curve made again)
+		String aKey = Integer.toHexString(aIn.getAbsolutePath().hashCode())+(com.cubaix.TDenlive.ffmpeg.Ffmpeg.isAnaglyph(aPath) ? "a" : "")
+				+(com.cubaix.TDenlive.ffmpeg.Ffmpeg.hdrTransfer(aPath) != null ? "s" : "")
+				//"t": frames at the times of the original (fps filter, FfmpegTranscoder), the older copies (-r, frames 80 to
+				//110 ms early) made again
+				+"t";
 		return new File(aWorkCacheDir, aBase.replaceAll("[^A-Za-z0-9._-]", "_")+"_"+aKey+"_3De_WorkCopyHQ.mp4").getPath();
 	}
 
@@ -39,6 +44,15 @@ public class StringUtils {
 	 */
 	public static String path2texturecopy(String aPath,String aWorkCacheDir) {
 		return path2workingcopy(aPath, aWorkCacheDir).replaceAll("_3De_WorkCopyHQ[.]mp4$", "_3De_WorkCopyTex.mp4");
+	}
+
+	/**
+	 * HDR work copy of an HDR video in the work folder: the same as path2workingcopy() keeping the HDR signal of the
+	 * original (HLG / PQ, BT.2020, 10 bits RGB), read instead of the original by the HDR modes outside RENDER
+	 * (VideoReader.wantsHdr(): a clip with an HDR compression)
+	 */
+	public static String path2hdrcopy(String aPath,String aWorkCacheDir) {
+		return path2workingcopy(aPath, aWorkCacheDir).replaceAll("_3De_WorkCopyHQ[.]mp4$", "_3De_WorkCopyHDR.mp4");
 	}
 
 	/**

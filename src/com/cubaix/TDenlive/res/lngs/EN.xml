@@ -561,6 +561,7 @@
 	<entry label="SelectAClip">Please select a clip in a time line</entry>
 	<entry label="SeveralClips">%N% clips selected: select a single clip to see and change its processors</entry>
 	<entry label="SelectOneClip">Several clips are selected: select a single clip to add a processor to it</entry>
+	<entry label="HdrNotice">These settings take this SDR clip above the SDR white: it is processed as an HDR clip. For the monitor (SDR), it gets the default HDR compression at the end of its processors, which also lowers values below the white: the monitor does not show exactly what an HDR rendering will give. Add an « HDR compression » processor to set it yourself.</entry>
 	<entry label="SelectAnAudioClip">This processor works on sound: please select a clip with a sound (video or audio)</entry>
 	<entry label="SelectAVideoClip">This processor works on images: please select a clip in a video time line (V1, V2...)</entry>
 
@@ -611,6 +612,7 @@
 	<entry label="ColorTemperature">Color temperature</entry>
 	<entry label="ColorBalance">Color balance (shadows / midtones / highlights)</entry>
 	<entry label="Vibrance">Vibrance</entry>
+	<entry label="HdrCompression">HDR compression</entry>
 	<entry label="Sharpen">Sharpen</entry>
 	<entry label="Smoothing">Edge-preserving smoothing</entry>
 	<entry label="Vignette">Vignette</entry>
@@ -624,6 +626,7 @@
 	<entry label="Histogram">Histogram</entry>
 	<entry label="Waveform">Waveform (levels per column)</entry>
 	<entry label="Vectorscope">Vectorscope (hue / saturation)</entry>
+	<entry label="HdrCurve">HDR rendering curve</entry>
 	<entry label="AudioMeter">Sound meters (levels, loudness)</entry>
 	<entry label="Spectrum">Sound spectrum</entry>
 </EntrySet>
@@ -644,6 +647,9 @@
 	<entry label="EndTime">End</entry>
 	<entry label="FadeIn">Fade in</entry>
 	<entry label="FadeOut">Fade out</entry>
+	<entry label="HlgPeak">Peak luminance of the HLG display: %N% nits</entry>
+	<entry label="HlgPeakNorm">(BT.2100 reference)</entry>
+	<entry label="HlgPeakLetter">L</entry>
 </EntrySet>
 <EntrySet label="StereoAligner">
 	<entry label="AutoAlign">Automatic alignment</entry>
@@ -1855,6 +1861,33 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="intensity">Vibrance (%)</entry>
 	<entry label="intensityLetter">V</entry>
 </EntrySet>
+<EntrySet label="HdrCompression">
+	<entry label="contrast">Contrast (slope of the S)</entry>
+	<entry label="contrastLetter">C</entry>
+	<entry label="mid">Middle of the S (nits)</entry>
+	<entry label="white">White (nits)</entry>
+	<entry label="whiteLetter">W</entry>
+	<entry label="midLetter">M</entry>
+	<entry label="Source">Source</entry>
+	<entry label="After">After compression</entry>
+	<entry label="Sdr">SDR (center view)</entry>
+	<entry label="SdrHelp">Because of technical limitations, 3Denlive can compute HDR images, but can only display them in SDR. This graph shows what the SDR outputs (monitor, SDR renderings) keep: the values above the SDR white are clipped.</entry>
+	<entry label="AskHdrTitle">HDR compression</entry>
+	<entry label="AskHdr">The monitor computes in SDR: the values above the SDR white are clipped when the images are loaded, so the HDR compression cannot be computed. Switch the monitor to HDR computation?</entry>
+	<entry label="NotHdr">SDR computation of the monitor:\nthe values above the SDR white cannot be computed</entry>
+	<entry label="Waiting">Waiting for an image...</entry>
+	<entry label="Display">Screen %NAME%:</entry>
+	<entry label="DisplaySdr">SDR only</entry>
+	<entry label="DisplayHeadroom">HDR up to x%MAX% the SDR white of the screen (x%CUR% now)</entry>
+	<entry label="DisplayNits">up to %NITS% nits (x%X% the SDR white of 203 nits)</entry>
+	<entry label="DisplayHdr">HDR, maximum unknown</entry>
+	<entry label="DisplayHdrOn">- HDR on in the system</entry>
+	<entry label="DisplayHdrOff">- HDR off in the system</entry>
+	<entry label="DisplayEdid">(according to the screen)</entry>
+	<entry label="PeakInfo">Peak x%V% (%NITS% nits) - %P% % of the pixels above the SDR white</entry>
+	<entry label="Clipped">%P% % of the pixels clipped at the SDR white</entry>
+	<entry label="WhiteMark">white</entry>
+</EntrySet>
 <EntrySet label="Sharpen">
 	<entry label="amount">Amount (%)</entry>
 	<entry label="amountLetter">A</entry>
@@ -1980,6 +2013,25 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Mode_Zoom1">x1</entry>
 	<entry label="Mode_Zoom2">x2 (little saturated images)</entry>
 </EntrySet>
+<EntrySet label="HdrCurve">
+	<entry label="Mode">Output</entry>
+	<entry label="Mode_Monitor">Monitor</entry>
+	<entry label="Mode_Render">Final rendering</entry>
+	<entry label="Waiting">Waiting for an image of the monitor...</entry>
+	<entry label="OutMonitorHdr">Monitor in HDR on %NAME%: up to ×%X% (%NITS% nits)</entry>
+	<entry label="OutMonitorSdr">Monitor in SDR: clipped at the SDR white</entry>
+	<entry label="OutRender">Rendering %OUT%: up to %NITS% nits</entry>
+	<entry label="OutRenderSdr">SDR rendering: clipped at the SDR white</entry>
+	<entry label="OutRender8">Rendering computed in 8 bits (SDR): clipped at the SDR white</entry>
+	<entry label="CompClip">Compression: HDR compression of the clip (after this monitor)</entry>
+	<entry label="CompDefault">Compression: default compression of the HDR clips</entry>
+	<entry label="CompNone">No compression: the values kept up to the maximum</entry>
+	<entry label="CompClipped">No compression: the values clipped at the SDR white</entry>
+	<entry label="MaxMark">max</entry>
+	<entry label="Peak">Peak ×%V% (%NITS% nits), %P% % of the pixels above the SDR white</entry>
+	<entry label="Sdr8">Image computed in 8 bits: no value above the SDR white (HDR computation of the mode in the settings)</entry>
+	<entry label="Clipped">%P% % of the pixels clipped by the output</entry>
+</EntrySet>
 <EntrySet label="AudioMeter">
 	<entry label="Reset">Reset</entry>
 	<entry label="MaxPeak">Max peak</entry>
@@ -2027,6 +2079,8 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="FormatA">Anaglyph (_A)</entry>
 	<entry label="FormatDubois">Anaglyph Dubois (_Dubois)</entry>
 	<entry label="NoFormat">Check at least one format to generate.</entry>
+	<entry label="HdrCompressionTitle">HDR compression</entry>
+	<entry label="HdrCompressionAsk">A clip has an HDR compression, but the rendering computes in SDR: its HDR videos would be decoded already compressed to SDR by the default curve, and the processor would have no effect. Compute the rendering in HDR?</entry>
 	<entry label="Anaglyph444">Anaglyphs with colors at full resolution (H.264 4:4:4, separate encoder)</entry>
 	<entry label="Anaglyph444Note">Better anaglyphs: standard videos (4:2:0) store the colors at half resolution, which blurs the separation of the eyes (ghost images, colored fringes on the edges). Less portable: a 4:4:4 video plays in Chrome, Edge and VLC on a computer, but not in Safari, on iPhone / iPad, on most phones, TVs and video players, nor on many hardware decoders. Larger files.</entry>
 	<entry label="StartAtTimePos">Start at the current time cursor</entry>
@@ -2267,6 +2321,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="DepthRecolor">Each view takes the color layers it lacks (an imported anaglyph: red in one view, cyan in the other) from the other view, at the pixel matched with the depth maps. The areas seen by one view only take the colors of the background next to them. The conversion and its hole filling then work on the recolorized views.</entry>
 	<entry label="DepthRecolorFill">Anaglyph converted as it is (Recolorize unchecked): its holes are filled (interpolation or AI) on the recolorized views, which hold the colors of the scene, instead of the red / cyan views; each view then keeps only its own color layers. The imperfections of the recolorization only touch the holes. Only useful for an anaglyph. Off by default.</entry>
 	<entry label="ClipSoundOn">Hear the sound of this clip</entry>
+	<entry label="HlgPeak">Peak luminance of the display this HLG video is shown for (computed in HDR). HLG is relative: 1000 nits is the reference of the standard (the decoding); macOS shows it with the peak of the screen (about 1600 nits on an XDR screen), brighter. The highlights and the mid-tones follow (system gamma of BT.2100).</entry>
 	<entry label="MoveClipUp">Move this clip to the time line above</entry>
 	<entry label="MoveClipDown">Move this clip to the time line below</entry>
 	<entry label="DuplicateClipUp">Copy this clip to the time line above (copy without sound)</entry>
@@ -2349,6 +2404,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="ProcLib_ColorTemperature">Warm up or cool down the image (color temperature in kelvins) and correct its tint</entry>
 	<entry label="ProcLib_ColorBalance">Shift the colors of the shadows, the midtones and the highlights separately</entry>
 	<entry label="ProcLib_Vibrance">Increase the saturation of the dull colors more than that of the vivid ones (skin tones kept)</entry>
+	<entry label="ProcLib_HdrCompression">Bring the light of an HDR image into the SDR range with a sigmoid (S curve), nuances kept in the highlights</entry>
 	<entry label="ProcLib_Sharpen">Sharpen the details (unsharp mask on the luminance)</entry>
 	<entry label="ProcLib_Smoothing">Smooth the skin and the flat areas while keeping the edges sharp</entry>
 	<entry label="ProcLib_Vignette">Darken the edges of the image (vignetting)</entry>
@@ -2361,6 +2417,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="ProcLib_Histogram">Histogram of the levels of each view. Place it in the stack to see the state of the clip at that step. Analysis only: neither the image nor the sound is changed, nor the rendering slowed down.</entry>
 	<entry label="ProcLib_Waveform">Waveform: levels of each column of each view (exposure, clipping). Place it in the stack to see the state of the clip at that step. Analysis only: neither the image nor the sound is changed, nor the rendering slowed down.</entry>
 	<entry label="ProcLib_Vectorscope">Vectorscope: hues and saturations of each view, with the skin tone line. Place it in the stack to see the state of the clip at that step. Analysis only: neither the image nor the sound is changed, nor the rendering slowed down.</entry>
+	<entry label="ProcLib_HdrCurve">HDR rendering curve: distribution of the light of each view (1 = SDR white of 203 nits) and the curve the output applies to it: monitor (HDR screen or SDR) or final rendering (SDR, HLG, PQ), with the HDR compression of the clip or the default one. Place it in the stack to see the state of the clip at that step. Analysis only: neither the image nor the sound is changed, nor the rendering slowed down.</entry>
 	<entry label="ProcLib_AudioMeter">Peak and RMS levels of each channel, loudness EBU R128 (momentary, short term, integrated) while playing. Place it in the stack to see the state of the clip at that step. Analysis only: neither the image nor the sound is changed, nor the rendering slowed down.</entry>
 	<entry label="ProcLib_Spectrum">Spectrum of the sound while playing (20 Hz to 20 kHz). Place it in the stack to see the state of the clip at that step. Analysis only: neither the image nor the sound is changed, nor the rendering slowed down.</entry>
 	<entry label="Curves_preset">Curves of the ffmpeg presets, applied before the three points below</entry>
@@ -2376,6 +2433,9 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="ColorBalance_Highlights">Add (right) or remove (left) this color in the light tones</entry>
 	<entry label="ColorBalance_preserve">Keep the lightness of each pixel (only the colors change)</entry>
 	<entry label="Vibrance_intensity">Positive: more saturation for the dull colors; negative: less for the vivid ones</entry>
+	<entry label="HdrCompression_contrast">Slope of the S: higher = more contrast in the midtones, flatter shadows and highlights</entry>
+	<entry label="HdrCompression_mid">Light at the middle of the S, in nits: higher = darker image</entry>
+	<entry label="HdrCompression_white">Light brought exactly to the SDR white, in nits: lower = brighter image, more highlights burnt</entry>
 	<entry label="Sharpen_amount">Strength of the sharpening (100 = the details doubled)</entry>
 	<entry label="Sharpen_radius">Size of the details sharpened: small for the fine details, larger for the contours</entry>
 	<entry label="Sharpen_threshold">The weaker variations (noise, grain) are not sharpened</entry>
@@ -2419,6 +2479,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Histogram_Mode">Red, green and blue superposed, or the luminance. Red marks: clipped blacks or whites</entry>
 	<entry label="Waveform_Mode">Luminance, or red, green and blue side by side (parade); lines at 0, 25, 50, 75, 100 %</entry>
 	<entry label="Vectorscope_Mode">x2 enlarges the center, for little saturated images. Squares: colors at 75 %, brown line: skin tones</entry>
+	<entry label="HdrCurve_Mode">Output whose curve is drawn: the monitor (HDR or SDR screen) or the final rendering (SDR, HLG, PQ of the rendering settings). Yellow: output light for each source light; red: largest output; orange: middle and white of the compression</entry>
 	<entry label="MontageAdd">Add a montage</entry>
 	<entry label="MontageOccurrences">Clips of the rendering of this montage in the time lines of all the montages: a click opens that montage at the start of the clip</entry>
 	<entry label="MontageList">Montages of the project, as the medias of the media list: a click selects a montage (its rendering in the monitor, its properties), a double click or a drag onto a time line includes its rendering in the montage edited. The pencil opens a montage in the time lines; a click on Master opens it</entry>
@@ -2460,6 +2521,34 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="TipNo">Not possible: this model needs a GPU with %NEED% GB of memory (%CAP% GB on this machine).</entry>
 	<entry label="TipNa">Not available on this system.</entry>
 	<entry label="Legend">Green GPU: fast. Red CPU: possible, but much slower. Red No: not possible without a large enough GPU. Gray: not available on this system. Evaluated on the total memory of the GPU: other applications using it may make a model run on the CPU at the time of the computation.</entry>
+	<entry label="Yes">Yes</entry>
+	<entry label="HdrTitle">HDR</entry>
+	<entry label="HdrScreen">Screen%N%</entry>
+	<entry label="HdrScreenUnknown">Screens not known on this system.</entry>
+	<entry label="HdrScreenMac">HDR up to x%MAX% the SDR white (x%CUR% now)</entry>
+	<entry label="HdrScreenSdr">SDR only</entry>
+	<entry label="HdrScreenNits">HDR up to %NITS% nits</entry>
+	<entry label="HdrScreenCapable">HDR capable, maximum unknown</entry>
+	<entry label="HdrScreenSdrWhite">SDR white at %NITS% nits</entry>
+	<entry label="HdrScreenOn">HDR on in the system</entry>
+	<entry label="HdrScreenOff">HDR off in the system (to turn on in the display settings)</entry>
+	<entry label="HdrScreenEdid">(according to the screen; whether HDR is on is not known)</entry>
+	<entry label="HdrScreenMain">- main window</entry>
+	<entry label="HdrMonitor">HDR display of the monitor</entry>
+	<entry label="HdrMonitorNotHere">Not available on this system: the monitor is shown in SDR (the HDR rendering stays possible).</entry>
+	<entry label="HdrMonitorYes">The monitor shows the images computed in HDR with their highlights on the screen of the main window.</entry>
+	<entry label="HdrMonitorOff">The screen of the main window can show HDR, but HDR is off: turn it on in the display settings of the system.</entry>
+	<entry label="HdrMonitorSdr">The screen of the main window shows only SDR: the images computed in HDR are compressed to SDR in the monitor.</entry>
+	<entry label="HdrMonitorMove">Move the main window to %NAMES% to see them in HDR.</entry>
+	<entry label="HdrRead">Reading of the HDR sources</entry>
+	<entry label="HdrReadYes">ffmpeg can convert the HLG / PQ videos and images (zscale filter).</entry>
+	<entry label="HdrReadNo">ffmpeg has no zscale filter: the HDR sources are read without tone mapping.</entry>
+	<entry label="HdrVideo">HDR videos (HLG / PQ)</entry>
+	<entry label="HdrVideoYes">ffmpeg can encode HDR videos in H.265 10 bits (libx265).</entry>
+	<entry label="HdrVideoNo">ffmpeg has no libx265 encoder: no HDR video output.</entry>
+	<entry label="HdrImage">HDR images (AVIF)</entry>
+	<entry label="HdrImageYes">ffmpeg can encode the HDR instant images in AVIF (libaom-av1).</entry>
+	<entry label="HdrImageNo">ffmpeg has no libaom-av1 encoder: the instant images are saved in SDR PNG.</entry>
 </EntrySet>
 <EntrySet label="Montage">
 	<entry label="Occurrences">Occurrences in the montages</entry>
@@ -2565,8 +2654,14 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 </EntrySet>
 <EntrySet label="Copy">
 	<entry label="Monitor">Copy the monitor (%RES% lines)</entry>
+	<entry label="MonitorSdr">Copy the monitor (%RES% lines), SDR</entry>
+	<entry label="MonitorHdr">Copy the monitor (%RES% lines), HDR (AVIF image)</entry>
 	<entry label="Window">Copy the window of the application</entry>
 	<entry label="Screen">Copy the whole screen</entry>
+	<entry label="WindowSdr">Copy the window of the application, SDR</entry>
+	<entry label="WindowHdr">Copy the window of the application, HDR (AVIF image)</entry>
+	<entry label="ScreenSdr">Copy the whole screen, SDR</entry>
+	<entry label="ScreenHdr">Copy the whole screen, HDR (AVIF image)</entry>
 	<entry label="Failed">The copy to the clipboard failed:</entry>
 	<entry label="MonitorEmpty">Nothing in the monitor to copy</entry>
 </EntrySet>

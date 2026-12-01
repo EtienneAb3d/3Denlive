@@ -47,6 +47,10 @@ public class Clip extends Media {
 	long shiftTimeMS = 0;
 	long fadeInMS = 0;
 	long fadeOutMS = 0;
+	/** Peak luminance (nits) of the display an HLG source is shown for, in the modes computed in HDR (utils.HlgPeak) */
+	public double hlgPeakNits = com.cubaix.TDenlive.utils.HlgPeak.REF_NITS;
+	//Last images made for hlgPeakNits per view: {source, nits, result} (the same result for the same source)
+	Object[][] hlgCache = new Object[2][];
 	//Time of the keys of the processors at the start of the clip (> 0 for the second part of a cut clip):
 	//a key at time t is at startTimeMS-keysShiftMS+t on the time line
 	long keysShiftMS = 0;
@@ -148,6 +152,10 @@ public class Clip extends Media {
 				if("fadeInMS".equalsIgnoreCase(aT.tagName)) {
 					o++;
 					fadeInMS = Long.parseLong(aOs.elementAt(o).text);
+				}
+				if("hlgPeakNits".equalsIgnoreCase(aT.tagName)) {
+					o++;
+					hlgPeakNits = Double.parseDouble(aOs.elementAt(o).text.trim());
 				}
 				if("fadeOutMS".equalsIgnoreCase(aT.tagName)) {
 					o++;
@@ -355,6 +363,7 @@ public class Clip extends Media {
 		case "colortemperature": return new com.cubaix.TDenlive.processors.ColorTemperature(tde, this);
 		case "colorbalance": return new com.cubaix.TDenlive.processors.ColorBalance(tde, this);
 		case "vibrance": return new com.cubaix.TDenlive.processors.Vibrance(tde, this);
+		case "hdrcompression": return new com.cubaix.TDenlive.processors.HdrCompression(tde, this);
 		case "sharpen": return new com.cubaix.TDenlive.processors.Sharpen(tde, this);
 		case "smoothing": return new com.cubaix.TDenlive.processors.Smoothing(tde, this);
 		case "vignette": return new com.cubaix.TDenlive.processors.Vignette(tde, this);
@@ -367,6 +376,7 @@ public class Clip extends Media {
 		case "histogram": return new com.cubaix.TDenlive.processors.Histogram(tde, this);
 		case "waveform": return new com.cubaix.TDenlive.processors.Waveform(tde, this);
 		case "vectorscope": return new com.cubaix.TDenlive.processors.Vectorscope(tde, this);
+		case "hdrcurve": return new com.cubaix.TDenlive.processors.HdrCurve(tde, this);
 		case "audiometer": return new com.cubaix.TDenlive.processors.AudioMeter(tde, this);
 		case "spectrum": return new com.cubaix.TDenlive.processors.Spectrum(tde, this);
 		case "trackmixer": return new com.cubaix.TDenlive.processors.TrackMixer(tde, this);
@@ -388,6 +398,9 @@ public class Clip extends Media {
 		}
 		aSB.append("						<fadeInMS>" + fadeInMS + "</fadeInMS>\n");
 		aSB.append("						<fadeOutMS>" + fadeOutMS + "</fadeOutMS>\n");
+		if(Math.abs(hlgPeakNits-com.cubaix.TDenlive.utils.HlgPeak.REF_NITS) >= 0.5) {
+			aSB.append("						<hlgPeakNits>" + hlgPeakNits + "</hlgPeakNits>\n");
+		}
 		aSB.append("					</Media>\n");
 		aSB.append("					<Processors>\n");
 		for(Processor aP : processors) {
@@ -1039,6 +1052,7 @@ public class Clip extends Media {
 				aC.media.reBuild(aProcessingMode, aMediaTime);
 			}
 		}
+		applyHlgPeak(aProcessingMode, aTime);
 		//Same input images and same state of all the processors as the last image: the same images, without
 		//running the processors (a still clip between equal keys)
 		String aSig = staticSignature(aProcessingMode, aTime);
@@ -1055,6 +1069,9 @@ public class Clip extends Media {
 		}
 		lastStatic = null;
 		for(Processor aP : new Vector<Processor>(processors)) {
+			if(!aP.isActive) {
+				aP.analyseInactive(this, aProcessingMode, aTime);
+			}
 			if(aP.isActive) {
 				aP.process2Awt(this,aProcessingMode,aTime);
 				//Also process paired clips
@@ -1068,11 +1085,71 @@ public class Clip extends Media {
 				}
 			}
 		}
+		defaultCompression(aProcessingMode, aTime);
 		finalLeft = getWorkLeft(aProcessingMode, aTime);
 		finalRight = getWorkRight(aProcessingMode, aTime);
 		if(aSig != null) {
 			lastStatic = new Object[] {aSig, aInL, aInR, finalLeft, finalRight};
 		}
+	}
+
+	/**
+	 * At the end of the processors, in a mode computed in HDR whose images go to an SDR output
+	 * (HdrCompression.sdrOutput(): the monitor, an SDR rendering), an HDR clip (isHdrClip()) without an active
+	 * compression gets the default one (HdrCompression.compressDefault(): the sigmoid of the HDR videos read in SDR),
+	 * on its own (not on the montage: an SDR clip is not changed, a clip with its compression not compressed twice).
+	 * An HDR output keeps the values (only the compression the user put in the stack)
+	 */
+	void defaultCompression(int aProcessingMode,long aTime) {
+		if(aProcessingMode < 0 || aProcessingMode >= tde.config.processingHdr.length || !tde.config.processingHdr[aProcessingMode]
+				|| !com.cubaix.TDenlive.processors.HdrCompression.sdrOutput(aProcessingMode) || !isHdrClip()) {
+			return;
+		}
+		if(hasActiveCompression()) {
+			return;
+		}
+		BufferedImage aL = getWorkLeft(aProcessingMode, aTime);
+		BufferedImage aR = getWorkRight(aProcessingMode, aTime);
+		BufferedImage aCL = com.cubaix.TDenlive.processors.HdrCompression.compressDefault(aL);
+		setWorkLeft(aCL);
+		//The same image for both views (2D): compressed once
+		setWorkRight(aR == aL ? aCL : com.cubaix.TDenlive.processors.HdrCompression.compressDefault(aR));
+	}
+
+	/** True when the clip has an active HDR compression (no default one for it) */
+	public boolean hasActiveCompression() {
+		for(Processor aP : new Vector<Processor>(processors)) {
+			if(aP.isActive && aP instanceof com.cubaix.TDenlive.processors.HdrCompression) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * True for an HDR clip: an HDR source (Media.isHdrSource()), or an active processor that can bring the image above
+	 * the SDR white (Processor.canExceedSdrWhite()): the same for all its images (no change from one image to the next)
+	 */
+	public boolean isHdrClip() {
+		if(media != null && media.isHdrSource()) {
+			return true;
+		}
+		for(Processor aP : new Vector<Processor>(processors)) {
+			if(aP.isActive && aP.canExceedSdrWhite()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** True when an active processor wants the HDR values of the source video (Processor.needsHdrSource()) */
+	public boolean needsHdrSource() {
+		for(Processor aP : new Vector<Processor>(processors)) {
+			if(aP.isActive && aP.needsHdrSource()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	//Last images made from a known state: {staticSignature(), input left, input right, final left, final right}
@@ -1084,6 +1161,33 @@ public class Clip extends Media {
 	 * (Processor.stateAt()); null when not known (a processor without state, a video, a 3D scene, a paired depth
 	 * map clip...): never reused
 	 */
+	/**
+	 * In a mode computed in HDR, an HLG source shown for a display of hlgPeakNits instead of the 1000 nits of its
+	 * decoding (utils.HlgPeak): the work images of the clip replaced, before its processors
+	 */
+	void applyHlgPeak(int aProcessingMode,long aTime) {
+		if(Math.abs(hlgPeakNits-com.cubaix.TDenlive.utils.HlgPeak.REF_NITS) < 0.5 || aProcessingMode < 0
+				|| aProcessingMode >= tde.config.processingHdr.length || !tde.config.processingHdr[aProcessingMode]
+				|| media == null || !media.isHlgSource()) {
+			return;
+		}
+		BufferedImage aL = getWorkLeft(aProcessingMode, aTime);
+		BufferedImage aR = getWorkRight(aProcessingMode, aTime);
+		BufferedImage aCL = hlgOf(0, aL);
+		workLeft = aCL;
+		workRight = aR == aL ? aCL : hlgOf(1, aR);
+	}
+
+	BufferedImage hlgOf(int aView,BufferedImage aSrc) {
+		Object[] aC = hlgCache[aView];
+		if(aC != null && aC[0] == aSrc && ((Double)aC[1]) == hlgPeakNits) {
+			return (BufferedImage)aC[2];
+		}
+		BufferedImage aOut = com.cubaix.TDenlive.utils.HlgPeak.apply(aSrc, hlgPeakNits);
+		hlgCache[aView] = new Object[] {aSrc, hlgPeakNits, aOut};
+		return aOut;
+	}
+
 	String staticSignature(int aProcessingMode,long aTime) {
 		if(!pairedClips.isEmpty() || !(media instanceof StereoImage) || media instanceof StereoMovie
 				|| media instanceof SceneMedia) {
@@ -1092,7 +1196,10 @@ public class Clip extends Media {
 		StringBuilder aSB = new StringBuilder();
 		aSB.append(aProcessingMode).append(';').append(tde.config.processingResValues[aProcessingMode])
 			.append(';').append(tde.config.processingHdr[aProcessingMode]).append(';').append(tde.config.outRatio)
-			.append(';').append(tde.config.fastMode).append(';').append(selState);
+			.append(';').append(tde.config.fastMode).append(';').append(selState)
+			//The default compression depends on the output (Clip.defaultCompression())
+			.append(';').append(com.cubaix.TDenlive.processors.HdrCompression.sdrOutput(aProcessingMode))
+			.append(';').append(hlgPeakNits);
 		for(Processor aP : new Vector<Processor>(processors)) {
 			if(!aP.isActive) {
 				continue;

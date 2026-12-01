@@ -561,6 +561,7 @@
 	<entry label="SelectAClip">Seleccione un clip en una línea de tiempo</entry>
 	<entry label="SeveralClips">%N% clips seleccionados: seleccione un solo clip para ver y modificar sus procesadores</entry>
 	<entry label="SelectOneClip">Hay varios clips seleccionados: seleccione un solo clip para añadirle un procesador</entry>
+	<entry label="HdrNotice">Estos ajustes llevan este clip SDR por encima del blanco SDR: se procesa como un clip HDR. Para el monitor (SDR), recibe la compresión HDR por defecto al final de sus procesadores, que también reduce valores por debajo del blanco: el monitor no muestra exactamente lo que dará un renderizado HDR. Añada un procesador « Compresión HDR » para ajustarla usted mismo.</entry>
 	<entry label="SelectAnAudioClip">Este procesador trabaja sobre el sonido: seleccione un clip con sonido (vídeo o audio)</entry>
 	<entry label="SelectAVideoClip">Este procesador trabaja sobre imágenes: seleccione un clip en una línea de tiempo de vídeo (V1, V2...)</entry>
 
@@ -611,6 +612,7 @@
 	<entry label="ColorTemperature">Temperatura de color</entry>
 	<entry label="ColorBalance">Balance de color (sombras / medios tonos / luces)</entry>
 	<entry label="Vibrance">Intensidad</entry>
+	<entry label="HdrCompression">Compresión HDR</entry>
 	<entry label="Sharpen">Enfoque</entry>
 	<entry label="Smoothing">Suavizado (conserva los bordes)</entry>
 	<entry label="Vignette">Viñeta</entry>
@@ -624,6 +626,7 @@
 	<entry label="Histogram">Histograma</entry>
 	<entry label="Waveform">Forma de onda (niveles por columna)</entry>
 	<entry label="Vectorscope">Vectorscopio (tono / saturación)</entry>
+	<entry label="HdrCurve">Curva de renderizado HDR</entry>
 	<entry label="AudioMeter">Vúmetros (niveles, sonoridad)</entry>
 	<entry label="Spectrum">Espectro del sonido</entry>
 </EntrySet>
@@ -644,6 +647,9 @@
 	<entry label="EndTime">Fin</entry>
 	<entry label="FadeIn">Fundido de entrada</entry>
 	<entry label="FadeOut">Fundido de salida</entry>
+	<entry label="HlgPeak">Luminancia máxima de la pantalla HLG: %N% nits</entry>
+	<entry label="HlgPeakNorm">(referencia BT.2100)</entry>
+	<entry label="HlgPeakLetter">L</entry>
 </EntrySet>
 <EntrySet label="StereoAligner">
 	<entry label="AutoAlign">Alineación automática</entry>
@@ -1855,6 +1861,33 @@
 	<entry label="intensity">Intensidad (%)</entry>
 	<entry label="intensityLetter">I</entry>
 </EntrySet>
+<EntrySet label="HdrCompression">
+	<entry label="contrast">Contraste (pendiente de la S)</entry>
+	<entry label="contrastLetter">C</entry>
+	<entry label="mid">Centro de la S (nits)</entry>
+	<entry label="white">Blanco (nits)</entry>
+	<entry label="whiteLetter">B</entry>
+	<entry label="midLetter">M</entry>
+	<entry label="Source">Fuente</entry>
+	<entry label="After">Tras la compresión</entry>
+	<entry label="Sdr">SDR (vista central)</entry>
+	<entry label="SdrHelp">Por limitaciones técnicas, 3Denlive sabe calcular imágenes HDR, pero solo sabe mostrarlas en SDR. Este gráfico muestra lo que conservan las salidas SDR (monitor, renderizados SDR): los valores por encima del blanco SDR se recortan.</entry>
+	<entry label="AskHdrTitle">Compresión HDR</entry>
+	<entry label="AskHdr">El monitor calcula en SDR: los valores por encima del blanco SDR se recortan al cargar las imágenes, así que la compresión HDR no puede calcularse. ¿Pasar el cálculo del monitor a HDR?</entry>
+	<entry label="NotHdr">Cálculo SDR del monitor:\nlos valores por encima del blanco SDR no pueden calcularse</entry>
+	<entry label="Waiting">Esperando una imagen...</entry>
+	<entry label="Display">Pantalla %NAME%:</entry>
+	<entry label="DisplaySdr">solo SDR</entry>
+	<entry label="DisplayHeadroom">HDR hasta x%MAX% el blanco SDR de la pantalla (x%CUR% ahora)</entry>
+	<entry label="DisplayNits">hasta %NITS% nits (x%X% el blanco SDR de 203 nits)</entry>
+	<entry label="DisplayHdr">HDR, máximo desconocido</entry>
+	<entry label="DisplayHdrOn">- HDR activado en el sistema</entry>
+	<entry label="DisplayHdrOff">- HDR desactivado en el sistema</entry>
+	<entry label="DisplayEdid">(según la pantalla)</entry>
+	<entry label="PeakInfo">Pico x%V% (%NITS% nits) - %P% % de los píxeles por encima del blanco SDR</entry>
+	<entry label="Clipped">%P% % de los píxeles recortados en el blanco SDR</entry>
+	<entry label="WhiteMark">blanco</entry>
+</EntrySet>
 <EntrySet label="Sharpen">
 	<entry label="amount">Cantidad (%)</entry>
 	<entry label="amountLetter">C</entry>
@@ -1980,6 +2013,25 @@
 	<entry label="Mode_Zoom1">x1</entry>
 	<entry label="Mode_Zoom2">x2 (imágenes poco saturadas)</entry>
 </EntrySet>
+<EntrySet label="HdrCurve">
+	<entry label="Mode">Salida</entry>
+	<entry label="Mode_Monitor">Monitor</entry>
+	<entry label="Mode_Render">Renderizado final</entry>
+	<entry label="Waiting">Esperando una imagen del monitor...</entry>
+	<entry label="OutMonitorHdr">Monitor en HDR en %NAME%: hasta ×%X% (%NITS% nits)</entry>
+	<entry label="OutMonitorSdr">Monitor en SDR: recortado en el blanco SDR</entry>
+	<entry label="OutRender">Renderizado %OUT%: hasta %NITS% nits</entry>
+	<entry label="OutRenderSdr">Renderizado SDR: recortado en el blanco SDR</entry>
+	<entry label="OutRender8">Renderizado calculado en 8 bits (SDR): recortado en el blanco SDR</entry>
+	<entry label="CompClip">Compresión: compresión HDR del clip (después de este monitor)</entry>
+	<entry label="CompDefault">Compresión: compresión por defecto de los clips HDR</entry>
+	<entry label="CompNone">Sin compresión: valores conservados hasta el máximo</entry>
+	<entry label="CompClipped">Sin compresión: valores recortados en el blanco SDR</entry>
+	<entry label="MaxMark">máx</entry>
+	<entry label="Peak">Pico ×%V% (%NITS% nits), %P% % de los píxeles por encima del blanco SDR</entry>
+	<entry label="Sdr8">Imagen calculada en 8 bits: ningún valor por encima del blanco SDR (cálculo HDR del modo en los ajustes)</entry>
+	<entry label="Clipped">%P% % de los píxeles recortados por la salida</entry>
+</EntrySet>
 <EntrySet label="AudioMeter">
 	<entry label="Reset">Reiniciar</entry>
 	<entry label="MaxPeak">Pico máx.</entry>
@@ -2027,6 +2079,8 @@
 	<entry label="FormatA">Anaglifo (_A)</entry>
 	<entry label="FormatDubois">Anaglifo Dubois (_Dubois)</entry>
 	<entry label="NoFormat">Marque al menos un formato a generar.</entry>
+	<entry label="HdrCompressionTitle">Compresión HDR</entry>
+	<entry label="HdrCompressionAsk">Un clip tiene una compresión HDR, pero el renderizado calcula en SDR: sus vídeos HDR se decodificarían ya comprimidos en SDR por la curva por defecto, y el procesador no tendría efecto. ¿Calcular el renderizado en HDR?</entry>
 	<entry label="Anaglyph444">Anaglifos con los colores a resolución completa (H.264 4:4:4, codificador aparte)</entry>
 	<entry label="Anaglyph444Note">Anaglifos de mejor calidad: los vídeos estándar (4:2:0) guardan los colores a media resolución, lo que difumina la separación de los ojos (imágenes fantasma, franjas de color en los bordes). Menos portable: un vídeo 4:4:4 se reproduce en Chrome, Edge y VLC en un ordenador, pero no en Safari, en iPhone / iPad, en la mayoría de los teléfonos, televisores y reproductores de vídeo, ni en muchos decodificadores de hardware. Archivos más grandes.</entry>
 	<entry label="StartAtTimePos">Empezar en el cursor de tiempo actual</entry>
@@ -2267,6 +2321,7 @@
 	<entry label="DepthRecolor">Cada vista toma de la otra las capas de color que le faltan (anaglifo importado: rojo en una vista, cian en la otra), en el píxel correspondiente calculado con los mapas de profundidad. Las zonas vistas por una sola vista toman los colores del fondo vecino. La conversión y su relleno de huecos trabajan luego sobre las vistas recoloreadas.</entry>
 	<entry label="DepthRecolorFill">Anaglifo convertido tal cual (Recolorizar desmarcado): sus huecos se rellenan (interpolación o IA) sobre las vistas recolorizadas, que tienen los colores de la escena, en lugar de las vistas roja / cian; cada vista conserva luego solo sus propias capas de color. Las imperfecciones de la recolorización solo afectan a los huecos. Solo útil para un anaglifo. Desactivado por defecto.</entry>
 	<entry label="ClipSoundOn">Oír el sonido de este clip</entry>
+	<entry label="HlgPeak">Luminancia máxima de la pantalla para la que se muestra este vídeo HLG (cálculo en HDR). El HLG es relativo: 1000 nits es la referencia de la norma (la decodificación); macOS lo muestra con el máximo de la pantalla (unos 1600 nits en una pantalla XDR), más luminoso. Las altas luces y los tonos medios siguen (gamma de sistema de BT.2100).</entry>
 	<entry label="MoveClipUp">Mover este clip a la línea de tiempo superior</entry>
 	<entry label="MoveClipDown">Mover este clip a la línea de tiempo inferior</entry>
 	<entry label="DuplicateClipUp">Copiar este clip en la línea de tiempo superior (copia sin sonido)</entry>
@@ -2349,6 +2404,7 @@
 	<entry label="ProcLib_ColorTemperature">Calentar o enfriar la imagen (temperatura de color en kelvin) y corregir su matiz</entry>
 	<entry label="ProcLib_ColorBalance">Desplazar por separado los colores de las sombras, los medios tonos y las luces</entry>
 	<entry label="ProcLib_Vibrance">Aumentar la saturación de los colores apagados más que la de los vivos (tonos de piel conservados)</entry>
+	<entry label="ProcLib_HdrCompression">Llevar la luz de una imagen HDR al rango SDR con una sigmoide (curva en S), conservando los matices de las altas luces</entry>
 	<entry label="ProcLib_Sharpen">Enfocar los detalles (máscara de enfoque sobre la luminancia)</entry>
 	<entry label="ProcLib_Smoothing">Suavizar la piel y las zonas planas conservando bordes nítidos</entry>
 	<entry label="ProcLib_Vignette">Oscurecer los bordes de la imagen (viñeteado)</entry>
@@ -2361,6 +2417,7 @@
 	<entry label="ProcLib_Histogram">Histograma de los niveles de cada vista. Colóquelo en la pila para ver el estado del clip en ese paso. Solo análisis: ni la imagen ni el sonido se modifican, ni el renderizado se ralentiza.</entry>
 	<entry label="ProcLib_Waveform">Forma de onda: niveles de cada columna de cada vista (exposición, recorte). Colóquelo en la pila para ver el estado del clip en ese paso. Solo análisis: ni la imagen ni el sonido se modifican, ni el renderizado se ralentiza.</entry>
 	<entry label="ProcLib_Vectorscope">Vectorscopio: tonos y saturaciones de cada vista, con la línea de tonos de piel. Colóquelo en la pila para ver el estado del clip en ese paso. Solo análisis: ni la imagen ni el sonido se modifican, ni el renderizado se ralentiza.</entry>
+	<entry label="ProcLib_HdrCurve">Curva de renderizado HDR: distribución de la luz de cada vista (1 = blanco SDR de 203 nits) y la curva que la salida le aplica: monitor (pantalla HDR o SDR) o renderizado final (SDR, HLG, PQ), con la compresión HDR del clip o la de por defecto. Colóquelo en la pila para ver el estado del clip en ese paso. Solo análisis: ni la imagen ni el sonido se modifican, y el renderizado no se ralentiza.</entry>
 	<entry label="ProcLib_AudioMeter">Niveles de pico y RMS de cada canal, sonoridad EBU R128 (momentánea, corto plazo, integrada) durante la reproducción. Colóquelo en la pila para ver el estado del clip en ese paso. Solo análisis: ni la imagen ni el sonido se modifican, ni el renderizado se ralentiza.</entry>
 	<entry label="ProcLib_Spectrum">Espectro del sonido durante la reproducción (20 Hz a 20 kHz). Colóquelo en la pila para ver el estado del clip en ese paso. Solo análisis: ni la imagen ni el sonido se modifican, ni el renderizado se ralentiza.</entry>
 	<entry label="Curves_preset">Curvas de los preajustes de ffmpeg, aplicadas antes de los tres puntos de abajo</entry>
@@ -2376,6 +2433,9 @@
 	<entry label="ColorBalance_Highlights">Añadir (derecha) o quitar (izquierda) este color en los tonos claros</entry>
 	<entry label="ColorBalance_preserve">Conservar la luminosidad de cada píxel (solo cambian los colores)</entry>
 	<entry label="Vibrance_intensity">Positivo: más saturación para los colores apagados; negativo: menos para los vivos</entry>
+	<entry label="HdrCompression_contrast">Pendiente de la S: más alta = más contraste en los tonos medios, sombras y altas luces más comprimidas</entry>
+	<entry label="HdrCompression_mid">Luz en el centro de la S, en nits: más alta = imagen más oscura</entry>
+	<entry label="HdrCompression_white">Luz llevada exactamente al blanco SDR, en nits: más baja = imagen más clara, más altas luces quemadas</entry>
 	<entry label="Sharpen_amount">Fuerza del enfoque (100 = detalles duplicados)</entry>
 	<entry label="Sharpen_radius">Tamaño de los detalles enfocados: pequeño para los finos, mayor para los contornos</entry>
 	<entry label="Sharpen_threshold">Las variaciones más débiles (ruido, grano) no se enfocan</entry>
@@ -2419,6 +2479,7 @@
 	<entry label="Histogram_Mode">Rojo, verde y azul superpuestos, o la luminancia. Marcas rojas: negros o blancos recortados</entry>
 	<entry label="Waveform_Mode">Luminancia, o rojo, verde y azul lado a lado (desfile); líneas a 0, 25, 50, 75, 100 %</entry>
 	<entry label="Vectorscope_Mode">x2 amplía el centro, para imágenes poco saturadas. Cuadrados: colores al 75 %, línea marrón: tonos de piel</entry>
+	<entry label="HdrCurve_Mode">Salida cuya curva se traza: el monitor (pantalla HDR o SDR) o el renderizado final (SDR, HLG, PQ de los ajustes del renderizado). Amarillo: luz de salida para cada luz de la fuente; rojo: salida máxima; naranja: medio y blanco de la compresión</entry>
 	<entry label="MontageAdd">Añadir un montaje</entry>
 	<entry label="MontageOccurrences">Clips del render de este montaje en las líneas de tiempo de todos los montajes: un clic abre ese montaje al inicio del clip</entry>
 	<entry label="MontageList">Montajes del proyecto, como los medios de la biblioteca: un clic selecciona un montaje (su renderizado en el monitor, sus propiedades), un doble clic o arrastrarlo a una línea de tiempo incluye su renderizado en el montaje en edición. El lápiz abre un montaje en las líneas de tiempo; un clic en Master lo abre</entry>
@@ -2460,6 +2521,34 @@
 	<entry label="TipNo">Imposible: este modelo necesita una GPU de %NEED% GB de memoria (%CAP% GB en esta máquina).</entry>
 	<entry label="TipNa">No disponible en este sistema.</entry>
 	<entry label="Legend">GPU en verde: rápido. CPU en rojo: posible, pero mucho más lento. No en rojo: imposible sin una GPU suficiente. Gris: no disponible en este sistema. Evaluado sobre la memoria total de la GPU: otras aplicaciones que la ocupen pueden hacer que un modelo pase a la CPU en el momento del cálculo.</entry>
+	<entry label="Yes">Sí</entry>
+	<entry label="HdrTitle">HDR</entry>
+	<entry label="HdrScreen">Pantalla%N%</entry>
+	<entry label="HdrScreenUnknown">Pantallas desconocidas en este sistema.</entry>
+	<entry label="HdrScreenMac">HDR hasta x%MAX% el blanco SDR (x%CUR% ahora)</entry>
+	<entry label="HdrScreenSdr">solo SDR</entry>
+	<entry label="HdrScreenNits">HDR hasta %NITS% nits</entry>
+	<entry label="HdrScreenCapable">compatible HDR, máximo desconocido</entry>
+	<entry label="HdrScreenSdrWhite">blanco SDR a %NITS% nits</entry>
+	<entry label="HdrScreenOn">HDR activado en el sistema</entry>
+	<entry label="HdrScreenOff">HDR desactivado en el sistema (activarlo en la configuración de pantalla)</entry>
+	<entry label="HdrScreenEdid">(según la pantalla; no se sabe si el HDR está activado)</entry>
+	<entry label="HdrScreenMain">- ventana principal</entry>
+	<entry label="HdrMonitor">Visualización HDR del monitor</entry>
+	<entry label="HdrMonitorNotHere">No disponible en este sistema: el monitor se muestra en SDR (el renderizado HDR sigue siendo posible).</entry>
+	<entry label="HdrMonitorYes">El monitor muestra las imágenes calculadas en HDR con sus altas luces en la pantalla de la ventana principal.</entry>
+	<entry label="HdrMonitorOff">La pantalla de la ventana principal puede mostrar HDR, pero el HDR está desactivado: activarlo en la configuración de pantalla del sistema.</entry>
+	<entry label="HdrMonitorSdr">La pantalla de la ventana principal solo muestra SDR: las imágenes calculadas en HDR se comprimen a SDR en el monitor.</entry>
+	<entry label="HdrMonitorMove">Mover la ventana principal a %NAMES% para verlas en HDR.</entry>
+	<entry label="HdrRead">Lectura de las fuentes HDR</entry>
+	<entry label="HdrReadYes">ffmpeg puede convertir los vídeos e imágenes HLG / PQ (filtro zscale).</entry>
+	<entry label="HdrReadNo">ffmpeg no tiene el filtro zscale: las fuentes HDR se leen sin compresión de rango dinámico.</entry>
+	<entry label="HdrVideo">Vídeos HDR (HLG / PQ)</entry>
+	<entry label="HdrVideoYes">ffmpeg puede codificar vídeos HDR en H.265 10 bits (libx265).</entry>
+	<entry label="HdrVideoNo">ffmpeg no tiene el codificador libx265: sin salida de vídeo HDR.</entry>
+	<entry label="HdrImage">Imágenes HDR (AVIF)</entry>
+	<entry label="HdrImageYes">ffmpeg puede codificar las imágenes instantáneas HDR en AVIF (libaom-av1).</entry>
+	<entry label="HdrImageNo">ffmpeg no tiene el codificador libaom-av1: las imágenes instantáneas se guardan en PNG SDR.</entry>
 </EntrySet>
 <EntrySet label="Montage">
 	<entry label="Occurrences">Apariciones en los montajes</entry>
@@ -2565,8 +2654,14 @@
 </EntrySet>
 <EntrySet label="Copy">
 	<entry label="Monitor">Copiar el monitor (%RES% líneas)</entry>
+	<entry label="MonitorSdr">Copiar el monitor (%RES% líneas), SDR</entry>
+	<entry label="MonitorHdr">Copiar el monitor (%RES% líneas), HDR (imagen AVIF)</entry>
 	<entry label="Window">Copiar la ventana de la aplicación</entry>
 	<entry label="Screen">Copiar la pantalla completa</entry>
+	<entry label="WindowSdr">Copiar la ventana de la aplicación, SDR</entry>
+	<entry label="WindowHdr">Copiar la ventana de la aplicación, HDR (imagen AVIF)</entry>
+	<entry label="ScreenSdr">Copiar la pantalla completa, SDR</entry>
+	<entry label="ScreenHdr">Copiar la pantalla completa, HDR (imagen AVIF)</entry>
 	<entry label="Failed">La copia al portapapeles ha fallado:</entry>
 	<entry label="MonitorEmpty">Nada que copiar en el monitor</entry>
 </EntrySet>

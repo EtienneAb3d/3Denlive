@@ -49,6 +49,25 @@ public class ColorBalance extends ImageParamProcessor {
 		return true;
 	}
 
+	/**
+	 * A key with a positive offset, without the preservation of the lightness (which keeps it within the SDR range),
+	 * brings an SDR image above the SDR white (HDR computation: not clipped)
+	 */
+	@Override
+	public boolean canExceedSdrWhite() {
+		return anyKey(aV -> {
+			if((int)aV[PRESERVE] == 0) {
+				return false;
+			}
+			for(int p = 0;p < 9;p++) {
+				if(aV[p] > 0) {
+					return true;
+				}
+			}
+			return false;
+		});
+	}
+
 	static float component(float aV,float aL,float aS,float aM,float aH,float aTop) {
 		final float a = 4.f, b = 0.333f, scale = 0.7f;
 		aS *= clip((b-aL)*a+0.5f, 0, 1)*scale;
