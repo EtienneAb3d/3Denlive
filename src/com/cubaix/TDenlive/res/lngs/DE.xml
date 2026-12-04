@@ -66,6 +66,7 @@
 <EntrySet label="Config">
 	<entry label="Language">Sprache der Oberfläche</entry>
 	<entry label="RenderDir">Render-Ordner</entry>
+	<entry label="VideoBuffer">Pro Video im Voraus vorbereitete Bilder</entry>
 	<entry label="WorkMode">Arbeitskonfiguration</entry>
 	<entry label="FullScreenMode">Präsentationskonfiguration</entry>
 	<entry label="RenderMode">Konfiguration für das finale Rendern</entry>
@@ -724,8 +725,8 @@
 	<entry label="Interrupted">Berechnung unterbrochen: die fertigen Bilder bleiben im Projekt erhalten.</entry>
 	<entry label="Follow">Die entstehenden Bilder im Monitor anzeigen</entry>
 	<entry label="AllClips">Diese Einstellungen gelten für die %N% betroffenen Clips.</entry>
-	<entry label="NoGpu">Dieser Rechner kann das Modell nicht auf einer Grafikkarte ausführen (Apple Silicon oder NVIDIA mit %GB% GB frei): auf dem Prozessor wäre es viel zu langsam. Die Lücken werden weiterhin durch Interpolation gefüllt.</entry>
-	<entry label="OpenNoGpu">Dieses Projekt füllt die Lücken von %N% Clip(s) mit KI, aber dieser Rechner kann das Modell nicht auf einer Grafikkarte ausführen (Apple Silicon oder NVIDIA mit %GB% GB frei). Die Lücken werden weiterhin durch Interpolation gefüllt; die Einstellungen der Clips bleiben im Projekt erhalten.</entry>
+	<entry label="NoGpu">Dieser Rechner kann das Modell nicht auf einer Grafikkarte ausführen (%GB% GB frei): auf dem Prozessor wäre es viel zu langsam. Die Lücken werden weiterhin durch Interpolation gefüllt.</entry>
+	<entry label="OpenNoGpu">Dieses Projekt füllt die Lücken von %N% Clip(s) mit KI, aber dieser Rechner kann das Modell nicht auf einer Grafikkarte ausführen (%GB% GB frei). Die Lücken werden weiterhin durch Interpolation gefüllt; die Einstellungen der Clips bleiben im Projekt erhalten.</entry>
 	<entry label="OpenUnsupported">Dieses Projekt füllt die Lücken von %N% Clip(s) mit KI, aber die Lückenfüllung mit KI ist auf dieser Plattform nicht verfügbar. Die Lücken werden weiterhin durch Interpolation gefüllt; die Einstellungen der Clips bleiben im Projekt erhalten.</entry>
 	<entry label="OpenMissing">Dieses Projekt füllt die Lücken von %N% Clip(s) mit KI, aber ein Teil seiner vorberechneten Bilder fehlt (nie berechnet, unterbrochen oder aus dem WorkCache-Ordner des Projekts entfernt). Ihre Vorberechnung jetzt starten oder die Konfiguration ändern (dieselbe für alle diese Clips)?</entry>
 	<entry label="OpenStart">Vorberechnungen starten</entry>
@@ -1727,6 +1728,8 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="OnCpuMemory">Läuft auf der CPU: keine GPU mit genug freiem Speicher (höchstens %FREE% GB frei, %GB% GB benötigt)</entry>
 	<entry label="OnCpuNoGpu">Läuft auf der CPU: keine nutzbare GPU</entry>
 	<entry label="OnCpuError">Läuft auf der CPU: Die GPU ist ausgefallen</entry>
+	<entry label="OnCpuSlower">Läuft auf der CPU: hier schneller als die Grafikkarte(n) für dieses Modell (gemessen)</entry>
+	<entry label="GpuMeasured">Beim ersten Laden des Modells werden die Grafikkarten dieses Rechners mit dem Prozessor verglichen: die schnellste wird verwendet.</entry>
 	<entry label="Show">Tiefenkarte anzeigen</entry>
 	<entry label="ShowHoles">Löcher zeigen</entry>
 	<entry label="Computed">(berechnet)</entry>
@@ -1883,6 +1886,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="DisplayHdr">HDR, Maximum unbekannt</entry>
 	<entry label="DisplayHdrOn">- HDR im System aktiviert</entry>
 	<entry label="DisplayHdrOff">- HDR im System deaktiviert</entry>
+	<entry label="DisplayHdrNoPath">- Grafikkarte oder Verbindung können ihm kein HDR senden</entry>
 	<entry label="DisplayEdid">(laut Bildschirm)</entry>
 	<entry label="PeakInfo">Spitze x%V% (%NITS% Nits) - %P% % der Pixel über dem SDR-Weiß</entry>
 	<entry label="Clipped">%P% % der Pixel am SDR-Weiß abgeschnitten</entry>
@@ -2280,6 +2284,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="KeyNext">Zum nächsten Keyframe springen</entry>
 
 	<entry label="RenderDir">Ordner, in den die gerenderten Videos und die gespeicherten Ansichten geschrieben werden</entry>
+	<entry label="VideoBuffer">Anzahl der Bilder jedes Videos, die während der Wiedergabe im Voraus dekodiert werden; bald beginnende Clips werden entsprechend früher vorbereitet (bei 15 Bildern pro Sekunde). Mehr: gleichmäßigere Wiedergabe auf einem schnellen Rechner. Weniger: weniger Dekodierung in Konkurrenz zur Berechnung der Montage auf einem langsamen. Standard: 3.</entry>
 	<entry label="ModeRes">Verarbeitungsauflösung dieses Modus</entry>
 	<entry label="ModeHdr">Farbtiefe dieses Modus (HDR ist genauer, aber langsamer)</entry>
 	<entry label="CloseWindow">Dieses Fenster schließen</entry>
@@ -2495,6 +2500,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Close">Schließen</entry>
 	<entry label="System">System: %OS% (%ARCH%), %CORES% Kerne, %RAM% GB Speicher</entry>
 	<entry label="Gpu">GPU %I%: %NAME%, %TOTAL% GB (%FREE% GB derzeit frei)</entry>
+	<entry label="GpuOther">GPU: %NAME%, %TOTAL% GB eigener Speicher</entry>
 	<entry label="GpuMac">GPU: Apple Silicon, gemeinsamer Speicher, etwa %TOTAL% GB für die Modelle nutzbar</entry>
 	<entry label="NoGpu">Keine für die KI nutzbare GPU (NVIDIA oder Apple Silicon): Alles wird auf der CPU berechnet.</entry>
 	<entry label="Function">Funktion</entry>
@@ -2515,6 +2521,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Cpu">CPU</entry>
 	<entry label="No">Nein</entry>
 	<entry label="Na">—</entry>
+	<entry label="Off">Aus</entry>
 	<entry label="TipGpu">Auf der GPU: %NEED% GB GPU-Speicher nötig, %CAP% GB auf diesem Rechner.</entry>
 	<entry label="TipCpu">Auf der CPU (viel langsamer): %NEED% GB GPU-Speicher nötig, %CAP% GB auf diesem Rechner.</entry>
 	<entry label="TipCpuNoGpu">Auf der CPU (viel langsamer): keine GPU, die dieses Modell hier nutzen kann.</entry>
@@ -2532,12 +2539,14 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="HdrScreenSdrWhite">SDR-Weiß bei %NITS% Nits</entry>
 	<entry label="HdrScreenOn">HDR im System eingeschaltet</entry>
 	<entry label="HdrScreenOff">HDR im System ausgeschaltet (in den Anzeigeeinstellungen einschalten)</entry>
+	<entry label="HdrScreenNoPath">HDR nicht aktivierbar: Grafikkarte oder Verbindung (Kabel, Anschluss) können diesem Bildschirm kein HDR senden</entry>
 	<entry label="HdrScreenEdid">(laut Bildschirm; ob HDR eingeschaltet ist, ist unbekannt)</entry>
 	<entry label="HdrScreenMain">- Hauptfenster</entry>
 	<entry label="HdrMonitor">HDR-Anzeige des Monitors</entry>
 	<entry label="HdrMonitorNotHere">Auf diesem System nicht verfügbar: der Monitor wird in SDR angezeigt (das HDR-Rendering bleibt möglich).</entry>
 	<entry label="HdrMonitorYes">Der Monitor zeigt die in HDR berechneten Bilder mit ihren Spitzlichtern auf dem Bildschirm des Hauptfensters.</entry>
 	<entry label="HdrMonitorOff">Der Bildschirm des Hauptfensters kann HDR anzeigen, aber HDR ist ausgeschaltet: in den Anzeigeeinstellungen des Systems einschalten.</entry>
+	<entry label="HdrMonitorNoPath">Der Bildschirm des Hauptfensters meldet HDR, aber Grafikkarte oder Verbindung können ihm kein HDR senden: die in HDR berechneten Bilder werden im Monitor auf SDR komprimiert.</entry>
 	<entry label="HdrMonitorSdr">Der Bildschirm des Hauptfensters zeigt nur SDR: die in HDR berechneten Bilder werden im Monitor auf SDR komprimiert.</entry>
 	<entry label="HdrMonitorMove">Das Hauptfenster auf %NAMES% verschieben, um sie in HDR zu sehen.</entry>
 	<entry label="HdrRead">Lesen der HDR-Quellen</entry>

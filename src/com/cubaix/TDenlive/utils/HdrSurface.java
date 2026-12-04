@@ -186,6 +186,14 @@ public class HdrSurface {
 		return !hidden;
 	}
 
+	/**
+	 * True while the surface keeps the control from getting its paint events (Windows: a child window over its whole
+	 * client area, clipped out of its update region); the caller then paints by itself (MonitorGUI.redrawCanvas())
+	 */
+	public boolean blocksPaint() {
+		return false;
+	}
+
 	boolean disposed = false;
 
 	public void dispose() {

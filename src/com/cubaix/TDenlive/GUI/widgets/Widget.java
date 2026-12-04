@@ -19,7 +19,8 @@ public abstract class Widget extends TimeListener{
 	public Widget(TDenlive aTDe, Composite aParent) {
 		tde = aTDe;
 		
-		container = new Composite(aParent, SWT.NONE);
+		//Painted by ScaleBar / KeyFrame (sliders, key rows of the processors): into an image first on Windows
+		container = new Composite(aParent, SWT.NONE | com.cubaix.TDenlive.GUI.TDeGUI.WIN_DOUBLE_BUFFERED);
 		container.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
 		tde.gui.applyColorFont(container);
 

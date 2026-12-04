@@ -141,7 +141,7 @@ public class DepthConverter {
 			return true;
 		}
 		if(!DepthEstimator.isOrtDownloaded(tdeDir)) {
-			if(!Downloader.download(DepthEstimator.ortUrl(), DepthEstimator.getOrtJar(tdeDir), DepthEstimator.ortSize(), downloadProgress("DepthConvert.DownloadingRuntime"))) {
+			if(!DepthEstimator.downloadOrt(tdeDir, downloadProgress("DepthConvert.DownloadingRuntime"))) {
 				return false;
 			}
 		}

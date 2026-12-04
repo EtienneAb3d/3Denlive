@@ -418,7 +418,7 @@ public class TDeGUI {
 		}
 
 		createContents();
-		
+
 		waitCursor = new Cursor( shell.getDisplay(), SWT.CURSOR_WAIT );
 		
 		shell.open();
@@ -1177,6 +1177,15 @@ public class TDeGUI {
 	
 	//A control whose hover frame is drawn on another one (e.g. the whole icon + text button)
 	public static final String HOVER_TARGET = "3De.hoverTarget";
+
+	/**
+	 * SWT.DOUBLE_BUFFERED on Windows only, for the controls painted by the application (CanvasPanel, Widget): Cocoa
+	 * and GTK 3 compose every window off screen, so a paint never shows half drawn there, but on Windows the GC of a
+	 * paint event draws on the screen itself (the media list cleared in white then drawn again at each media loaded
+	 * by a project: it flickered) unless SWT paints into an image first, which this style asks for.
+	 */
+	public static final boolean WINDOWS = "win32".equals(SWT.getPlatform());
+	public static final int WIN_DOUBLE_BUFFERED = WINDOWS ? SWT.DOUBLE_BUFFERED : 0;
 	//Clickable control under the mouse, framed in light gray
 	Control hovered = null;
 
@@ -1617,8 +1626,18 @@ public class TDeGUI {
 				t.printStackTrace(System.err);
 			}
 		}
+		//A play in progress stops sending its redraws (syncExec on the disposed monitor while the display is released)
+		if(playerControlGUI != null) {
+			playerControlGUI.playing = false;
+		}
 		tde.config.saveGeneral(tde.configPath);
 		tde.saveProject(tde.tdeDir+File.separatorChar+"LastProject.3De");
-		display.dispose();
+		try {
+			display.dispose();
+		}
+		catch(Throwable t) {
+			//A runnable of another thread failing at the release (widgets already disposed): the exit goes on
+			t.printStackTrace(System.err);
+		}
 	}
 }

@@ -66,14 +66,18 @@ public class DepthEstimator implements AutoCloseable {
 	//GPU execution providers, in the order they are tried (when in the jar and usable).
 	//Not CoreML: on Apple Silicon, it splits these models in many parts and is much slower than the CPU,
 	//whereas WebGPU (Metal) is about 5 times faster than the CPU
-	//(DirectML is in none of the Java builds)
+	//(DirectML is in none of the Java builds: OrtDirectML, its own runtime on Windows without CUDA)
 	static String[] gpuProviders = {"CUDA", "WEBGPU"};
+	//The runtime loaded is the DirectML one (OrtDirectML)
+	static boolean directML = false;
 
 	//Why the model runs on the CPU (cpuReason)
 	public static final String CPU_REASON_NO_GPU = "NoGpu";
 	public static final String CPU_REASON_GPU_MEMORY = "GpuMemory";
 	public static final String CPU_REASON_GPU_ERROR = "GpuError";
 	public static final String CPU_REASON_CUDA = "Cuda";
+	//DirectML: the GPUs measured slower than the CPU for this model
+	public static final String CPU_REASON_GPU_SLOWER = "GpuSlower";
 
 	Class<?> envC = null;
 	Class<?> optsC = null;
@@ -117,15 +121,53 @@ public class DepthEstimator implements AutoCloseable {
 		return false;
 	}
 
+	static Boolean gpuRuntime = null;
+
 	/**
-	 * An NVIDIA GPU (nvidia-smi found) on Windows x64 or Linux x64: the CUDA build of ONNX Runtime is used.
-	 * The integrated GPUs (Intel, AMD) have no provider in the Java builds of ONNX Runtime: the CPU is used.
+	 * An NVIDIA GPU (nvidia-smi found) whose driver runs CUDA 12 (cudaDriverOk()) on Windows x64 or Linux x64: the
+	 * CUDA build of ONNX Runtime is used. Otherwise, on Windows, the DirectML runtime (OrtDirectML: any GPU, the
+	 * integrated ones too, the NVIDIA ones with an older driver); on Linux, the CPU.
 	 */
-	public static boolean useGpuRuntime() {
+	public static synchronized boolean useGpuRuntime() {
+		if(gpuRuntime == null) {
+			String aOs = System.getProperty("os.name").toLowerCase();
+			String aArch = System.getProperty("os.arch").toLowerCase();
+			boolean aX64 = aArch.equals("amd64") || aArch.equals("x86_64");
+			gpuRuntime = aX64 && (aOs.contains("windows") || aOs.contains("linux")) && findNvidiaSmi(aOs) != null && cudaDriverOk(aOs);
+		}
+		return gpuRuntime;
+	}
+
+	/**
+	 * The NVIDIA driver runs CUDA 12 (needed by the CUDA build of ONNX Runtime and by the PyTorch builds): at least
+	 * 527.41 on Windows, 525.60.13 on Linux (the GeForce 940M of the tests had 388.73: CUDA failed, CPU)
+	 */
+	static boolean cudaDriverOk(String aOs) {
+		try {
+			String aV = run(findNvidiaSmi(aOs), "--query-gpu=driver_version", "--format=csv,noheader").trim().split("\\R")[0].trim();
+			String[] aP = aV.split("\\.");
+			double aN = Double.parseDouble(aP[0]+"."+(aP.length > 1 ? aP[1] : "0"));
+			boolean aOk = aN >= (aOs.contains("windows") ? 527.41 : 525.60);
+			System.out.println("NVIDIA driver "+aV+(aOk ? ": CUDA 12 possible" : ": too old for CUDA 12"));
+			return aOk;
+		}
+		catch(Throwable t) {
+			System.err.println("NVIDIA driver version unknown: "+t);
+			return true;
+		}
+	}
+
+	/**
+	 * ONNX Runtime may use a GPU here: Apple Silicon (WebGPU), NVIDIA with CUDA 12, Windows (DirectML). Whether a GPU
+	 * is really used is known at the loading of each model (DirectML: measured against the CPU)
+	 */
+	public static boolean hasGpuProvider() {
 		String aOs = System.getProperty("os.name").toLowerCase();
 		String aArch = System.getProperty("os.arch").toLowerCase();
-		boolean aX64 = aArch.equals("amd64") || aArch.equals("x86_64");
-		return aX64 && (aOs.contains("windows") || aOs.contains("linux")) && findNvidiaSmi(aOs) != null;
+		if(aOs.contains("mac")) {
+			return aArch.equals("aarch64") || aArch.equals("arm64");
+		}
+		return useGpuRuntime() || OrtDirectML.isWanted();
 	}
 
 	static String ortName() {
@@ -133,7 +175,7 @@ public class DepthEstimator implements AutoCloseable {
 	}
 
 	public static long ortSize() {
-		return useGpuRuntime() ? ORT_GPU_SIZE : ORT_SIZE;
+		return OrtDirectML.isWanted() && !directMLFailed ? OrtDirectML.downloadSize() : useGpuRuntime() ? ORT_GPU_SIZE : ORT_SIZE;
 	}
 
 	public static String ortUrl() {
@@ -144,16 +186,87 @@ public class DepthEstimator implements AutoCloseable {
 		return new File(DepthModel.getModelsDir(aTdeDir), ortName()+"-"+ORT_VERSION+".jar");
 	}
 
-	public static boolean isOrtDownloaded(String aTdeDir) {
+	static boolean isStandardOrtDownloaded(String aTdeDir) {
 		File aF = getOrtJar(aTdeDir);
-		return aF.isFile() && aF.length() == ortSize();
+		return aF.isFile() && aF.length() == (useGpuRuntime() ? ORT_GPU_SIZE : ORT_SIZE);
+	}
+
+	//The installation of the DirectML runtime failed in this session (offline...): the standard one is used
+	static boolean directMLFailed = false;
+
+	public static boolean isOrtDownloaded(String aTdeDir) {
+		if(OrtDirectML.isWanted() && !directMLFailed) {
+			return OrtDirectML.isInstalled(aTdeDir);
+		}
+		return isStandardOrtDownloaded(aTdeDir);
+	}
+
+	/**
+	 * Download of the ONNX Runtime of this machine (OrtDirectML on Windows without CUDA; if it fails, the standard
+	 * jar, CPU only)
+	 * @return false if canceled
+	 */
+	public static boolean downloadOrt(String aTdeDir,Downloader.Progress aProgress) throws Exception {
+		if(OrtDirectML.isWanted()) {
+			if(OrtDirectML.isInstalled(aTdeDir)) {
+				return true;
+			}
+			try {
+				return OrtDirectML.install(aTdeDir, aProgress);
+			}
+			catch(Exception e) {
+				System.err.println("ONNX Runtime DirectML not installed, standard runtime (CPU)");
+				e.printStackTrace(System.err);
+				directMLFailed = true;
+				if(isStandardOrtDownloaded(aTdeDir)) {
+					return true;
+				}
+			}
+		}
+		return isStandardOrtDownloaded(aTdeDir) || Downloader.download(ortUrl(), getOrtJar(aTdeDir), useGpuRuntime() ? ORT_GPU_SIZE : ORT_SIZE, aProgress);
 	}
 
 	static synchronized ClassLoader getOrtLoader(String aTdeDir) throws Exception {
 		if(ortLoader == null) {
-			ortLoader = new URLClassLoader(new URL[] {getOrtJar(aTdeDir).toURI().toURL()}, DepthEstimator.class.getClassLoader());
+			if(OrtDirectML.isWanted() && OrtDirectML.isInstalled(aTdeDir)) {
+				ortLoader = OrtDirectML.loader(aTdeDir);
+				directML = true;
+				System.out.println("ONNX Runtime: DirectML build "+OrtDirectML.VERSION);
+			}
+			else {
+				ortLoader = new URLClassLoader(new URL[] {getOrtJar(aTdeDir).toURI().toURL()}, DepthEstimator.class.getClassLoader());
+			}
 		}
 		return ortLoader;
+	}
+
+	/**
+	 * DirectML (child JVM, runtime loaded): the device chosen for aModelFile (OrtDirectML.choose()), or null with
+	 * aReason[0] the reason of the CPU
+	 * @return {session, device name, GPU memory (Long)} or null
+	 */
+	static Object[] directMLSession(String aTdeDir,Class<?> aEnvC,Class<?> aOptsC,Object aEnv,File aModelFile,long aGpuMemory,int aSide,String[] aReason) {
+		try {
+			OrtDirectML.Choice aC = OrtDirectML.choose(aTdeDir, aEnv, aEnvC, aOptsC, aModelFile, aGpuMemory, aSide);
+			if(aC.session != null) {
+				return new Object[] {aC.session, aC.device, aC.gpuMemory};
+			}
+			aReason[0] = aC.cpuReason;
+			if(CPU_REASON_GPU_MEMORY.equals(aC.cpuReason)) {
+				//The memory of the best card (shown with the reason)
+				long aMax = -1;
+				for(Object[] aG : OrtDirectML.windowsGpus()) {
+					aMax = Math.max(aMax, (Long)aG[1]);
+				}
+				aReason[1] = ""+aMax;
+			}
+		}
+		catch(Throwable t) {
+			System.err.println("DirectML not usable, CPU");
+			t.printStackTrace(System.err);
+			aReason[0] = CPU_REASON_GPU_ERROR;
+		}
+		return null;
 	}
 
 	/**
@@ -248,6 +361,8 @@ public class DepthEstimator implements AutoCloseable {
 		}
 		aDirs.add("/usr/bin");
 		aDirs.add("C:\\Windows\\System32");
+		//Older drivers (before the DCH ones) put it there, outside the PATH
+		aDirs.add("C:\\Program Files\\NVIDIA Corporation\\NVSMI");
 		for(String aD : aDirs) {
 			File aF = new File(aD, aExe);
 			if(aF.isFile()) {
@@ -277,6 +392,10 @@ public class DepthEstimator implements AutoCloseable {
 		aCmd.add("-Xmx2G");
 		aCmd.add("-Djava.awt.headless=true");
 		aCmd.add("--enable-native-access=ALL-UNNAMED");
+		if(System.getProperty("tde.directml") != null) {
+			//The choice of the runtime, made again by the child
+			aCmd.add("-Dtde.directml="+System.getProperty("tde.directml"));
+		}
 		aCmd.add("-cp");
 		aCmd.add(System.getProperty("java.class.path"));
 		aCmd.add(DepthEstimator.class.getName());
@@ -409,12 +528,28 @@ public class DepthEstimator implements AutoCloseable {
 		model = aModel;
 		modelPath = aModel.getFile(aTdeDir).getAbsolutePath();
 		//Several GPUs: the one with the most free memory, if enough for the model
-		long[] aBest = bestGpu();
+		long[] aBest = directML ? null : bestGpu();
 		gpuFree = aBest == null ? -1 : aBest[1];
 		gpuDevice = aBest == null ? 0 : (int)aBest[0];
 		System.out.println("GPU "+gpuDevice+" free memory: "+(gpuFree < 0 ? "unknown" : (gpuFree/(1024*1024))+" MB")
 				+", needed by "+aModel.id+": "+(aModel.gpuMemory/(1024*1024))+" MB");
-		if(gpuFree >= 0 && gpuFree < aModel.gpuMemory) {
+		if(directML) {
+			//Its own choice of the device (each GPU measured against the CPU)
+			String[] aReason = {null, null};
+			Object[] aS = directMLSession(aTdeDir, envC, optsC, env, new File(modelPath), aModel.gpuMemory, BASE_SIZE, aReason);
+			if(aS != null) {
+				session = aS[0];
+				provider = "DirectML";
+				gpuFree = (Long)aS[2];
+			}
+			else {
+				cpuReason = aReason[0];
+				if(aReason[1] != null) {
+					gpuFree = Long.parseLong(aReason[1]);
+				}
+			}
+		}
+		else if(gpuFree >= 0 && gpuFree < aModel.gpuMemory) {
 			cpuReason = CPU_REASON_GPU_MEMORY;
 		}
 		else {

@@ -1,4 +1,6 @@
 *.log
+Demos/*
+*.conf
 /bin/
 /distrib/ffmpeg/
 /distrib/Linux/javafx/
@@ -8,3 +10,20 @@
 /log/
 USB_sound.sh
 /distrib/objects3d/
+# Data of the application in ~/3Denlive (the repository itself when it is cloned there):
+# models and runtimes downloaded, caches, last project and the files saved next to it
+/Models/
+/Demos/
+/WorkCache/
+/Cache/
+/AI/
+/Montages/
+/Clips/
+/Snapshots/
+/Rendered/
+/Packed/
+/Fonts/
+/LastProject.3De
+/Test_HDR_Windows.bat
+Coaster/
+/Coaster.zip

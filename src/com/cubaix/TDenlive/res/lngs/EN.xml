@@ -66,6 +66,7 @@
 <EntrySet label="Config">
 	<entry label="Language">Interface language</entry>
 	<entry label="RenderDir">Render folder</entry>
+	<entry label="VideoBuffer">Images prepared ahead per video</entry>
 	<entry label="WorkMode">Work configuration</entry>
 	<entry label="FullScreenMode">Presentation configuration</entry>
 	<entry label="RenderMode">Final rendering configuration</entry>
@@ -724,8 +725,8 @@
 	<entry label="Interrupted">Computation interrupted: the images done are kept with the project.</entry>
 	<entry label="Follow">Show the images under construction in the monitor</entry>
 	<entry label="AllClips">These settings will apply to the %N% clips concerned.</entry>
-	<entry label="NoGpu">This machine cannot run the model on a graphics card (Apple Silicon or NVIDIA with %GB% GB free): on the processor it would be far too slow. The holes stay filled by interpolation.</entry>
-	<entry label="OpenNoGpu">This project fills the holes of %N% clip(s) with AI, but this machine cannot run the model on a graphics card (Apple Silicon or NVIDIA with %GB% GB free). The holes stay filled by interpolation; the settings of the clips are kept in the project.</entry>
+	<entry label="NoGpu">This machine cannot run the model on a graphics card (%GB% GB free): on the processor it would be far too slow. The holes stay filled by interpolation.</entry>
+	<entry label="OpenNoGpu">This project fills the holes of %N% clip(s) with AI, but this machine cannot run the model on a graphics card (%GB% GB free). The holes stay filled by interpolation; the settings of the clips are kept in the project.</entry>
 	<entry label="OpenUnsupported">This project fills the holes of %N% clip(s) with AI, but AI hole filling is not available on this platform. The holes stay filled by interpolation; the settings of the clips are kept in the project.</entry>
 	<entry label="OpenMissing">This project fills the holes of %N% clip(s) with AI, but some of its precomputed images are missing (never computed, interrupted, or removed from the WorkCache folder of the project). Start their precomputation now, or change the configuration (the same for all these clips)?</entry>
 	<entry label="OpenStart">Start the precomputations</entry>
@@ -1727,6 +1728,8 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="OnCpuMemory">Running on the CPU: no GPU with enough free memory (%FREE% GB free at most, %GB% GB needed)</entry>
 	<entry label="OnCpuNoGpu">Running on the CPU: no usable GPU</entry>
 	<entry label="OnCpuError">Running on the CPU: the GPU failed</entry>
+	<entry label="OnCpuSlower">Running on the CPU: faster here than the graphics card(s) for this model (measured)</entry>
+	<entry label="GpuMeasured">At the first loading of the model, the graphics cards of this computer are measured against the processor: the fastest is used.</entry>
 	<entry label="Show">Show the depth map</entry>
 	<entry label="ShowHoles">Show the holes</entry>
 	<entry label="Computed">(computed)</entry>
@@ -1883,6 +1886,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="DisplayHdr">HDR, maximum unknown</entry>
 	<entry label="DisplayHdrOn">- HDR on in the system</entry>
 	<entry label="DisplayHdrOff">- HDR off in the system</entry>
+	<entry label="DisplayHdrNoPath">- the graphics card or the connection cannot send HDR to it</entry>
 	<entry label="DisplayEdid">(according to the screen)</entry>
 	<entry label="PeakInfo">Peak x%V% (%NITS% nits) - %P% % of the pixels above the SDR white</entry>
 	<entry label="Clipped">%P% % of the pixels clipped at the SDR white</entry>
@@ -2280,6 +2284,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="KeyNext">Go to the next key frame</entry>
 
 	<entry label="RenderDir">Folder where the rendered videos and the saved views are written</entry>
+	<entry label="VideoBuffer">Number of images of each video decoded ahead during the play; the clips about to start are prepared as long before (at 15 images per second). More: a steadier play on a fast machine. Fewer: less decoding competing with the computation of the montage on a slow one. 3 by default.</entry>
 	<entry label="ModeRes">Processing resolution of this mode</entry>
 	<entry label="ModeHdr">Color depth of this mode (HDR is more precise but slower)</entry>
 	<entry label="CloseWindow">Close this window</entry>
@@ -2495,6 +2500,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Close">Close</entry>
 	<entry label="System">System: %OS% (%ARCH%), %CORES% cores, %RAM% GB of memory</entry>
 	<entry label="Gpu">GPU %I%: %NAME%, %TOTAL% GB (%FREE% GB free now)</entry>
+	<entry label="GpuOther">GPU: %NAME%, %TOTAL% GB of its own memory</entry>
 	<entry label="GpuMac">GPU: Apple Silicon, unified memory, about %TOTAL% GB usable by the models</entry>
 	<entry label="NoGpu">No GPU usable by the AI (NVIDIA or Apple Silicon): everything is computed on the CPU.</entry>
 	<entry label="Function">Function</entry>
@@ -2515,6 +2521,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Cpu">CPU</entry>
 	<entry label="No">No</entry>
 	<entry label="Na">—</entry>
+	<entry label="Off">Off</entry>
 	<entry label="TipGpu">On the GPU: %NEED% GB of GPU memory needed, %CAP% GB on this machine.</entry>
 	<entry label="TipCpu">On the CPU (much slower): %NEED% GB of GPU memory needed, %CAP% GB on this machine.</entry>
 	<entry label="TipCpuNoGpu">On the CPU (much slower): no GPU this model can use here.</entry>
@@ -2532,12 +2539,14 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="HdrScreenSdrWhite">SDR white at %NITS% nits</entry>
 	<entry label="HdrScreenOn">HDR on in the system</entry>
 	<entry label="HdrScreenOff">HDR off in the system (to turn on in the display settings)</entry>
+	<entry label="HdrScreenNoPath">HDR cannot be turned on: the graphics card or the connection (cable, port) cannot send HDR to this screen</entry>
 	<entry label="HdrScreenEdid">(according to the screen; whether HDR is on is not known)</entry>
 	<entry label="HdrScreenMain">- main window</entry>
 	<entry label="HdrMonitor">HDR display of the monitor</entry>
 	<entry label="HdrMonitorNotHere">Not available on this system: the monitor is shown in SDR (the HDR rendering stays possible).</entry>
 	<entry label="HdrMonitorYes">The monitor shows the images computed in HDR with their highlights on the screen of the main window.</entry>
 	<entry label="HdrMonitorOff">The screen of the main window can show HDR, but HDR is off: turn it on in the display settings of the system.</entry>
+	<entry label="HdrMonitorNoPath">The screen of the main window announces HDR, but the graphics card or the connection cannot send it HDR: the images computed in HDR are compressed to SDR in the monitor.</entry>
 	<entry label="HdrMonitorSdr">The screen of the main window shows only SDR: the images computed in HDR are compressed to SDR in the monitor.</entry>
 	<entry label="HdrMonitorMove">Move the main window to %NAMES% to see them in HDR.</entry>
 	<entry label="HdrRead">Reading of the HDR sources</entry>

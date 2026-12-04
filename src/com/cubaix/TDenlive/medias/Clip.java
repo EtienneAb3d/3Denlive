@@ -1030,6 +1030,9 @@ public class Clip extends Media {
 		return aSA;
 	}
 	
+	//Times of the steps of reBuild() appended when set for the thread (MonitorGUI.traceSlow(): the slow images explained)
+	public static final ThreadLocal<StringBuilder> PROFILE = new ThreadLocal<StringBuilder>();
+
 	@Override
 	public void reBuild(int aProcessingMode,long aTime) {
 		if(aTime < startTimeMS || aTime >= startTimeMS+durationMS) {
@@ -1037,9 +1040,15 @@ public class Clip extends Media {
 			return;
 		}
 		workLeft = workRight = finalLeft = finalRight = null;
+		StringBuilder aProf = PROFILE.get();
+		long aT0 = System.currentTimeMillis();
 		long aMediaTime = mediaTimeMS(aTime);
 		if(!rendersOwnImage(aTime)) {
 			media.reBuild(aProcessingMode, aMediaTime);
+		}
+		if(aProf != null) {
+			aProf.append(" [").append(media.displayName()).append(": media ").append(System.currentTimeMillis()-aT0);
+			aT0 = System.currentTimeMillis();
 		}
 		//Copies: the GUI thread may change the lists meanwhile (precomputation, monitor)
 		Vector<Clip> aPaired = new Vector<Clip>(pairedClips);
@@ -1051,6 +1060,10 @@ public class Clip extends Media {
 				aC.workLeft = aC.workRight = aC.finalLeft = aC.finalRight = null;
 				aC.media.reBuild(aProcessingMode, aMediaTime);
 			}
+		}
+		if(aProf != null && !aPaired.isEmpty()) {
+			aProf.append(", paired ").append(System.currentTimeMillis()-aT0);
+			aT0 = System.currentTimeMillis();
 		}
 		applyHlgPeak(aProcessingMode, aTime);
 		//Same input images and same state of all the processors as the last image: the same images, without
@@ -1064,6 +1077,9 @@ public class Clip extends Media {
 			if(aC != null && aSig.equals(aC[0]) && aC[1] == aInL && aC[2] == aInR && aC[3] != null && aC[4] != null) {
 				workLeft = finalLeft = (BufferedImage)aC[3];
 				workRight = finalRight = (BufferedImage)aC[4];
+				if(aProf != null) {
+					aProf.append(", same as before]");
+				}
 				return;
 			}
 		}
@@ -1072,6 +1088,7 @@ public class Clip extends Media {
 			if(!aP.isActive) {
 				aP.analyseInactive(this, aProcessingMode, aTime);
 			}
+			long aTP = System.currentTimeMillis();
 			if(aP.isActive) {
 				aP.process2Awt(this,aProcessingMode,aTime);
 				//Also process paired clips
@@ -1083,9 +1100,16 @@ public class Clip extends Media {
 						}
 					}
 				}
+				if(aProf != null) {
+					aProf.append(", ").append(aP.getClassName()).append(" ").append(System.currentTimeMillis()-aTP);
+				}
 			}
 		}
+		long aTC = System.currentTimeMillis();
 		defaultCompression(aProcessingMode, aTime);
+		if(aProf != null) {
+			aProf.append(", compression ").append(System.currentTimeMillis()-aTC).append("]");
+		}
 		finalLeft = getWorkLeft(aProcessingMode, aTime);
 		finalRight = getWorkRight(aProcessingMode, aTime);
 		if(aSig != null) {

@@ -43,6 +43,8 @@ public class Ffmpeg {
 		if(ffmpegPath == null) {
 			ffmpegPath = findFfmpeg();
 			System.err.println("ffmpeg: " + ffmpegPath);
+			//Started for every decoding: its binary (60 to 180 MB) kept in the file cache
+			com.cubaix.TDenlive.utils.FileWarmer.warm(ffmpegPath);
 		}
 		return ffmpegPath;
 	}
@@ -55,6 +57,7 @@ public class Ffmpeg {
 	public static synchronized String ffmpegPath() {
 		if(sharedPath == null) {
 			sharedPath = findFfmpeg();
+			com.cubaix.TDenlive.utils.FileWarmer.warm(sharedPath);
 		}
 		return sharedPath;
 	}
@@ -216,6 +219,29 @@ public class Ffmpeg {
 	static String sigmoidLutPath = null;
 
 	/**
+	 * A value (a file path) put in an option of a filter of a -vf / -filter_complex graph: escaped for the options of
+	 * the filter ('\\', ':', '\''), then for the graph ('\\', '\'', ',', ';', '[', ']')
+	 */
+	public static String escapeFilterValue(String aV) {
+		StringBuilder aSB = new StringBuilder();
+		for(char aC : aV.toCharArray()) {
+			if("\\:'".indexOf(aC) >= 0) {
+				aSB.append('\\');
+			}
+			aSB.append(aC);
+		}
+		String aOpt = aSB.toString();
+		aSB.setLength(0);
+		for(char aC : aOpt.toCharArray()) {
+			if("\\',;[]".indexOf(aC) >= 0) {
+				aSB.append('\\');
+			}
+			aSB.append(aC);
+		}
+		return aSB.toString();
+	}
+
+	/**
 	 * 1D table (.cube) of the default sigmoid of HdrCompression: linear light 0..LUT_DOMAIN -> value on the sRGB curve,
 	 * written once per set of default values in the temporary folder; its path escaped for a filter graph of ffmpeg,
 	 * null on failure
@@ -247,8 +273,9 @@ public class Ffmpeg {
 					return null;
 				}
 			}
-			//Filter graph: '/' everywhere, ':' and '\'' escaped
-			sigmoidLutPath = aF.getAbsolutePath().replace('\\', '/').replace(":", "\\:").replace("'", "\\'");
+			//'/' everywhere, then escaped for the two levels of ffmpeg: the options of the filter (':' of "C:"), then
+			//the filter graph (which removes one level of '\' first): escaped once, "C:" split the option on Windows
+			sigmoidLutPath = escapeFilterValue(aF.getAbsolutePath().replace('\\', '/'));
 			return sigmoidLutPath;
 		}
 		catch(Throwable t) {
@@ -425,7 +452,49 @@ public class Ffmpeg {
 		byte[] aFile = new byte[aSize];
 		System.arraycopy(aHeader, 0, aFile, 0, 14);
 		aDIS.readFully(aFile, 14, aSize-14);
-		return javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(aFile));
+		java.awt.image.BufferedImage aBI = decodeBmp24(aFile);
+		return aBI != null ? aBI : javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(aFile));
+	}
+
+	/**
+	 * A BMP of 24 bits without compression (what the decoders ask ffmpeg for: bgr24) read straight into a TYPE_INT_RGB
+	 * image, null for any other kind (read by ImageIO). The BMP reader of ImageIO took about 30 ms for a 1024 x 576
+	 * image on an i5-6200U (against 2 ms for ffmpeg to decode it), and gave a TYPE_3BYTE_BGR image converted again to
+	 * int pixels afterwards: a video read forward at 15 images per second spent half a second per second in it
+	 */
+	static java.awt.image.BufferedImage decodeBmp24(byte[] aB) {
+		if(aB.length < 54) {
+			return null;
+		}
+		int aOffset = le32(aB, 10);
+		int aDib = le32(aB, 14);
+		int aW = le32(aB, 18);
+		int aH = le32(aB, 22);
+		int aBits = (aB[28] & 0xFF) | (aB[29] & 0xFF) << 8;
+		int aCompression = le32(aB, 30);
+		if(aDib < 40 || aBits != 24 || aCompression != 0 || aW <= 0 || aH == 0) {
+			return null;
+		}
+		boolean aBottomUp = aH > 0;
+		int aAbsH = Math.abs(aH);
+		int aStride = (aW*3+3)/4*4;
+		if(aOffset < 0 || (long)aOffset+(long)aStride*aAbsH > aB.length) {
+			return null;
+		}
+		java.awt.image.BufferedImage aBI = new java.awt.image.BufferedImage(aW, aAbsH, java.awt.image.BufferedImage.TYPE_INT_RGB);
+		int[] aPix = ((java.awt.image.DataBufferInt)aBI.getRaster().getDataBuffer()).getData();
+		for(int y = 0;y < aAbsH;y++) {
+			int aSrc = aOffset+(aBottomUp ? aAbsH-1-y : y)*aStride;
+			int aDst = y*aW;
+			for(int x = 0;x < aW;x++, aSrc += 3) {
+				aPix[aDst+x] = (aB[aSrc+2] & 0xFF) << 16 | (aB[aSrc+1] & 0xFF) << 8 | (aB[aSrc] & 0xFF);
+			}
+		}
+		return aBI;
+	}
+
+	static int le32(byte[] aB, int aI) {
+		return (aB[aI] & 0xFF) | (aB[aI+1] & 0xFF) << 8 | (aB[aI+2] & 0xFF) << 16 | (aB[aI+3] & 0xFF) << 24;
 	}
 	
 	static final java.util.regex.Pattern PROGRESS_TIME = java.util.regex.Pattern.compile("time=(\\d+:\\d\\d:\\d\\d[.]\\d+)");

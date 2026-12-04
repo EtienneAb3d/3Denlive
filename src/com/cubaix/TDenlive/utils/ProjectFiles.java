@@ -237,9 +237,11 @@ public class ProjectFiles {
 			}
 			File aDest = freeFile(new File(aDir), aSrc.getName());
 			//Named from the path (and the date for the sound): known before the move
-			File aOldWorkCopy = new File(StringUtils.path2workingcopy(aPath, aWork));
+			//The work and HDR copies of every work resolution (StringUtils.sizedCopy())
+			String aOldWorkBase = StringUtils.path2workingcopy(aPath, aWork);
+			java.util.List<File> aOldWorkCopies = StringUtils.copiesOf(aOldWorkBase, "");
 			File aOldTexCopy = new File(StringUtils.path2texturecopy(aPath, aWork));
-			File aOldHdrCopy = new File(StringUtils.path2hdrcopy(aPath, aWork));
+			java.util.List<File> aOldHdrCopies = StringUtils.copiesOf(StringUtils.path2hdrcopy(aPath, aWork), "");
 			File aOldSound = AudioReader.cacheFileFor(aPath, aWork);
 			Vector<String[]> aDepths = new Vector<String[]>();
 			for(boolean aVideo : new boolean[] {false, true}) {
@@ -254,14 +256,16 @@ public class ProjectFiles {
 			}
 			String aNew = aDest.getPath();
 			//Work copy only if it is in the work folder (not an old one next to the media)
-			if(aOldWorkCopy.getAbsoluteFile().getParentFile().equals(new File(aWork).getAbsoluteFile())) {
-				transferWork(aOldWorkCopy, new File(StringUtils.path2workingcopy(aNew, aWork)), aMove);
+			if(new File(aOldWorkBase).getAbsoluteFile().getParentFile().equals(new File(aWork).getAbsoluteFile())) {
+				for(File aOldWorkCopy : aOldWorkCopies) {
+					transferWork(aOldWorkCopy, new File(StringUtils.sameSizeAs(aOldWorkCopy, StringUtils.path2workingcopy(aNew, aWork))), aMove);
+				}
 			}
 			if(aOldTexCopy.isFile()) {
 				transferWork(aOldTexCopy, new File(StringUtils.path2texturecopy(aNew, aWork)), aMove);
 			}
-			if(aOldHdrCopy.isFile()) {
-				transferWork(aOldHdrCopy, new File(StringUtils.path2hdrcopy(aNew, aWork)), aMove);
+			for(File aOldHdrCopy : aOldHdrCopies) {
+				transferWork(aOldHdrCopy, new File(StringUtils.sameSizeAs(aOldHdrCopy, StringUtils.path2hdrcopy(aNew, aWork))), aMove);
 			}
 			transferWork(aOldSound, AudioReader.cacheFileFor(aNew, aWork), aMove);
 			//The other audio streams decoded (multi-track mixer)

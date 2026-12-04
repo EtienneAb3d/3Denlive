@@ -1452,12 +1452,23 @@ public class TimeLineStack extends Media {
 		//Copy of the lines: the UI thread may add, move or delete one meanwhile (ConcurrentModificationException)
 		Vector<VideoTimeLine> aLines = new Vector<VideoTimeLine>(videoTimeLineStack);
 		Vector<Par.Task> aThs = new Vector<Par.Task>();
+		//Times of the steps of the clips (MonitorGUI.traceSlow()): one buffer per line, joined in their order
+		StringBuilder aProf = Clip.PROFILE.get();
+		Vector<StringBuilder> aLineProfs = new Vector<StringBuilder>();
 		for(VideoTimeLine aTL : aLines) {
+			StringBuilder aLineProf = aProf == null ? null : new StringBuilder();
+			aLineProfs.add(aLineProf);
 			Par.Task aTh = new Par.Task(new Runnable() {
 				@Override
 				public void run() {
-					if(aTL.isActive) {
-						aTL.reBuild(aProcessingMode, aTime);
+					Clip.PROFILE.set(aLineProf);
+					try {
+						if(aTL.isActive) {
+							aTL.reBuild(aProcessingMode, aTime);
+						}
+					}
+					finally {
+						Clip.PROFILE.remove();
 					}
 				}
 			});
@@ -1470,6 +1481,12 @@ public class TimeLineStack extends Media {
 			}
 			catch(Throwable t) {
 				t.printStackTrace(System.err);
+			}
+		}
+		long aComposeStartMS = System.currentTimeMillis();
+		if(aProf != null) {
+			for(StringBuilder aB : aLineProfs) {
+				aProf.append(aB);
 			}
 		}
 		try {
@@ -1553,6 +1570,9 @@ public class TimeLineStack extends Media {
 		}
 		catch(Throwable t) {
 			t.printStackTrace(System.err);
+		}
+		if(aProf != null) {
+			aProf.append(" [composition of the lines ").append(System.currentTimeMillis()-aComposeStartMS).append("]");
 		}
 		finalLeft = workLeft;
 		finalRight = workRight;

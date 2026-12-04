@@ -226,9 +226,14 @@ public class ComputedDepthmap {
 		}
 		for(String aF : aFiles) {
 			if(aF.toLowerCase().endsWith(".mp4")) {
-				new File(StringUtils.path2workingcopy(aF, aWorkDir)).delete();
+				//The copies of every work resolution (StringUtils.sizedCopy())
+				for(File aC : StringUtils.copiesOf(StringUtils.path2workingcopy(aF, aWorkDir), "")) {
+					aC.delete();
+				}
 				new File(StringUtils.path2texturecopy(aF, aWorkDir)).delete();
-				new File(StringUtils.path2hdrcopy(aF, aWorkDir)).delete();
+				for(File aC : StringUtils.copiesOf(StringUtils.path2hdrcopy(aF, aWorkDir), "")) {
+					aC.delete();
+				}
 			}
 		}
 	}

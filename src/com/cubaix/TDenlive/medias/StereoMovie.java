@@ -111,6 +111,37 @@ public class StereoMovie extends StereoImage {
 		return aBI;
 	}
 	
+	/**
+	 * Images of the media time aTime prepared by the readers of the views (VideoReader.prefetch()), before the
+	 * clip shows them (medias.ClipPrefetcher); the readers made as loadImage() makes them
+	 */
+	void prefetch(int aProcessingMode,long aTime) {
+		VideoReader aL, aR = null;
+		synchronized (this) {
+			if(pathL == null) {
+				return;
+			}
+			if(leftReader == null) {
+				leftReader = new VideoReader(tde,pathL,null);
+				durationMS = leftReader.durationMS;
+				getAudioReader();
+			}
+			aL = leftReader;
+			//Two files read (an anaglyph: one file, both views from it)
+			if(origStereo == 0 && pathR != null && !com.cubaix.TDenlive.utils.Anaglyph.isAnaglyph(anaglyph)) {
+				if(rightReader == null) {
+					rightReader = new VideoReader(tde,pathR,leftReader);
+				}
+				aR = rightReader;
+			}
+		}
+		//Outside the lock of the media: decoding the first image takes a while
+		aL.prefetch(aProcessingMode, aTime);
+		if(aR != null) {
+			aR.prefetch(aProcessingMode, aTime);
+		}
+	}
+
 	@Override
 	void reloadOrig(int aProcessingMode,long aTime) throws Exception {
 		synchronized (this) {
@@ -385,24 +416,7 @@ public class StereoMovie extends StereoImage {
 		if(pathL == null) {
 			return null;
 		}
-		VideoReader[] aRs;
-		synchronized(texReaders) {
-			aRs = texReaders.get(aStream);
-			if(aRs == null) {
-				aRs = new VideoReader[2];
-				texReaders.put(aStream, aRs);
-				//The stream used the longest ago closed
-				while(texReaders.size() > TEX_STREAMS) {
-					java.util.Map.Entry<String, VideoReader[]> aOld = texReaders.entrySet().iterator().next();
-					texReaders.remove(aOld.getKey());
-					for(VideoReader aVR : aOld.getValue()) {
-						if(aVR != null) {
-							aVR.close();
-						}
-					}
-				}
-			}
-		}
+		VideoReader[] aRs = texReadersOf(aStream);
 		synchronized(aRs) {
 			try {
 				if(aRs[0] == null) {
@@ -448,6 +462,61 @@ public class StereoMovie extends StereoImage {
 				t.printStackTrace(System.err);
 				return null;
 			}
+		}
+	}
+
+	/** Readers {left, right} of the texture stream aStream (made empty when new; the oldest stream closed) */
+	VideoReader[] texReadersOf(String aStream) {
+		VideoReader[] aRs;
+		synchronized(texReaders) {
+			aRs = texReaders.get(aStream);
+			if(aRs == null) {
+				aRs = new VideoReader[2];
+				texReaders.put(aStream, aRs);
+				//The stream used the longest ago closed
+				while(texReaders.size() > TEX_STREAMS) {
+					java.util.Map.Entry<String, VideoReader[]> aOld = texReaders.entrySet().iterator().next();
+					texReaders.remove(aOld.getKey());
+					for(VideoReader aVR : aOld.getValue()) {
+						if(aVR != null) {
+							aVR.close();
+						}
+					}
+				}
+			}
+		}
+		return aRs;
+	}
+
+	/**
+	 * Images of the texture stream aStream prepared from the media time aTime (medias.ClipPrefetcher: a clip of a
+	 * 3D model showing this video about to start), as textureViews() will read them: its readers made, decoder
+	 * started there, feeding buffer filled
+	 */
+	void prefetchTexture(long aTime, String aStream) {
+		if(pathL == null) {
+			return;
+		}
+		VideoReader[] aRs = texReadersOf(aStream);
+		VideoReader aL, aR = null;
+		synchronized(aRs) {
+			if(aRs[0] == null) {
+				aRs[0] = new VideoReader(tde, pathL, null, true);
+			}
+			aL = aRs[0];
+			if(origStereo == 0 && !com.cubaix.TDenlive.utils.Anaglyph.isAnaglyph(anaglyph)
+					&& pathR != null && !pathR.equals(pathL)) {
+				if(aRs[1] == null) {
+					aRs[1] = new VideoReader(tde, pathR, aL, true);
+				}
+				aR = aRs[1];
+			}
+		}
+		//Outside the lock of the stream: decoding the first image takes a while (WORK mode, as textureViews())
+		int aMode = com.cubaix.TDenlive.TDConfig.PROCESSING_MODE_WORK;
+		aL.prefetch(aMode, aTime);
+		if(aR != null) {
+			aR.prefetch(aMode, aTime);
 		}
 	}
 
@@ -511,20 +580,24 @@ public class StereoMovie extends StereoImage {
 			if(aPath == null || (aPath == pathR && pathR.equals(pathL))) {
 				continue;
 			}
-			//The work copy, the texture copy (3D models) and the HDR work copy
+			//The work copies (one per work resolution, StringUtils.sizedCopy()), the texture copy (3D models) and the
+			//HDR work copies
 			for(int aKind = 0;aKind < 3;aKind++) {
-				try {
-					File aFrom = new File(aKind == 1 ? StringUtils.path2texturecopy(aPath, aFromDir) : aKind == 2 ? StringUtils.path2hdrcopy(aPath, aFromDir) : StringUtils.path2workingcopy(aPath, aFromDir));
-					File aTo = new File(aKind == 1 ? StringUtils.path2texturecopy(aPath, aToDir) : aKind == 2 ? StringUtils.path2hdrcopy(aPath, aToDir) : StringUtils.path2workingcopy(aPath, aToDir));
-					//Not a legacy one next to the video (still found from the new folder), not one being made
-					if(!aFrom.isFile() || aTo.exists() || !aFrom.getAbsoluteFile().getParentFile().equals(new File(aFromDir).getAbsoluteFile())) {
-						continue;
+				String aFromCopy = aKind == 1 ? StringUtils.path2texturecopy(aPath, aFromDir) : aKind == 2 ? StringUtils.path2hdrcopy(aPath, aFromDir) : StringUtils.path2workingcopy(aPath, aFromDir);
+				String aToCopy = aKind == 1 ? StringUtils.path2texturecopy(aPath, aToDir) : aKind == 2 ? StringUtils.path2hdrcopy(aPath, aToDir) : StringUtils.path2workingcopy(aPath, aToDir);
+				for(File aFrom : StringUtils.copiesOf(aFromCopy, "")) {
+					try {
+						File aTo = new File(StringUtils.sameSizeAs(aFrom, aToCopy));
+						//Not a legacy one next to the video (still found from the new folder), not one being made
+						if(aTo.exists() || !aFrom.getAbsoluteFile().getParentFile().equals(new File(aFromDir).getAbsoluteFile())) {
+							continue;
+						}
+						aTo.getAbsoluteFile().getParentFile().mkdirs();
+						Files.copy(aFrom.toPath(), aTo.toPath());
 					}
-					aTo.getAbsoluteFile().getParentFile().mkdirs();
-					Files.copy(aFrom.toPath(), aTo.toPath());
-				}
-				catch(Throwable t) {
-					t.printStackTrace(System.err);
+					catch(Throwable t) {
+						t.printStackTrace(System.err);
+					}
 				}
 			}
 		}

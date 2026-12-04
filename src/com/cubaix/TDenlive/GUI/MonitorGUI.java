@@ -148,7 +148,7 @@ public class MonitorGUI {
 				}
 			}
 			if(!canvas.isDisposed()) {
-				canvas.redraw();
+				redrawCanvas();
 			}
 		});
 
@@ -391,7 +391,7 @@ public class MonitorGUI {
 	
 	public void clean() {
 		media = null;
-		canvas.redraw();
+		redrawCanvas();
 	}
 	
 	public Media getMedia() {
@@ -400,7 +400,7 @@ public class MonitorGUI {
 
 	public void setMedia(Media aMedia) {
 		media = aMedia;
-		canvas.redraw();
+		askCompute();
 		redrawRuler();
 	}
 
@@ -440,7 +440,13 @@ public class MonitorGUI {
 			}
 		}
 		if(!canvas.isDisposed()) {
-			canvas.redraw();
+			//Its end: the image of the montage again, computed (the rendering / computation may have changed it)
+			if(aOn) {
+				redrawCanvas();
+			}
+			else {
+				askCompute();
+			}
 		}
 	}
 
@@ -523,7 +529,7 @@ public class MonitorGUI {
 								return;
 							}
 							renderedHdr = aHI;
-							canvas.redraw();
+							redrawCanvas();
 						});
 						continue;
 					}
@@ -539,7 +545,7 @@ public class MonitorGUI {
 						if(aOld != null && !aOld.isDisposed()) {
 							aOld.dispose();
 						}
-						canvas.redraw();
+						redrawCanvas();
 					});
 				}
 				catch(Throwable t) {
@@ -580,7 +586,7 @@ public class MonitorGUI {
 		else {
 			edgeDetector = null;
 		}
-		canvas.redraw();
+		askCompute();
 	}
 
 	public void setProcessor(String aProcName) {
@@ -634,6 +640,18 @@ public class MonitorGUI {
 		//Time of the last image computed while playing (the next ones never before: videos are read forward)
 		long aLastPlayedT = Long.MIN_VALUE;
 		while(true) {
+			if(isPlaying()) {
+				//At most PLAY_FPS images per second while playing: a light montage (shapes, 3D models, colors)
+				//computed at 40 to 60 fps took the cores from the images and videos that need them
+				long aWait = lastPlayImageMS+PLAY_FRAME_MS-System.currentTimeMillis();
+				if(aWait > 0) {
+					try {
+						Thread.sleep(aWait);
+					}
+					catch(Throwable t) {}
+				}
+				lastPlayImageMS = System.currentTimeMillis();
+			}
 			long aStartMS = System.currentTimeMillis();
 			boolean aAhead = false;
 			Media aMedia = media;//Avoid a concurrent change
@@ -649,9 +667,25 @@ public class MonitorGUI {
 						aT = Math.max(aLastPlayedT, Math.min(aT+Math.round(frameMS), Math.max(aT, playEndMS(aMedia, aT)-1)));
 						aLastPlayedT = aT;
 						aAhead = aT != aMedia.getRequestedTimePosMS();
+						if(aMedia == tde.timeLineStack) {
+							//The videos of the clips about to start prepared meanwhile (10 images at 15 fps ahead)
+							com.cubaix.TDenlive.medias.ClipPrefetcher.ahead(tde.timeLineStack, processingMode, aT);
+						}
+					}
+					else {
+						com.cubaix.TDenlive.medias.ClipPrefetcher.reset();
 					}
 					aMedia.setTimePosMS(aT);
-					aMedia.reBuild(processingMode, aT);
+					StringBuilder aProf = new StringBuilder();
+					com.cubaix.TDenlive.medias.Clip.PROFILE.set(aProf);
+					try {
+						aMedia.reBuild(processingMode, aT);
+					}
+					finally {
+						com.cubaix.TDenlive.medias.Clip.PROFILE.remove();
+					}
+					rebuiltProfile = aProf.toString();
+					rebuiltMS = System.currentTimeMillis()-aStartMS;
 					if(edgeDetector != null) {
 						edgeDetector.process2Awt(aMedia, processingMode, aT);
 					}
@@ -660,6 +694,7 @@ public class MonitorGUI {
 						BufferedImage aHI = mixer.mix2Hdr(aMedia.getFinalLeft(processingMode,aT), aMedia.getFinalRight(processingMode,aT), processingMode, clientR);
 						long aDurationMS = System.currentTimeMillis()-aStartMS;
 						frameMS = frameMS <= 0 ? aDurationMS : Math.min(MAX_AHEAD_MS, 0.7*frameMS+0.3*aDurationMS);
+						traceSlow(aDurationMS, true);
 						showProcessedHdr(aHI, aDurationMS);
 					}
 					else {
@@ -668,6 +703,7 @@ public class MonitorGUI {
 					long aDurationMS = System.currentTimeMillis()-aStartMS;
 					//Duration of an image (shown as fps), smoothed: the time computed ahead while playing
 					frameMS = frameMS <= 0 ? aDurationMS : Math.min(MAX_AHEAD_MS, 0.7*frameMS+0.3*aDurationMS);
+					traceSlow(aDurationMS, false);
 					showProcessed(aI, aDurationMS);
 					}
 				}
@@ -694,9 +730,31 @@ public class MonitorGUI {
 		}
 	}
 
+	//Duration of the reBuild() of the image in progress (computing thread); slow images logged, one line per second at most
+	volatile long rebuiltMS = 0;
+	volatile String rebuiltProfile = "";
+	long lastSlowLogMS = 0;
+	static final long SLOW_IMAGE_MS = 300;
+
+	/** A slow image of the monitor logged: its media rebuilt (decoding, processors) / mixed and converted for the display */
+	void traceSlow(long aDurationMS,boolean aHdr) {
+		long aNow = System.currentTimeMillis();
+		if(aDurationMS < SLOW_IMAGE_MS || aNow-lastSlowLogMS < 1000) {
+			return;
+		}
+		lastSlowLogMS = aNow;
+		System.err.println("Monitor: image in "+aDurationMS+" ms (media rebuilt "+rebuiltMS+" ms, mixed "+(aDurationMS-rebuiltMS)+" ms"+(aHdr ? ", HDR" : "")+")"+rebuiltProfile);
+	}
+
 	//Smoothed duration of an image (ms), see processI(); bounded
 	volatile double frameMS = 0;
 	static final double MAX_AHEAD_MS = 500;
+	//Images computed per second at most while playing (processI()), and rate of the play loops (PlayerControlGUI,
+	//FullScreenGUI): the rate of the work copies of the videos, the rest of the machine left to their processing
+	public static final int PLAY_FPS = 15;
+	public static final long PLAY_FRAME_MS = 1000/PLAY_FPS;
+	//Start of the last image computed while playing (computing thread)
+	long lastPlayImageMS = 0;
 	//Set by the full screen window showing this monitor (its own play)
 	FullScreenGUI fullScreen = null;
 
@@ -792,26 +850,87 @@ public class MonitorGUI {
 		aNF.setMinimumFractionDigits(3);
 		aNF.setMaximumIntegerDigits(3);
 		aNF.setMinimumIntegerDigits(3);
-		tde.gui.monitorControlGUI.status.setText((aNF.format(1000.0/Math.max(1, aDurationMS))+" fps"));
+		//While playing: the images really shown per second (at most PLAY_FPS), not what the computation of one
+		//would allow (a light montage computed in 20 ms showed 50 fps while 15 were shown)
+		long aNow = System.currentTimeMillis();
+		double aMS = aDurationMS;
+		if(isPlaying()) {
+			if(lastShownMS > 0 && aNow-lastShownMS < 1000) {
+				long aPeriod = aNow-lastShownMS;
+				shownPeriodMS = shownPeriodMS <= 0 ? aPeriod : 0.7*shownPeriodMS+0.3*aPeriod;
+				aMS = Math.max(aMS, shownPeriodMS);
+			}
+			lastShownMS = aNow;
+		}
+		else {
+			lastShownMS = 0;
+			shownPeriodMS = 0;
+		}
+		tde.gui.monitorControlGUI.status.setText((aNF.format(1000.0/Math.max(1, aMS))+" fps"));
 		tde.gui.monitorControlGUI.status.setImage(tde.gui.imgsSwt.getIcon("tuneButton.gif"));
 		tde.gui.monitorControlGUI.status.layout(true);
 		//Paint only showing it (no new computation for this paint)
 		selfRepaint = true;
-		canvas.redraw();
+		redrawCanvas();
+	}
+
+	//Size of the client area of the last image computed (drawDbl()): another one computes again
+	int computedW = -1, computedH = -1;
+
+	/** The image computed again at the next paint (a change of the monitor itself), then the paint asked */
+	void askCompute() {
+		synchronized (procLock) {
+			if(processing == 1) {
+				redrawAsked = true;
+			}
+			else {
+				computeAsked = true;
+			}
+		}
+		redrawCanvas();
 	}
 
 	public void redraw() {
+		if(canvas.isDisposed()) {
+			//Window closed (a play thread may still ask)
+			return;
+		}
 		redrawRuler();
+		boolean aStart = false;
 		synchronized (procLock) {
 			if(processing == 1) {
 				//Computed after the image in progress (by the same thread)
 				redrawAsked = true;
 				return;
 			}
-			computeAsked = true;
+			if(isPlaying()) {
+				//While playing, the computation is started without a paint: the paint would only show the
+				//previous image again (one paint more per image); the image computed is painted by showProcessed()
+				processing = 1;
+				computeAsked = false;
+				aStart = true;
+			}
+			else {
+				computeAsked = true;
+			}
 		}
-		canvas.redraw();
+		if(aStart) {
+			startProcessing();
+			return;
+		}
+		redrawCanvas();
 	}
+
+	/** The computing thread started (processing set to 1 by the caller, under procLock) */
+	void startProcessing() {
+		Thread aTh = new Thread(this::processI, "Monitor computation");
+		aTh.setDaemon(true);
+		aTh.start();
+	}
+
+	//Images shown while playing (UI thread, showFps()): time of the last one, smoothed interval
+	long lastShownMS = 0;
+	double shownPeriodMS = 0;
 
 	void draw(GC aGC) {
 		Rectangle aClientR = canvas.getClientArea();
@@ -854,7 +973,8 @@ public class MonitorGUI {
 			tde.gui.display.timerExec(1000, () -> {
 				workCopiesTimer = false;
 				if(canvas != null && !canvas.isDisposed() && com.cubaix.TDenlive.ffmpeg.VideoReader.workCopiesInProgress() > 0) {
-					redraw();
+					//The message only: the image is not computed again (drawDbl())
+					redrawCanvas();
 				}
 			});
 		}
@@ -901,7 +1021,7 @@ public class MonitorGUI {
 			tde.gui.display.timerExec(1000, () -> {
 				computingTimer = false;
 				if(!canvas.isDisposed()) {
-					canvas.redraw();
+					redrawCanvas();
 				}
 			});
 		}
@@ -948,23 +1068,27 @@ public class MonitorGUI {
 			drawGrid(aGC,clientR);
 			return false;
 		}
-		//A paint asked by showProcessed() only shows the image; any other one (redraw(), expose, resize...) computes
-		boolean aSelf = selfRepaint;
+		//Computed only when something changed: redraw() / askCompute() (time, media, processors, mixer...), no image yet,
+		//another size of the monitor, the other display (SDR / HDR). Any other paint (expose, the messages of the work
+		//copies / of a filling refreshed every second, a palette brought to the front) shows the last image again with
+		//the messages of now: the whole image computed again every second, in HDR with ffmpeg making the copies, took
+		//the machine (Windows crashed)
 		selfRepaint = false;
 		boolean aStart = false;
 		synchronized (procLock) {
-			if(processing == 0 && ((processedI == null && processedHdr == null) || !aSelf || computeAsked
+			boolean aResized = computedW != clientR.width || computedH != clientR.height;
+			if(processing == 0 && ((processedI == null && processedHdr == null) || computeAsked || aResized
 					//Switched between the SDR and the HDR displays: computed again for the other one
 					|| (processedHdr != null) != (hdrDisplay && mixer.canMixHdr()))) {
 				processing = 1;//Processing
 				computeAsked = false;
+				computedW = clientR.width;
+				computedH = clientR.height;
 				aStart = true;
 			}
 		}
 		if(aStart) {
-			Thread aTh = new Thread(this::processI, "Monitor computation");
-			aTh.setDaemon(true);
-			aTh.start();
+			startProcessing();
 		}
 		if(processedHdr != null && hdrDisplay && mixer.canMixHdr()) {
 			if(!aStart && processing == 0) {
@@ -1077,6 +1201,52 @@ public class MonitorGUI {
 			hdrSurface.hide();
 		}
 	}
+
+	/**
+	 * canvas.redraw(), or, while the HDR surface keeps the canvas from getting its paints (Windows: its child window,
+	 * HdrSurface.blocksPaint()), the same drawing done by itself once (asyncExec, the requests of the moment joined)
+	 * on a scratch GC: the image computed again / given to the surface; back in SDR, the surface hidden, a real paint
+	 */
+	void redrawCanvas() {
+		if(canvas.isDisposed()) {
+			return;
+		}
+		if(hdrSurface == null || !hdrSurface.blocksPaint()) {
+			canvas.redraw();
+			return;
+		}
+		if(selfPaintPending) {
+			return;
+		}
+		selfPaintPending = true;
+		tde.gui.display.asyncExec(() -> {
+			selfPaintPending = false;
+			if(canvas.isDisposed()) {
+				return;
+			}
+			if(hdrSurface == null || !hdrSurface.blocksPaint()) {
+				canvas.redraw();
+				return;
+			}
+			org.eclipse.swt.graphics.Image aScratch = new org.eclipse.swt.graphics.Image(tde.gui.display, 1, 1);
+			GC aGC = new GC(aScratch);
+			try {
+				draw(aGC);
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+			}
+			finally {
+				aGC.dispose();
+				aScratch.dispose();
+			}
+			if(!hdrSurface.blocksPaint()) {
+				//Switched to the SDR display: the canvas paints again
+				canvas.redraw();
+			}
+		});
+	}
+	boolean selfPaintPending = false;
 
 	/**
 	 * aImg (processedHdr, or an image of a rendering) shown by the HDR surface over the canvas, with what SWT draws over the image (frame, grid, shapes

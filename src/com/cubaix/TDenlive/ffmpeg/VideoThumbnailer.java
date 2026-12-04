@@ -59,9 +59,17 @@ public class VideoThumbnailer extends Ffmpeg {
 				return;
 			}
 			String aIn = path;
-			String aWork = StringUtils.path2workingcopy(path, workCacheDir);
-			if(new File(aWork).length() > 0) {
-				aIn = aWork;
+			//A work copy of any resolution (one per resolution, StringUtils.sizedCopy()): the smallest, the fastest
+			//to decode for the small images of the film strip
+			File aBest = null;
+			for(File aF : StringUtils.copiesOf(StringUtils.path2workingcopy(path, workCacheDir), "")) {
+				int aH = StringUtils.copyHeight(aF.getPath());
+				if(aF.length() > 0 && (aBest == null || (aH >= 0 && (StringUtils.copyHeight(aBest.getPath()) < 0 || aH < StringUtils.copyHeight(aBest.getPath()))))) {
+					aBest = aF;
+				}
+			}
+			if(aBest != null) {
+				aIn = aBest.getPath();
 			}
 			StringBuffer aVF = new StringBuffer();
 			//HDR video (an old work copy may keep the HDR tags): tone mapped to SDR
@@ -88,6 +96,7 @@ public class VideoThumbnailer extends Ffmpeg {
 			aCmdA.add("pipe:1");
 			System.out.println("cmd: "+String.join(" ", aCmdA));
 			p = new ProcessBuilder(aCmdA).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+			com.cubaix.TDenlive.utils.LowPriority.apply(p);//Background work
 			InputStream aIS = new BufferedInputStream(p.getInputStream());
 			BufferedImage aBI;
 			while((aBI = readBmp(aIS)) != null) {

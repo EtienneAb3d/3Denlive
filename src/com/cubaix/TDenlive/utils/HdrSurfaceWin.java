@@ -47,6 +47,8 @@ class HdrSurfaceWin extends HdrSurface {
 	MemorySegment swapChain = MemorySegment.NULL, swapChain3 = MemorySegment.NULL;
 	MethodHandle updateSubresource;
 	boolean broken = false;
+	//First image presented: logged once (swap chain, color space and window placement worked)
+	boolean presented = false;
 	int bufW = -1, bufH = -1, winW = -1, winH = -1;
 	//Pixels uploaded (half floats RGBA), written by all the cores
 	MemorySegment pixels = null;
@@ -110,9 +112,7 @@ class HdrSurfaceWin extends HdrSurface {
 			aS.createDevice();
 			final HdrSurfaceWin aF = aS;
 			aControl.addListener(org.eclipse.swt.SWT.Dispose, e -> aF.dispose());
-			if(_TRACE) {
-				System.err.println("HdrSurfaceWin: child window and Direct3D 11 device created");
-			}
+			System.err.println("HDR surface (Windows): child window and Direct3D 11 device created");
 			return aS;
 		}
 		catch(Throwable t) {
@@ -313,6 +313,10 @@ class HdrSurfaceWin extends HdrSurface {
 			//No wait for the vertical blank: the UI thread goes on
 			check(DisplayHdr.call(swapChain, SC_PRESENT, FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS
 					, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT), 0, 0), "Present");
+			if(!presented) {
+				presented = true;
+				System.err.println("HDR surface (Windows): first image presented, "+aW+" x "+aH+" points, window "+winW+" x "+winH+" pixels");
+			}
 			if(hidden) {
 				hidden = false;
 				int aRes = (int)showWindow.invokeExact(hwnd, SW_SHOWNA);
@@ -323,6 +327,15 @@ class HdrSurfaceWin extends HdrSurface {
 			broken = true;
 			hide();
 		}
+	}
+
+	/**
+	 * The child window covers the client area of the control, whose WS_CLIPCHILDREN (SWT composites) takes it out
+	 * of its update region: a redraw() gets no paint event while it is shown (the monitor froze on its HDR image)
+	 */
+	@Override
+	public boolean blocksPaint() {
+		return !hidden && !disposed;
 	}
 
 	@Override

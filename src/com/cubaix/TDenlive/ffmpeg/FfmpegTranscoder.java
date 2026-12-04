@@ -56,13 +56,31 @@ public class FfmpegTranscoder extends Ffmpeg {
 	 * compression dominates), decoded at 330 images per second in 720p (the 4K VP9 original: 70)
 	 */
 	public void createWorkCopy(String aPathIn,String aPathWork,int aWidth,int aHeight,double aFps,boolean aHdr,Runnable aDone) {
+		createWorkCopies(aPathIn, new String[] {aPathWork}, new int[][] {{aWidth, aHeight}}, aFps, aHdr, aDone);
+	}
+
+	/**
+	 * Work copies made at the same time: at most this number of ffmpeg processes making copies (each one encodes on
+	 * several cores already, and decodes the original): a quarter of the cores, 1 to 4
+	 */
+	static final int PARALLEL = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()/4));
+	static final java.util.concurrent.Semaphore SLOTS = new java.util.concurrent.Semaphore(PARALLEL, true);
+
+	/**
+	 * The work copies aPathWorks of one video at the sizes aSizes ({width, height} each: the resolutions of the
+	 * monitor and of the full screen player), in one pass: ffmpeg decodes the original once and feeds one output per
+	 * size, each with its own filters (the frames of the 15 fps grid, tone mapping, resizing) and encoder. Waits for
+	 * a slot (SLOTS: PARALLEL videos at the same time); aDone as for createWorkCopy()
+	 */
+	public void createWorkCopies(String aPathIn,String[] aPathWorks,int[][] aSizes,double aFps,boolean aHdr,Runnable aDone) {
 		Thread aTh = new Thread(new Runnable() {
 			@Override
 			public void run() {
+				boolean aSlot = false;
 				try {
+					SLOTS.acquire();
+					aSlot = true;
 					String aPI = aPathIn;
-					String aPW = aPathWork;
-					new File(aPW).getAbsoluteFile().getParentFile().mkdirs();
 					String ffmpegPath = getFfmpeg();
 //					if(File.separatorChar == '/') {
 //						ffmpegPath = ffmpegPath.replaceAll(" ", "\\");
@@ -88,6 +106,11 @@ public class FfmpegTranscoder extends Ffmpeg {
 					ArrayList<String> aCmdA = new ArrayList<String>();
 					aCmdA.add(ffmpegPath);
 					aCmdA.add("-i"); aCmdA.add(aPI);
+					//One output per size, the options of each repeated before its file
+					for(int o = 0;o < aPathWorks.length;o++) {
+					String aPW = aPathWorks[o];
+					int aWidth = aSizes[o][0], aHeight = aSizes[o][1];
+					new File(aPW).getAbsoluteFile().getParentFile().mkdirs();
 					//Frames on the grid k / aFps, as the SDR copy (see below)
 					String aFpsH = "setpts=PTS-if(gt(FRAME_RATE\\,0)\\,0.5/FRAME_RATE\\,0)/TB,fps="+aFps+":round=up:start_time=0";
 					if(aHdr) {
@@ -101,7 +124,7 @@ public class FfmpegTranscoder extends Ffmpeg {
 						aCmdA.add("-vcodec"); aCmdA.add("libx265");
 						aCmdA.add("-preset"); aCmdA.add("fast");
 						aCmdA.add("-crf"); aCmdA.add("6");
-						aCmdA.add("-x265-params"); aCmdA.add("log-level=error");
+						aCmdA.add("-x265-params"); aCmdA.add("log-level=error:keyint=15:min-keyint=15");//A key image per second at 15 fps: a seek decodes at most 15 images (250 by default: 1 to 3 s on an i5-6200U)
 						aCmdA.add("-pix_fmt"); aCmdA.add("gbrp10le");
 						aCmdA.add(StringUtils.path2processing(aPW));
 					}
@@ -147,8 +170,11 @@ public class FfmpegTranscoder extends Ffmpeg {
 						aCmdA.add("-vcodec"); aCmdA.add(aAna ? "libx264rgb" : "libx264");
 						aCmdA.add("-crf"); aCmdA.add("18");
 						aCmdA.add("-preset"); aCmdA.add("veryfast");
+						//A key image per second at 15 fps: a seek decodes at most 15 images (250 by default: 5 s on an i5-6200U)
+						aCmdA.add("-g"); aCmdA.add("15");
 						aCmdA.add("-pix_fmt"); aCmdA.add(aAna ? "gbrp" : "yuv420p");
 						aCmdA.add(StringUtils.path2processing(aPW));
+					}
 					}
 					String[] aCmd = new String[aCmdA.size()];
 					StringBuffer aCmdSB = new StringBuffer();
@@ -159,6 +185,8 @@ public class FfmpegTranscoder extends Ffmpeg {
 					System.out.println("cmd: "+aCmdSB.toString());
 					ACTIVE.put(FfmpegTranscoder.this, System.currentTimeMillis());
 					Process p = Runtime.getRuntime().exec(aCmd);
+					//Below the normal priority: the user keeps the hand on the machine (Windows crashed with an i5-6200U)
+					com.cubaix.TDenlive.utils.LowPriority.apply(p);
 					StreamReader ffmpegOut = new StreamReader(p.getInputStream());
 					StreamReader ffmpegErr = new StreamReader(p.getErrorStream());
 					Thread aThOut = new Thread(ffmpegOut);
@@ -166,19 +194,16 @@ public class FfmpegTranscoder extends Ffmpeg {
 					Thread aThIn = new Thread(ffmpegErr);
 					aThIn.start();
 					int aExit = p.waitFor();
-					File aProcessing = new File(StringUtils.path2processing(aPW.replaceAll("\"", "")));
-					if(aExit != 0 || aProcessing.length() == 0) {
-						//Failed: no work copy, the original is read
-						System.err.println("Work copy failed (ffmpeg exit "+aExit+"): "+aPI);
-						aProcessing.delete();
-						ACTIVE.remove(FfmpegTranscoder.this);
-						if(aDone != null) {
-							aDone.run();
+					for(String aPW : aPathWorks) {
+						File aProcessing = new File(StringUtils.path2processing(aPW));
+						if(aExit != 0 || aProcessing.length() == 0) {
+							//Failed: no work copy, the original is read
+							System.err.println("Work copy failed (ffmpeg exit "+aExit+"): "+aPI+" -> "+new File(aPW).getName());
+							aProcessing.delete();
+							continue;
 						}
-						return;
+						Files.move(Paths.get(StringUtils.path2processing(aPW)), Paths.get(aPW), StandardCopyOption.REPLACE_EXISTING);
 					}
-					Files.move(Paths.get(StringUtils.path2processing(aPW.replaceAll("\"", "")))
-							,Paths.get(aPW.replaceAll("\"", "")),StandardCopyOption.REPLACE_EXISTING);
 					aThIn.interrupt();
 					aThOut.interrupt();
 					ffmpegOut.inputStream.close();
@@ -187,6 +212,11 @@ public class FfmpegTranscoder extends Ffmpeg {
 				}
 				catch(Throwable t) {
 					t.printStackTrace(System.err);
+				}
+				finally {
+					if(aSlot) {
+						SLOTS.release();
+					}
 				}
 				ACTIVE.remove(FfmpegTranscoder.this);
 				if(aDone != null) {

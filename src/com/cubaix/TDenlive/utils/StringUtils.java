@@ -34,7 +34,10 @@ public class StringUtils {
 				+(com.cubaix.TDenlive.ffmpeg.Ffmpeg.hdrTransfer(aPath) != null ? "s" : "")
 				//"t": frames at the times of the original (fps filter, FfmpegTranscoder), the older copies (-r, frames 80 to
 				//110 ms early) made again
-				+"t";
+				+"t"
+				//"k": a key image per second (FfmpegTranscoder: -g 15 / x265 keyint 15), the older copies (one every 250
+				//images: 1 to 5 s per seek on an i5-6200U) made again
+				+"k";
 		return new File(aWorkCacheDir, aBase.replaceAll("[^A-Za-z0-9._-]", "_")+"_"+aKey+"_3De_WorkCopyHQ.mp4").getPath();
 	}
 
@@ -53,6 +56,65 @@ public class StringUtils {
 	 */
 	public static String path2hdrcopy(String aPath,String aWorkCacheDir) {
 		return path2workingcopy(aPath, aWorkCacheDir).replaceAll("_3De_WorkCopyHQ[.]mp4$", "_3De_WorkCopyHDR.mp4");
+	}
+
+	//Suffix of the work / HDR copies whose height goes in the name (the texture copy is always at the VHS height)
+	static final java.util.regex.Pattern SIZED_SUFFIX = java.util.regex.Pattern.compile("_3De_WorkCopy(HQ|HDR)[.]mp4$");
+	static final java.util.regex.Pattern HEIGHT_PART = java.util.regex.Pattern.compile("_([0-9]+)p(_3De_WorkCopy(HQ|HDR)[.]mp4)$");
+
+	/**
+	 * The work / HDR copy aCopy (path2workingcopy(), path2hdrcopy()) at the height aH: "_<aH>p" before its suffix, one
+	 * file per work resolution, kept from one change of the resolution to the next (the copy without height, made
+	 * before 1.16.50, is renamed with its height by VideoReader.checkWorkCopy())
+	 */
+	public static String sizedCopy(String aCopy,int aH) {
+		java.util.regex.Matcher aM = SIZED_SUFFIX.matcher(aCopy);
+		return aM.find() ? aCopy.substring(0, aM.start())+"_"+aH+"p"+aCopy.substring(aM.start()) : aCopy;
+	}
+
+	/** Height in the name of a sized copy (sizedCopy()), -1 for a copy without height */
+	public static int copyHeight(String aCopy) {
+		java.util.regex.Matcher aM = HEIGHT_PART.matcher(new File(aCopy).getName());
+		return aM.find() ? Integer.parseInt(aM.group(1)) : -1;
+	}
+
+	/**
+	 * Files of the copy aCopy (without height) in its folder, prefixed by aPrefix ("" or "processing_"): the copy
+	 * without height and all its sized ones (sizedCopy()), those that exist
+	 */
+	public static java.util.List<File> copiesOf(String aCopy,String aPrefix) {
+		java.util.ArrayList<File> aL = new java.util.ArrayList<File>();
+		File aBase = new File(aCopy);
+		File aDir = aBase.getAbsoluteFile().getParentFile();
+		java.util.regex.Matcher aM = SIZED_SUFFIX.matcher(aBase.getName());
+		if(aDir == null) {
+			return aL;
+		}
+		if(!aM.find()) {
+			File aF = new File(aDir, aPrefix+aBase.getName());
+			if(aF.isFile()) {
+				aL.add(aF);
+			}
+			return aL;
+		}
+		String aStem = aPrefix+aBase.getName().substring(0, aM.start());
+		String aSuffix = aBase.getName().substring(aM.start());
+		java.util.regex.Pattern aP = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(aStem)+"(_[0-9]+p)?"+java.util.regex.Pattern.quote(aSuffix));
+		File[] aFs = aDir.listFiles((d, n) -> aP.matcher(n).matches());
+		if(aFs != null) {
+			for(File aF : aFs) {
+				if(aF.isFile()) {
+					aL.add(aF);
+				}
+			}
+		}
+		return aL;
+	}
+
+	/** The same copy (sized or not, copyHeight()) for the copy without height aOtherCopy: same height */
+	public static String sameSizeAs(File aSizedOrNot,String aOtherCopy) {
+		int aH = copyHeight(aSizedOrNot.getPath());
+		return aH < 0 ? aOtherCopy : sizedCopy(aOtherCopy, aH);
 	}
 
 	/**

@@ -383,7 +383,7 @@ public class EraseFiller {
 			}
 		};
 		if(!DepthEstimator.isOrtDownloaded(tdeDir)
-				&& !Downloader.download(DepthEstimator.ortUrl(), DepthEstimator.getOrtJar(tdeDir), DepthEstimator.ortSize(), aDP)) {
+				&& !DepthEstimator.downloadOrt(tdeDir, aDP)) {
 			throw new Exception("Download of ONNX Runtime canceled or failed");
 		}
 		if(!aDM.isDownloaded(tdeDir) && !Downloader.download(aDM.url, aDM.getFile(tdeDir), aDM.size, aDP)) {

@@ -695,12 +695,22 @@ public class TDenlive {
 		System.setProperty("java.awt.headless", "true");
 		//Snap GTK / GIO paths (VS Code installed as a snap) removed before GTK starts: WebKit crashes otherwise
 		com.cubaix.TDenlive.utils.SnapEnv.clean();
+		//Windows: the WebView2 of the news / demos panel may take more than the 5 s of SWT to start on a slow or busy
+		//machine (cold start, hard disk): "Waiting for Edge operation to terminate timed out", no page shown
+		if(System.getProperty("org.eclipse.swt.internal.win32.Edge.timeout") == null) {
+			System.setProperty("org.eclipse.swt.internal.win32.Edge.timeout", "60000");
+		}
 		try {
 			new TDenlive().start(args.length > 0 ? args[0] : null);
-			System.exit(0);//Force exit, because of possible threads keeping it alive
 		}
 		catch(Throwable t) {
 			t.printStackTrace(System.err);
+		}
+		finally {
+			//Force exit, because of possible threads keeping it alive (feeding of the video readers, play...),
+			//also after an error at the closing (an exception of display.dispose() skipped it: the application
+			//never gave the terminal back)
+			System.exit(0);
 		}
 	}
 

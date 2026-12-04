@@ -2,6 +2,7 @@
 	// Run/debug 3Denlive with the SWT library of your platform.
 	// Prerequisites: JDK 27+ as the Java runtime of VS Code, and `./Install-Dev.sh --ffmpeg-only` (ffmpeg for videos).
 	// The working directory is distrib/ (ffmpeg/, lumas/ and frames/ are loaded from there).
+	// Java heap: half of the RAM, as the launchers.
 	"version": "0.2.0",
 	"configurations": [
 		{
@@ -19,7 +20,7 @@
 				"${workspaceFolder}/distrib/bsh-2.0b6.jar",
 				"${workspaceFolder}/distrib/MacSilicon/swt.jar"
 			],
-			"vmArgs": "-XstartOnFirstThread -Xmx4G -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED -Djava.library.path=${workspaceFolder}/distrib/MacSilicon/lib"
+			"vmArgs": "-XstartOnFirstThread -XX:MaxRAMPercentage=50 -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED -Djava.library.path=${workspaceFolder}/distrib/MacSilicon/lib"
 		},
 		{
 			"type": "java",
@@ -36,7 +37,7 @@
 				"${workspaceFolder}/distrib/bsh-2.0b6.jar",
 				"${workspaceFolder}/distrib/MacIntel/swt.jar"
 			],
-			"vmArgs": "-XstartOnFirstThread -Xmx4G -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED -Djava.library.path=${workspaceFolder}/distrib/MacIntel/lib"
+			"vmArgs": "-XstartOnFirstThread -XX:MaxRAMPercentage=50 -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED -Djava.library.path=${workspaceFolder}/distrib/MacIntel/lib"
 		},
 		{
 			"type": "java",
@@ -53,7 +54,7 @@
 				"${workspaceFolder}/distrib/bsh-2.0b6.jar",
 				"${workspaceFolder}/distrib/Linux/swt.jar"
 			],
-			"vmArgs": "-Xmx4G -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED -Djava.library.path=${workspaceFolder}/distrib/Linux/lib",
+			"vmArgs": "-XX:MaxRAMPercentage=50 -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED -Djava.library.path=${workspaceFolder}/distrib/Linux/lib",
 			"env": { "GTK_OVERLAY_SCROLLING": "0", "GDK_BACKEND": "x11" }
 		},
 		{
@@ -71,7 +72,7 @@
 				"${workspaceFolder}/distrib/bsh-2.0b6.jar",
 				"${workspaceFolder}/distrib/PPC64le/swt-PPC64le.jar"
 			],
-			"vmArgs": "-Xmx4G -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED -Djava.library.path=${workspaceFolder}/distrib/PPC64le/lib",
+			"vmArgs": "-XX:MaxRAMPercentage=50 -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED -Djava.library.path=${workspaceFolder}/distrib/PPC64le/lib",
 			"env": { "GTK_OVERLAY_SCROLLING": "0" }
 		},
 		{
@@ -89,7 +90,7 @@
 				"${workspaceFolder}/distrib/bsh-2.0b6.jar",
 				"${workspaceFolder}/distrib/Win-x64/swt.jar"
 			],
-			"vmArgs": "-Xmx4G -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED"
+			"vmArgs": "-XX:MaxRAMPercentage=50 -XX:G1PeriodicGCInterval=30000 -XX:G1HeapRegionSize=32m --enable-native-access=ALL-UNNAMED"
 		}
 	]
 }

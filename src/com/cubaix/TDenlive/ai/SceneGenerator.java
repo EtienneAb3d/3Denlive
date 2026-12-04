@@ -233,7 +233,7 @@ public class SceneGenerator extends PythonAI {
 	public static String cpuReason(Model aModel) {
 		if(aModel.depthModel != null) {
 			//ONNX Runtime: WebGPU on Apple Silicon, CUDA on NVIDIA (DepthEstimator decides at the loading)
-			if(!(isMac() ? isArm64() : DepthEstimator.useGpuRuntime())) {
+			if(!DepthEstimator.hasGpuProvider()) {
 				return DepthEstimator.CPU_REASON_NO_GPU;
 			}
 			long aFree = isMac() ? -1 : availableGpuMemory();
@@ -379,7 +379,7 @@ public class SceneGenerator extends PythonAI {
 	boolean generateFromDepth(File[] aInputs,Detail aDetail,File[] aOuts,boolean aCompact) throws Exception {
 		DepthModel aDM = model.depthModel;
 		if(!DepthEstimator.isOrtDownloaded(tdeDir)
-				&& !Downloader.download(DepthEstimator.ortUrl(), DepthEstimator.getOrtJar(tdeDir), DepthEstimator.ortSize(), downloadProgress())) {
+				&& !DepthEstimator.downloadOrt(tdeDir, downloadProgress())) {
 			return false;
 		}
 		if(!aDM.isDownloaded(tdeDir) && !Downloader.download(aDM.url, aDM.getFile(tdeDir), aDM.size, downloadProgress())) {

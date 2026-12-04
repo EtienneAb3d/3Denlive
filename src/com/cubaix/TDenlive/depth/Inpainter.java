@@ -179,7 +179,7 @@ public class Inpainter implements PythonAI.Resident, AutoCloseable {
 
 	public static boolean willUseGpu(Engine aEngine) {
 		String aOs = System.getProperty("os.name").toLowerCase();
-		boolean aProvider = aOs.contains("mac") || DepthEstimator.useGpuRuntime();
+		boolean aProvider = aOs.contains("mac") || DepthEstimator.hasGpuProvider();
 		long aFree = PythonAI.availableGpuMemory();
 		return aProvider && (aFree < 0 || aFree >= aEngine.gpuMemory);
 	}
@@ -230,7 +230,7 @@ public class Inpainter implements PythonAI.Resident, AutoCloseable {
 
 	public static boolean download(String aTdeDir,Engine aEngine,Downloader.Progress aRuntime,Downloader.Progress aModel) throws Exception {
 		if(!DepthEstimator.isOrtDownloaded(aTdeDir)) {
-			if(!Downloader.download(DepthEstimator.ortUrl(), DepthEstimator.getOrtJar(aTdeDir), DepthEstimator.ortSize(), aRuntime)) {
+			if(!DepthEstimator.downloadOrt(aTdeDir, aRuntime)) {
 				return false;
 			}
 		}
@@ -305,6 +305,10 @@ public class Inpainter implements PythonAI.Resident, AutoCloseable {
 		aCmd.add("-Xmx1G");
 		aCmd.add("-Djava.awt.headless=true");
 		aCmd.add("--enable-native-access=ALL-UNNAMED");
+		if(System.getProperty("tde.directml") != null) {
+			//The choice of the runtime, made again by the child
+			aCmd.add("-Dtde.directml="+System.getProperty("tde.directml"));
+		}
 		aCmd.add("-cp");
 		aCmd.add(System.getProperty("java.class.path"));
 		aCmd.add(Inpainter.class.getName());
@@ -420,11 +424,27 @@ public class Inpainter implements PythonAI.Resident, AutoCloseable {
 		Class<?> aOptsC = aCL.loadClass("ai.onnxruntime.OrtSession$SessionOptions");
 		env = DepthEstimator.invoke(envC.getMethod("getEnvironment"), null);
 		String aPath = getFile(aTdeDir, engine).getAbsolutePath();
-		long[] aBest = DepthEstimator.bestGpu();
+		long[] aBest = DepthEstimator.directML ? null : DepthEstimator.bestGpu();
 		gpuFree = aBest == null ? -1 : aBest[1];
 		int aDevice = aBest == null ? 0 : (int)aBest[0];
 		boolean aCudaFailed = false;
-		if(gpuFree >= 0 && gpuFree < engine.gpuMemory) {
+		if(DepthEstimator.directML) {
+			//Its own choice of the device (each GPU measured against the CPU on a tile)
+			String[] aReason = {null, null};
+			Object[] aS = DepthEstimator.directMLSession(aTdeDir, envC, aOptsC, env, new File(aPath), engine.gpuMemory, TILE, aReason);
+			if(aS != null) {
+				session = aS[0];
+				provider = "DirectML";
+				gpuFree = (Long)aS[2];
+			}
+			else {
+				cpuReason = aReason[0];
+				if(aReason[1] != null) {
+					gpuFree = Long.parseLong(aReason[1]);
+				}
+			}
+		}
+		else if(gpuFree >= 0 && gpuFree < engine.gpuMemory) {
 			cpuReason = DepthEstimator.CPU_REASON_GPU_MEMORY;
 		}
 		else {

@@ -53,6 +53,43 @@ public class Model3DMedia extends StereoImage {
 		isSizeAuto = true;
 	}
 
+	/**
+	 * The video textures read at the model time aTime, as Texture3D.ofMedia() reads them: {UID of the video (Long),
+	 * stream = loop range "start;end" (String), media time (Long)}, one per video and stream (medias.ClipPrefetcher)
+	 */
+	public Vector<Object[]> videoTextures(long aTime) {
+		Vector<Object[]> aL = new Vector<Object[]>();
+		com.cubaix.TDenlive.model3d.Texture3D.MediaSource aSrc = com.cubaix.TDenlive.model3d.Texture3D.medias;
+		if(aSrc == null) {
+			return aL;
+		}
+		java.util.HashSet<String> aSeen = new java.util.HashSet<String>();
+		for(com.cubaix.TDenlive.model3d.Object3D aO : new Vector<com.cubaix.TDenlive.model3d.Object3D>(model.objects)) {
+			if(!aO.hasAnyTexture()) {
+				continue;
+			}
+			int aNF = Math.max(1, aO.mesh().nbFaces);
+			for(int f = 0;f < aNF;f++) {
+				String aT = aO.faceTexture(f);
+				long aUID = com.cubaix.TDenlive.model3d.Texture3D.mediaUID(aT);
+				if(aUID < 0 || !aSrc.isMoving(aUID)) {
+					continue;
+				}
+				com.cubaix.TDenlive.model3d.Object3D.TexParams aP = aO.texParams(f);
+				String aStream = aP.startMS + ";" + aP.endMS;
+				if(!aSeen.add(aUID + "|" + aStream)) {
+					continue;
+				}
+				long aDur = aSrc.durationMS(aUID);
+				long aMT = com.cubaix.TDenlive.model3d.Texture3D.loopTime(aTime, aP.startMS, aP.endMS, aDur);
+				//Looped again by the media source (TDenlive.installTextureMedias())
+				aMT = aDur > 0 ? aMT % aDur : 0;
+				aL.add(new Object[] {aUID, aStream, aMT});
+			}
+		}
+		return aL;
+	}
+
 	public Model3D getModel() {
 		return model;
 	}

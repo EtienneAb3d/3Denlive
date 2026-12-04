@@ -77,7 +77,7 @@ public class OpenMediaGUI {
 								tde.gui.display.syncExec(new Runnable() {
 									@Override
 									public void run() {
-										if(new File(StringUtils.path2processing(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()))).exists()) {
+										if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
 											MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 										    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
 										    int rc = messageBox.open();
@@ -123,7 +123,7 @@ public class OpenMediaGUI {
 								tde.gui.display.syncExec(new Runnable() {
 									@Override
 									public void run() {
-										if(new File(StringUtils.path2processing(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()))).exists()) {
+										if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
 											MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 										    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
 										    int rc = messageBox.open();
@@ -181,7 +181,7 @@ public class OpenMediaGUI {
 									tde.gui.display.syncExec(new Runnable() {
 										@Override
 										public void run() {
-											if(new File(StringUtils.path2processing(StringUtils.path2workingcopy(aPaths[0], tde.getWorkCacheDir()))).exists()) {
+											if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPaths[0], tde.getWorkCacheDir()), "processing_").isEmpty()) {
 												MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 											    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
 											    int rc = messageBox.open();
@@ -229,7 +229,7 @@ public class OpenMediaGUI {
 								tde.gui.display.syncExec(new Runnable() {
 									@Override
 									public void run() {
-										if(new File(StringUtils.path2processing(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()))).exists()) {
+										if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
 											MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 										    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
 										    int rc = messageBox.open();

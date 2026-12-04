@@ -137,10 +137,11 @@ public class FullScreenGUI {
 							}
 						}
 					});
-					if(System.currentTimeMillis()-aTimeStartRedraw < 5) {
-						//No more than 200 fps at screen, CPU respect (certainly waiting for an image calculation)
+					//MonitorGUI.PLAY_FPS, as the play loop of PlayerControlGUI
+					long aWait = aTimeStartRedraw+MonitorGUI.PLAY_FRAME_MS-System.currentTimeMillis();
+					if(aWait > 0) {
 						try{
-							Thread.sleep(5);
+							Thread.sleep(aWait);
 						}
 						catch(Throwable t) {
 							t.printStackTrace(System.err);

@@ -214,6 +214,7 @@ public class Renderer3D {
 		double[] aSpin = Math3D.rotation(new double[] {0, 1, 0}, Math.toRadians(aSpinDeg));
 		double[] aPivot = aM.getTarget();
 
+		prefetchMedias(aM, aEye, aOpt);
 		for(Object3D aO : aM.objects) {
 			drawObject(aM, aO, aCam, aLight, aHalf, aView, aLampPos, aSpin, aPivot, aSpinDeg != 0, aEye, aOpt);
 		}
@@ -241,6 +242,53 @@ public class Renderer3D {
 			}
 		}
 		return aR;
+	}
+
+	/**
+	 * The media textures of the model (one per media and loop range, as Texture3D.ofMedia() keeps them) read at the
+	 * same time before the objects are drawn: the first image of a stream of a video is a seek (a new ffmpeg, 150
+	 * to 650 ms on a slow machine), and the faces asked one after the other added them up at the start of each clip
+	 * (4 streams: a jolt of about a second in its fade in). The drawing then finds them in the frames of Texture3D.
+	 */
+	static void prefetchMedias(Model3D aM, int aEye, Options aOpt) {
+		java.util.LinkedHashMap<String, Object[]> aTs = new java.util.LinkedHashMap<String, Object[]>();
+		for(Object3D aO : aM.objects) {
+			if(!aO.hasAnyTexture()) {
+				continue;
+			}
+			Mesh3D aMesh = aO.mesh();
+			if(aMesh.nbVerts == 0) {
+				continue;
+			}
+			int aNF = Math.max(1, aMesh.nbFaces);
+			for(int f = 0;f < aNF;f++) {
+				String aT = aO.faceTexture(f);
+				if(aT == null || !Texture3D.isMedia(aT)) {
+					continue;
+				}
+				Object3D.TexParams aP = aO.texParams(f);
+				aTs.putIfAbsent(aOpt.texTimeMS >= 0 ? aT : aT + "|" + aP.startMS + ";" + aP.endMS, new Object[] {aT, aP});
+			}
+		}
+		if(aTs.size() < 2) {
+			return;
+		}
+		java.util.List<Object[]> aL = new java.util.ArrayList<Object[]>(aTs.values());
+		com.cubaix.TDenlive.utils.Par.each(aL.size(), i -> {
+			try {
+				String aT = (String)aL.get(i)[0];
+				Object3D.TexParams aP = (Object3D.TexParams)aL.get(i)[1];
+				if(aOpt.texTimeMS >= 0) {
+					Texture3D.ofMedia(aT, aEye, aOpt.mode, aOpt.texTimeMS);
+				}
+				else {
+					Texture3D.ofMedia(aT, aEye, aOpt.mode, aOpt.timeMS, aP.startMS, aP.endMS);
+				}
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+			}
+		});
 	}
 
 	void drawObject(Model3D aModel, Object3D aO, Camera3D aCam, double[] aLight, double[] aHalf, double[] aView, double[] aLampPos, double[] aSpin, double[] aPivot, boolean aSpinning, int aEye, Options aOpt) {

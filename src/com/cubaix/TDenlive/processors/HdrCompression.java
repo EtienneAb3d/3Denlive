@@ -252,6 +252,81 @@ public class HdrCompression extends ImageParamProcessor {
 	 * A float image compressed by the sigmoid of the default values (the HDR videos read in SDR: Ffmpeg.sdrFilter()):
 	 * a new float image, alpha kept; an 8 bits image as it is (already clipped at the SDR white)
 	 */
+	//Inverse of the default sigmoid per 8-bit code (expandDefault())
+	static volatile float[] expandTable = null;
+
+	/**
+	 * Value of the float images (sRGB curve extended above 1) whose default compression (mapValue()) is each 8-bit code
+	 * c / 255, found by bisection on the table of the sigmoid (monotonic): its exact inverse but for the clipping above
+	 * its white (code 255 = the white, 1000 nits)
+	 */
+	static float[] expandTable() {
+		float[] aT = expandTable;
+		if(aT != null) {
+			return aT;
+		}
+		Sigmoid aS = defaultSigmoid;
+		if(aS == null) {
+			defaultSigmoid = aS = new Sigmoid(defaultValues());
+		}
+		float aWhite = (float)toValue(aS.white);
+		aT = new float[256];
+		for(int c = 1;c < 256;c++) {
+			float aTarget = c/255f;
+			float aLo = 0, aHi = aWhite;
+			for(int i = 0;i < 40;i++) {
+				float aMid = (aLo+aHi)/2;
+				if(aS.mapValue(aMid) < aTarget) {
+					aLo = aMid;
+				}
+				else {
+					aHi = aMid;
+				}
+			}
+			aT[c] = c == 255 ? aWhite : (aLo+aHi)/2;
+		}
+		expandTable = aT;
+		return aT;
+	}
+
+	/**
+	 * An 8-bit image tone mapped by the default sigmoid (the SDR work copy of an HDR video, Ffmpeg.sdrFilter()) given
+	 * back as a float image of HDR values (VideoReader.hdrFromSdr(): a machine without HDR screen), by the inverse of
+	 * the sigmoid per layer (expandTable()); the default compression at the end of the clip gives the same 8-bit image
+	 * again. Null for null
+	 */
+	public static BufferedImage expandDefault(BufferedImage aBI) {
+		if(aBI == null) {
+			return null;
+		}
+		final float[] aT = expandTable();
+		final int aW = aBI.getWidth(), aH = aBI.getHeight();
+		BufferedImage aOut = com.cubaix.TDenlive.utils.ImageUtils.createHdr(aW, aH);
+		final float[] aD = ((java.awt.image.DataBufferFloat)aOut.getRaster().getDataBuffer()).getData();
+		final java.awt.image.Raster aR = aBI.getRaster();
+		final int[] aSrc = aBI.getType() == BufferedImage.TYPE_INT_RGB && aR.getParent() == null
+				&& aR.getDataBuffer() instanceof java.awt.image.DataBufferInt && aR.getDataBuffer().getSize() == aW*aH
+				? ((java.awt.image.DataBufferInt)aR.getDataBuffer()).getData() : null;
+		com.cubaix.TDenlive.utils.Par.rows(aH, (aY0, aY1) -> {
+			int[] aLine = aSrc == null ? new int[aW] : null;
+			for(int y = aY0;y < aY1;y++) {
+				int i = y*aW;
+				if(aSrc == null) {
+					aBI.getRGB(0, y, aW, 1, aLine, 0, aW);
+				}
+				int o = y*aW*4;
+				for(int x = 0;x < aW;x++) {
+					int p = aSrc != null ? aSrc[i+x] : aLine[x];
+					aD[o++] = aT[(p >> 16) & 0xFF];
+					aD[o++] = aT[(p >> 8) & 0xFF];
+					aD[o++] = aT[p & 0xFF];
+					aD[o++] = 1f;
+				}
+			}
+		});
+		return aOut;
+	}
+
 	public static BufferedImage compressDefault(BufferedImage aBI) {
 		if(aBI == null || !(aBI.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferFloat)) {
 			return aBI;

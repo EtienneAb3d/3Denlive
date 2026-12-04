@@ -83,11 +83,17 @@ public abstract class CanvasPanel {
 	void createCanvas(Composite aParent,boolean aHScroll) {
 		canvas = new Canvas (aParent,
 //				SWT.BORDER |
-				SWT.NO_BACKGROUND 
+				//Windows: painted into an image first (TDeGUI.WIN_DOUBLE_BUFFERED), whose background SWT fills (with
+				//NO_BACKGROUND that image is not initialized: black where the paint draws nothing, e.g. the time lines
+				//before their first image); elsewhere the windows are composed off screen anyway
+				(TDeGUI.WINDOWS ? SWT.DOUBLE_BUFFERED : SWT.NO_BACKGROUND)
 				| SWT.FILL
-				| SWT.V_SCROLL 
+				| SWT.V_SCROLL
 				| (aHScroll ? SWT.H_SCROLL : 0)
 				);
+		if(TDeGUI.WINDOWS) {
+			canvas.setBackground(tde.gui.colorsSwt.WHITE);
+		}
 		canvas.setLayoutData(new GridData(GridData.FILL_BOTH));
 		origin = new Point(0, 0);
 		bounds = new Rectangle(0, 0, 0, 0);

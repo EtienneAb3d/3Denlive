@@ -31,6 +31,9 @@ public class FfmpegDecoder extends Ffmpeg {
 	//HDR video given as float images (HDR rendering end to end, see VideoReader.wantsHdr()): PFM of linear light,
 	//instead of 8-bit BMP tone mapped to SDR
 	public final boolean hdrOut;
+	//SDR images (tone mapped by the default sigmoid: the SDR work copy, or the original through sdrFilter()) given as
+	//float images expanded back to HDR values (VideoReader.hdrFromSdr(), HdrCompression.expandDefault())
+	public volatile boolean sdrToHdr = false;
 	
 	public FfmpegDecoder(String aPathIn,long aTimeOffset,int aNbFrames,String aResize,double aFps) {
 		this(aPathIn, aTimeOffset, aNbFrames, aResize, aFps, -1);
@@ -125,7 +128,7 @@ public class FfmpegDecoder extends Ffmpeg {
 			p = Runtime.getRuntime().exec(aCmd);
 			ffmpegErr = new StreamReader(p.getErrorStream());
 			new Thread(ffmpegErr).start();
-			is = new BufferedInputStream(p.getInputStream());
+			is = new BufferedInputStream(p.getInputStream(), 1 << 20);//1 MB: an image of 1024 x 576 is 1.7 MB
 		}
 		catch(Throwable t) {
 			t.printStackTrace(System.err);
@@ -147,6 +150,9 @@ public class FfmpegDecoder extends Ffmpeg {
 	
 	public BufferedImage getImg() {
 		try {
+			if(sdrToHdr && !hdrOut) {
+				return com.cubaix.TDenlive.processors.HdrCompression.expandDefault(readBmp(is));
+			}
 			return hdrOut ? readPfm(is) : readBmp(is);
 		}
 		catch(Throwable t) {

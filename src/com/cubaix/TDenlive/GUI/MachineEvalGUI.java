@@ -37,17 +37,19 @@ import com.cubaix.TDenlive.model3d.SmartFill;
  */
 public class MachineEvalGUI {
 	static final long GB = 1024L*1024*1024;
-	static final int GPU = 0, CPU = 1, NO = 2, NA = 3;
+	static final int GPU = 0, CPU = 1, NO = 2, NA = 3, OFF = 4;
 
 	TDenlive tde;
 	Shell shell;
 	Composite body;
-	Color green, red, gray;
+	Color green, red, gray, orange;
 
 	//The machine
 	boolean mac, python, torchGpu, onnxSupported, onnxGpu;
 	//GPU memory usable by a model: the most of the NVIDIA GPUs, 3/4 of the memory on Apple Silicon; -1: none
 	long capacity = -1;
+	//GPU memory for the models of ONNX Runtime (DirectML: the dedicated memory of the best card of Windows)
+	long onnxCapacity = -1;
 	Vector<String> summary = new Vector<String>();
 
 	public MachineEvalGUI(TDenlive aTDe) {
@@ -62,6 +64,7 @@ public class MachineEvalGUI {
 		green = new Color(tde.gui.display, 30, 150, 60);
 		red = new Color(tde.gui.display, 200, 40, 40);
 		gray = new Color(tde.gui.display, 150, 150, 150);
+		orange = new Color(tde.gui.display, 220, 120, 20);
 		body = new Composite(shell, SWT.NONE);
 		body.setLayoutData(new GridData(GridData.FILL_BOTH));
 		tde.gui.applyColorFont(body);
@@ -175,15 +178,16 @@ public class MachineEvalGUI {
 		aN.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
 		Label aS = label(aC, " "+l(aStatus == GPU ? "GpuS" : aStatus == CPU ? "Cpu" : aStatus == NO ? "No" : "Na")+" ", tde.gui.fontsSwt.robotoBold, SWT.CENTER);
 		GridData aSGD = new GridData();
-		aSGD.widthHint = 44;
+		aSGD.widthHint = Math.max(44, aS.computeSize(SWT.DEFAULT, SWT.DEFAULT).x);
 		aS.setLayoutData(aSGD);
-		aS.setBackground(aStatus == GPU ? green : aStatus == NA ? gray : red);
+		aS.setBackground(aStatus == GPU ? green : aStatus == NA ? gray : aStatus == OFF ? orange : red);
 		aS.setForeground(tde.gui.colorsSwt.WHITE);
 		String aTip;
-		String aCap = capacity > 0 ? gb(capacity) : "0";
+		long aCapB = Math.max(capacity, onnxCapacity);
+		String aCap = aCapB > 0 ? gb(aCapB) : "0";
 		switch(aStatus) {
 		case GPU: aTip = l("TipGpu").replace("%NEED%", gb(aNeed)).replace("%CAP%", aCap); break;
-		case CPU: aTip = capacity > 0 && (mac ? torchGpu || onnxGpu : true) ? l("TipCpu").replace("%NEED%", gb(aNeed)).replace("%CAP%", aCap) : l("TipCpuNoGpu"); break;
+		case CPU: aTip = aCapB > 0 && (mac ? torchGpu || onnxGpu : true) ? l("TipCpu").replace("%NEED%", gb(aNeed)).replace("%CAP%", aCap) : l("TipCpuNoGpu"); break;
 		case NO: aTip = l("TipNo").replace("%NEED%", gb(aNeed)).replace("%CAP%", aCap); break;
 		default: aTip = l("TipNa");
 		}
@@ -246,7 +250,7 @@ public class MachineEvalGUI {
 					aSB.append(", ").append(l("HdrScreenSdrWhite").replace("%NITS%", String.format("%.0f", aI.sdrWhiteNits)));
 				}
 				if(aI.hdrActive != null) {
-					aSB.append(", ").append(l(aI.hdrActive ? "HdrScreenOn" : "HdrScreenOff"));
+					aSB.append(", ").append(l(aI.hdrActive ? "HdrScreenOn" : Boolean.FALSE.equals(aI.hdrSupported) ? "HdrScreenNoPath" : "HdrScreenOff"));
 				}
 				if(aI.fromEdid) {
 					aSB.append(" ").append(l("HdrScreenEdid"));
@@ -255,8 +259,8 @@ public class MachineEvalGUI {
 			if(aI.main) {
 				aSB.append(" ").append(l("HdrScreenMain"));
 			}
-			//HDR now: Yes; capable but its state unknown (Linux): -; else No
-			int aSt = aHdr ? GPU : (aI.hdrCapable && aI.hdrActive == null && aI.potential <= 0 ? NA : NO);
+			//HDR now: Yes; capable but its state unknown (Linux): -; capable but HDR off in the system (Windows): Off; else (an HDR screen the system cannot send HDR to too) No
+			int aSt = aHdr ? GPU : (aI.hdrCapable && aI.hdrActive == null && aI.potential <= 0 ? NA : aI.canSwitchOn() ? OFF : NO);
 			hdrRow(aGrid, l("HdrScreen").replace("%N%", aAll.size() > 1 ? " "+aN : ""), aSt, aSB.toString());
 		}
 
@@ -274,7 +278,7 @@ public class MachineEvalGUI {
 		}
 		else {
 			aMonSt = NO;
-			aMonDetail = l(aMain != null && aMain.hdrCapable && Boolean.FALSE.equals(aMain.hdrActive) ? "HdrMonitorOff" : "HdrMonitorSdr");
+			aMonDetail = l(aMain != null && aMain.canSwitchOn() ? "HdrMonitorOff" : aMain != null && aMain.hdrCapable && Boolean.FALSE.equals(aMain.hdrSupported) ? "HdrMonitorNoPath" : "HdrMonitorSdr");
 			if(!aOtherHdr.isEmpty()) {
 				aMonDetail += " "+l("HdrMonitorMove").replace("%NAMES%", String.join(", ", aOtherHdr));
 			}
@@ -294,14 +298,14 @@ public class MachineEvalGUI {
 		return aV >= 10 ? String.format("%.0f", aV) : String.format("%.1f", aV);
 	}
 
-	/** Row of the HDR section: name, badge (GPU = Yes green, NO = No red, NA = - gray), details */
+	/** Row of the HDR section: name, badge (GPU = Yes green, NO = No red, NA = - gray, OFF = Off orange: capable, HDR off in the system), details */
 	void hdrRow(Composite aGrid, String aName, int aStatus, String aDetail) {
 		label(aGrid, aName, tde.gui.fontsSwt.robotoBold, SWT.NONE);
-		Label aS = label(aGrid, " "+l(aStatus == GPU ? "Yes" : aStatus == NO ? "No" : "Na")+" ", tde.gui.fontsSwt.robotoBold, SWT.CENTER);
+		Label aS = label(aGrid, " "+l(aStatus == GPU ? "Yes" : aStatus == NO ? "No" : aStatus == OFF ? "Off" : "Na")+" ", tde.gui.fontsSwt.robotoBold, SWT.CENTER);
 		GridData aSGD = new GridData();
-		aSGD.widthHint = 44;
+		aSGD.widthHint = Math.max(44, aS.computeSize(SWT.DEFAULT, SWT.DEFAULT).x);
 		aS.setLayoutData(aSGD);
-		aS.setBackground(aStatus == GPU ? green : aStatus == NA ? gray : red);
+		aS.setBackground(aStatus == GPU ? green : aStatus == NA ? gray : aStatus == OFF ? orange : red);
 		aS.setForeground(tde.gui.colorsSwt.WHITE);
 		Label aD = label(aGrid, aDetail, null, SWT.WRAP);
 		GridData aDGD = new GridData(GridData.FILL_HORIZONTAL);
@@ -321,7 +325,7 @@ public class MachineEvalGUI {
 		python = PythonAI.hasPython();
 		torchGpu = PythonAI.hasGpu();
 		onnxSupported = DepthEstimator.isPlatformSupported();
-		onnxGpu = onnxSupported && (mac ? aArm64 : DepthEstimator.useGpuRuntime());
+		onnxGpu = onnxSupported && DepthEstimator.hasGpuProvider();
 		long aRam = -1;
 		try {
 			aRam = ((com.sun.management.OperatingSystemMXBean)java.lang.management.ManagementFactory.getOperatingSystemMXBean()).getTotalMemorySize();
@@ -344,9 +348,26 @@ public class MachineEvalGUI {
 				capacity = Math.max(capacity, aTotal);
 				summary.add(l("Gpu").replace("%I%", aG[0]).replace("%NAME%", aG[1]).replace("%TOTAL%", gb(aTotal)).replace("%FREE%", gb(Long.parseLong(aG[3]))));
 			}
-			if(aGpus.isEmpty()) {
+			onnxCapacity = onnxGpu && DepthEstimator.useGpuRuntime() ? capacity : -1;
+			if(onnxGpu && com.cubaix.TDenlive.depth.OrtDirectML.isWanted()) {
+				//DirectML: any graphics card of Windows (the device is chosen by a measure at the loading of each model)
+				for(Object[] aG : com.cubaix.TDenlive.depth.OrtDirectML.windowsGpus()) {
+					long aMem = (Long)aG[1];
+					onnxCapacity = Math.max(onnxCapacity, aMem);
+					if(aGpus.isEmpty() || !aG[0].toString().toUpperCase().contains("NVIDIA")) {
+						summary.add(l("GpuOther").replace("%NAME%", aG[0].toString()).replace("%TOTAL%", aMem > 0 ? gb(aMem) : "?"));
+					}
+				}
+				if(onnxCapacity <= 0) {
+					onnxGpu = false;
+				}
+			}
+			if(aGpus.isEmpty() && !onnxGpu) {
 				summary.add(l("NoGpu"));
 			}
+		}
+		if(mac) {
+			onnxCapacity = onnxGpu ? capacity : -1;
 		}
 		if(!torchGpu && !onnxGpu) {
 			capacity = -1;
@@ -354,13 +375,14 @@ public class MachineEvalGUI {
 	}
 
 	/**
-	 * Model run by ONNX Runtime (Java): GPU by CUDA (NVIDIA) or WebGPU (Apple Silicon)
+	 * Model run by ONNX Runtime (Java): GPU by CUDA (NVIDIA), WebGPU (Apple Silicon) or DirectML (Windows, any GPU;
+	 * capacity: the dedicated memory of its best card, onnxCapacity)
 	 */
 	int onnx(long aNeed, boolean aGpuOnly) {
 		if(!onnxSupported) {
 			return NA;
 		}
-		if(onnxGpu && capacity >= aNeed) {
+		if(onnxGpu && onnxCapacity >= aNeed) {
 			return GPU;
 		}
 		return aGpuOnly ? NO : CPU;

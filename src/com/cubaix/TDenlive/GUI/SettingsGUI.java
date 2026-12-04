@@ -63,7 +63,8 @@ public class SettingsGUI {
 		addModeLine(TDConfig.PROCESSING_MODE_WORK, tde.gui.lngs.get("Config.WorkMode"));
 		addModeLine(TDConfig.PROCESSING_MODE_FULLSCREEN, tde.gui.lngs.get("Config.FullScreenMode"));
 		addModeLine(TDConfig.PROCESSING_MODE_RENDER, tde.gui.lngs.get("Config.RenderMode"));
-		
+		addVideoBufferLine();
+
 		Button aOk = new Button(shell, SWT.PUSH);
 		GridData aOGD = new GridData();
 		aOGD.heightHint = tde.gui.h(20);
@@ -155,6 +156,51 @@ public class SettingsGUI {
 		});
 	}
 	
+	/**
+	 * Images of each video decoded ahead while playing (TDConfig.videoBufferImages): the feeding buffer of the video
+	 * readers, and how long before their start the clips are prepared (medias.ClipPrefetcher)
+	 */
+	void addVideoBufferLine() {
+		Composite aBufC = new Composite(shell,SWT.NONE);
+		GridData aBCGD = new GridData(GridData.FILL_HORIZONTAL);
+		aBCGD.heightHint = tde.gui.h(25);
+		aBufC.setLayoutData(aBCGD);
+		tde.gui.applyColorFont(aBufC);
+		GridLayout aGL = new GridLayout(3, false);
+		tde.gui.applyNoMargin(aGL);
+		aBufC.setLayout(aGL);
+
+		CLabel aLabel = new CLabel(aBufC, SWT.NONE);
+		GridData aLGD = new GridData();
+		aLGD.heightHint = tde.gui.h(20);
+		aLabel.setLayoutData(aLGD);
+		aLabel.setText(tde.gui.lngs.get("Config.VideoBuffer"));
+		tde.gui.applyColorFont(aLabel);
+		tde.gui.tip(aLabel, "VideoBuffer");
+
+		Composite aSpace = new Composite(aBufC, SWT.SEPARATOR|SWT.FILL);
+		tde.gui.applyColorFont(aSpace);
+		GridData aSpaceGD = new GridData(GridData.FILL_HORIZONTAL);
+		aSpaceGD.heightHint = tde.gui.h(25);
+		aSpace.setLayoutData(aSpaceGD);
+
+		org.eclipse.swt.widgets.Spinner aSp = new org.eclipse.swt.widgets.Spinner(aBufC, SWT.BORDER);
+		GridData aSpGD = new GridData(GridData.HORIZONTAL_ALIGN_CENTER);
+		aSpGD.heightHint = tde.gui.h(20);
+		aSp.setLayoutData(aSpGD);
+		tde.gui.applyColorFont(aSp);
+		tde.gui.tip(aSp, "VideoBuffer");
+		aSp.setValues(tde.config.videoBuffer(), TDConfig.VIDEO_BUFFER_MIN, TDConfig.VIDEO_BUFFER_MAX, 0, 1, 5);
+		aSp.addListener(SWT.Modify, e -> {
+			int aN = aSp.getSelection();
+			if(aN != tde.config.videoBufferImages) {
+				//Read by the feeding of each reader at its next image: no restart needed
+				tde.config.videoBufferImages = aN;
+				tde.config.saveGeneral(tde.configPath);
+			}
+		});
+	}
+
 	void addModeLine(final int aMode,String aText) {
 		Composite aWorkC = new Composite(shell,SWT.NONE); 
 		GridData aWCGD = new GridData(GridData.FILL_HORIZONTAL);
@@ -195,8 +241,8 @@ public class SettingsGUI {
 				tde.config.processingResValues[aMode] = TDConfig.RESVALUES[processingRes.getSelectionIndex()];
 				processingRes.setText(TDConfig.RESSHORTNAMES[processingRes.getSelectionIndex()]);//Doesn't work if READ_ONLY !
 				tde.config.saveGeneral(tde.configPath);
-				if(aMode == TDConfig.PROCESSING_MODE_WORK && aOld != tde.config.processingResValues[aMode]) {
-					//Work copies of the videos at the new size
+				if((aMode == TDConfig.PROCESSING_MODE_WORK || aMode == TDConfig.PROCESSING_MODE_FULLSCREEN) && aOld != tde.config.processingResValues[aMode]) {
+					//Work copies of the videos at the new size (the monitor and the full screen player have their own)
 					com.cubaix.TDenlive.ffmpeg.VideoReader.workResChanged();
 				}
 			}
@@ -207,8 +253,8 @@ public class SettingsGUI {
 				tde.config.processingResValues[aMode] = TDConfig.RESVALUES[processingRes.getSelectionIndex()];
 				processingRes.setText(TDConfig.RESSHORTNAMES[processingRes.getSelectionIndex()]);//Doesn't work if READ_ONLY !
 				tde.config.saveGeneral(tde.configPath);
-				if(aMode == TDConfig.PROCESSING_MODE_WORK && aOld != tde.config.processingResValues[aMode]) {
-					//Work copies of the videos at the new size
+				if((aMode == TDConfig.PROCESSING_MODE_WORK || aMode == TDConfig.PROCESSING_MODE_FULLSCREEN) && aOld != tde.config.processingResValues[aMode]) {
+					//Work copies of the videos at the new size (the monitor and the full screen player have their own)
 					com.cubaix.TDenlive.ffmpeg.VideoReader.workResChanged();
 				}
 			}

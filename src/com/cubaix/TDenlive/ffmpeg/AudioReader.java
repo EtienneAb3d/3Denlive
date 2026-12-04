@@ -207,6 +207,7 @@ public class AudioReader extends Ffmpeg {
 			aCmdA.add("pipe:1");
 			System.out.println("cmd: "+String.join(" ", aCmdA));
 			p = new ProcessBuilder(aCmdA).start();
+			com.cubaix.TDenlive.utils.LowPriority.apply(p);//Background work
 			StreamReader aErr = new StreamReader(p.getErrorStream());
 			Thread aErrTh = new Thread(aErr);
 			aErrTh.setDaemon(true);

@@ -137,6 +137,19 @@ public class TDConfig {
 	public double origRatio = RATIOVALUES[RATIO_16_9];
 	public double outRatio = RATIOVALUES[RATIO_16_9];
 	public double outFps = 30;
+	//Images of each video decoded ahead while playing (feeding buffer of VideoReader; medias.ClipPrefetcher prepares
+	//the clips that long before their start at the 15 fps of the work copies); <videoBufferImages> of 3De.conf
+	public static final int VIDEO_BUFFER_DEFAULT = 3, VIDEO_BUFFER_MIN = 1, VIDEO_BUFFER_MAX = 30;
+	public int videoBufferImages = VIDEO_BUFFER_DEFAULT;
+	//Images per second of the HDR decoding of a work copy measured on this machine (ffmpeg.HdrDecodeBench, once: 
+	//<hdrDecodeFps> of 3De.conf, -1 = not measured yet; remove the tag to measure again). Below PLAY_FPS the HDR
+	//videos are read outside the rendering from their SDR work copy (VideoReader.hdrFromSdr())
+	public double hdrDecodeFps = -1;
+
+	/** videoBufferImages within its limits */
+	public int videoBuffer() {
+		return Math.max(VIDEO_BUFFER_MIN, Math.min(VIDEO_BUFFER_MAX, videoBufferImages));
+	}
 	
 	public int renderedDefaultRes = 5;//FullHD
 	//Dynamic range of the rendered videos (RendererGUI): SDR = H.264 8 bits, HLG / PQ = HDR HEVC 10 bits
@@ -200,6 +213,26 @@ public class TDConfig {
 					if("aiColorModel".equalsIgnoreCase(aT.tagName)) {
 						o++;
 						aiColorModel = aOs.elementAt(o) instanceof XmlTag ? "" : aOs.elementAt(o).text.trim();
+						continue;
+					}
+					if("hdrDecodeFps".equalsIgnoreCase(aT.tagName)) {
+						o++;
+						try {
+							hdrDecodeFps = Double.parseDouble(aOs.elementAt(o).text.trim());
+						}
+						catch(Throwable t) {
+							hdrDecodeFps = -1;
+						}
+						continue;
+					}
+					if("videoBufferImages".equalsIgnoreCase(aT.tagName)) {
+						o++;
+						try {
+							videoBufferImages = Integer.parseInt(aOs.elementAt(o).text.trim());
+						}
+						catch(Throwable t) {
+							videoBufferImages = VIDEO_BUFFER_DEFAULT;
+						}
 						continue;
 					}
 					if("aiSceneCos".equalsIgnoreCase(aT.tagName)) {
@@ -366,6 +399,10 @@ public class TDConfig {
 			aOut.write("<aiSceneInterp>"+aiSceneInterp+"</aiSceneInterp>\n");
 			aOut.write("<aiSceneDepth>"+aiSceneDepth+"</aiSceneDepth>\n");
 			aOut.write("<aiSceneCos>"+aiSceneCos+"</aiSceneCos>\n");
+			aOut.write("<videoBufferImages>"+videoBuffer()+"</videoBufferImages>\n");
+			if(hdrDecodeFps >= 0) {
+				aOut.write("<hdrDecodeFps>"+hdrDecodeFps+"</hdrDecodeFps>\n");
+			}
 			aOut.write("<aiSceneCut>"+aiSceneCut+"</aiSceneCut>\n");
 			aOut.write("<aiMaskModel>"+aiMaskModel+"</aiMaskModel>\n");
 			aOut.write("<aiAsrModel>"+aiAsrModel+"</aiAsrModel>\n");

@@ -66,6 +66,7 @@
 <EntrySet label="Config">
 	<entry label="Language">Lingua dell'interfaccia</entry>
 	<entry label="RenderDir">Cartella di rendering</entry>
+	<entry label="VideoBuffer">Immagini preparate in anticipo per video</entry>
 	<entry label="WorkMode">Configurazione di lavoro</entry>
 	<entry label="FullScreenMode">Configurazione di presentazione</entry>
 	<entry label="RenderMode">Configurazione del rendering finale</entry>
@@ -724,8 +725,8 @@
 	<entry label="Interrupted">Calcolo interrotto: le immagini già fatte sono conservate con il progetto.</entry>
 	<entry label="Follow">Mostrare le immagini in costruzione nel monitor</entry>
 	<entry label="AllClips">Queste impostazioni si applicheranno alle %N% clip interessate.</entry>
-	<entry label="NoGpu">Questa macchina non può eseguire il modello su una scheda grafica (Apple Silicon o NVIDIA con %GB% GB liberi): sul processore sarebbe troppo lento. I vuoti restano riempiti per interpolazione.</entry>
-	<entry label="OpenNoGpu">Questo progetto riempie i vuoti di %N% clip con l'IA, ma questa macchina non può eseguire il modello su una scheda grafica (Apple Silicon o NVIDIA con %GB% GB liberi). I vuoti restano riempiti per interpolazione; le impostazioni delle clip sono conservate nel progetto.</entry>
+	<entry label="NoGpu">Questa macchina non può eseguire il modello su una scheda grafica (%GB% GB liberi): sul processore sarebbe troppo lento. I vuoti restano riempiti per interpolazione.</entry>
+	<entry label="OpenNoGpu">Questo progetto riempie i vuoti di %N% clip con l'IA, ma questa macchina non può eseguire il modello su una scheda grafica (%GB% GB liberi). I vuoti restano riempiti per interpolazione; le impostazioni delle clip sono conservate nel progetto.</entry>
 	<entry label="OpenUnsupported">Questo progetto riempie i vuoti di %N% clip con l'IA, ma il riempimento dei vuoti con l'IA non è disponibile su questa piattaforma. I vuoti restano riempiti per interpolazione; le impostazioni delle clip sono conservate nel progetto.</entry>
 	<entry label="OpenMissing">Questo progetto riempie i vuoti di %N% clip con l'IA, ma mancano alcune delle sue immagini precalcolate (mai calcolate, calcolo interrotto o rimosse dalla cartella WorkCache del progetto). Avviare ora il loro precalcolo, o cambiare la configurazione (la stessa per tutte queste clip)?</entry>
 	<entry label="OpenStart">Avvia i precalcoli</entry>
@@ -1727,6 +1728,8 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="OnCpuMemory">In esecuzione sulla CPU: nessuna GPU con abbastanza memoria libera (al massimo %FREE% GB liberi, %GB% GB necessari)</entry>
 	<entry label="OnCpuNoGpu">In esecuzione sulla CPU: nessuna GPU utilizzabile</entry>
 	<entry label="OnCpuError">In esecuzione sulla CPU: la GPU ha avuto un errore</entry>
+	<entry label="OnCpuSlower">In esecuzione sulla CPU: qui è più veloce della/e scheda/e grafica/che per questo modello (misurato)</entry>
+	<entry label="GpuMeasured">Al primo caricamento del modello, le schede grafiche di questo computer vengono misurate rispetto al processore: si usa la più veloce.</entry>
 	<entry label="Show">Mostra la mappa di profondità</entry>
 	<entry label="ShowHoles">Mostra i buchi</entry>
 	<entry label="Computed">(calcolata)</entry>
@@ -1883,6 +1886,7 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="DisplayHdr">HDR, massimo sconosciuto</entry>
 	<entry label="DisplayHdrOn">- HDR attivo nel sistema</entry>
 	<entry label="DisplayHdrOff">- HDR disattivato nel sistema</entry>
+	<entry label="DisplayHdrNoPath">- la scheda grafica o la connessione non può inviargli HDR</entry>
 	<entry label="DisplayEdid">(secondo lo schermo)</entry>
 	<entry label="PeakInfo">Picco x%V% (%NITS% nit) - %P% % dei pixel sopra il bianco SDR</entry>
 	<entry label="Clipped">%P% % dei pixel tagliati al bianco SDR</entry>
@@ -2280,6 +2284,7 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="KeyNext">Vai al fotogramma chiave successivo</entry>
 
 	<entry label="RenderDir">Cartella in cui vengono scritti i video renderizzati e le viste salvate</entry>
+	<entry label="VideoBuffer">Numero di immagini di ogni video decodificate in anticipo durante la riproduzione; le clip che stanno per iniziare vengono preparate con lo stesso anticipo (a 15 immagini al secondo). Di più: riproduzione più regolare su una macchina veloce. Di meno: meno decodifica in concorrenza con il calcolo del montaggio su una macchina lenta. 3 per impostazione predefinita.</entry>
 	<entry label="ModeRes">Risoluzione di elaborazione di questa modalità</entry>
 	<entry label="ModeHdr">Profondità di colore di questa modalità (HDR è più preciso ma più lento)</entry>
 	<entry label="CloseWindow">Chiudi questa finestra</entry>
@@ -2495,6 +2500,7 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="Close">Chiudi</entry>
 	<entry label="System">Sistema: %OS% (%ARCH%), %CORES% core, %RAM% GB di memoria</entry>
 	<entry label="Gpu">GPU %I%: %NAME%, %TOTAL% GB (%FREE% GB liberi ora)</entry>
+	<entry label="GpuOther">GPU: %NAME%, %TOTAL% GB di memoria propria</entry>
 	<entry label="GpuMac">GPU: Apple Silicon, memoria unificata, circa %TOTAL% GB utilizzabili dai modelli</entry>
 	<entry label="NoGpu">Nessuna GPU utilizzabile dall'IA (NVIDIA o Apple Silicon): tutto è calcolato sulla CPU.</entry>
 	<entry label="Function">Funzione</entry>
@@ -2515,6 +2521,7 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="Cpu">CPU</entry>
 	<entry label="No">No</entry>
 	<entry label="Na">—</entry>
+	<entry label="Off">Disattivato</entry>
 	<entry label="TipGpu">Sulla GPU: %NEED% GB di memoria GPU necessari, %CAP% GB su questa macchina.</entry>
 	<entry label="TipCpu">Sulla CPU (molto più lento): %NEED% GB di memoria GPU necessari, %CAP% GB su questa macchina.</entry>
 	<entry label="TipCpuNoGpu">Sulla CPU (molto più lento): nessuna GPU che questo modello possa usare qui.</entry>
@@ -2532,12 +2539,14 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="HdrScreenSdrWhite">bianco SDR a %NITS% nit</entry>
 	<entry label="HdrScreenOn">HDR attivato nel sistema</entry>
 	<entry label="HdrScreenOff">HDR disattivato nel sistema (da attivare nelle impostazioni dello schermo)</entry>
+	<entry label="HdrScreenNoPath">HDR non attivabile: la scheda grafica o la connessione (cavo, porta) non può inviare HDR a questo schermo</entry>
 	<entry label="HdrScreenEdid">(secondo lo schermo; non si sa se l'HDR è attivato)</entry>
 	<entry label="HdrScreenMain">- finestra principale</entry>
 	<entry label="HdrMonitor">Visualizzazione HDR del monitor</entry>
 	<entry label="HdrMonitorNotHere">Non disponibile su questo sistema: il monitor è mostrato in SDR (il rendering HDR resta possibile).</entry>
 	<entry label="HdrMonitorYes">Il monitor mostra le immagini calcolate in HDR con le loro alte luci sullo schermo della finestra principale.</entry>
 	<entry label="HdrMonitorOff">Lo schermo della finestra principale può mostrare l'HDR, ma l'HDR è disattivato: attivarlo nelle impostazioni dello schermo del sistema.</entry>
+	<entry label="HdrMonitorNoPath">Lo schermo della finestra principale annuncia l'HDR, ma la scheda grafica o la connessione non può inviarglielo: le immagini calcolate in HDR sono compresse in SDR nel monitor.</entry>
 	<entry label="HdrMonitorSdr">Lo schermo della finestra principale mostra solo SDR: le immagini calcolate in HDR sono compresse in SDR nel monitor.</entry>
 	<entry label="HdrMonitorMove">Spostare la finestra principale su %NAMES% per vederle in HDR.</entry>
 	<entry label="HdrRead">Lettura delle sorgenti HDR</entry>

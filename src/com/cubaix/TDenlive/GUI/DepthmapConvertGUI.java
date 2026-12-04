@@ -370,9 +370,16 @@ public class DepthmapConvertGUI {
 		if(DepthEstimator.useGpuRuntime()) {
 			addLabel(aShell, lng("DepthConvert.NvidiaNote"), 0);
 		}
-		addLabel(aShell, aGpuFree >= 0
-				? lng("DepthConvert.GpuFree").replace("%GB%", DepthModel.gb(aGpuFree))
-				: lng("DepthConvert.GpuFreeUnknown"), 0);
+		if(aGpuFree >= 0) {
+			addLabel(aShell, lng("DepthConvert.GpuFree").replace("%GB%", DepthModel.gb(aGpuFree)), 0);
+		}
+		if(com.cubaix.TDenlive.depth.OrtDirectML.isWanted()) {
+			//DirectML: any graphics card, chosen by a measure at the first loading
+			addLabel(aShell, lng("DepthConvert.GpuMeasured"), 0);
+		}
+		else if(aGpuFree < 0) {
+			addLabel(aShell, lng("DepthConvert.GpuFreeUnknown"), 0);
+		}
 		addLabel(aShell, lng("DepthConvert.Cache"), 0);
 		if(force && ComputedDepthmap.find(tde, (StereoImage)clip.getMedia()) != null) {
 			addLabel(aShell, lng("DepthConvert.Replace"), 0);
@@ -676,6 +683,9 @@ public class DepthmapConvertGUI {
 		}
 		if(DepthEstimator.CPU_REASON_CUDA.equals(converter.cpuReason)) {
 			return lng("DepthConvert.OnCpuCuda");
+		}
+		if(DepthEstimator.CPU_REASON_GPU_SLOWER.equals(converter.cpuReason)) {
+			return lng("DepthConvert.OnCpuSlower");
 		}
 		return lng(DepthEstimator.CPU_REASON_GPU_ERROR.equals(converter.cpuReason) ? "DepthConvert.OnCpuError" : "DepthConvert.OnCpuNoGpu");
 	}

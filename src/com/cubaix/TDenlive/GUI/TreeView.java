@@ -112,18 +112,30 @@ public abstract class TreeView extends CompositePanel {
 		adaptSize();
 	}
 	
+	boolean adapting = false;
+
 	void adaptSize() {
-		if(tree == null) {
+		if(tree == null || adapting) {
 			return;
 		}
-		tree.computeSize(SWT.DEFAULT, SWT.DEFAULT);
-		Point aTreeSize = tree.getSize();
-		Rectangle aScrollSize = scroller.getClientArea();
-		int aMaxHeight = Math.max(aScrollSize.height, aTreeSize.y);
-		if(aTreeSize.x != aScrollSize.width || aTreeSize.y != aMaxHeight) {
-			tree.setSize (aScrollSize.width,aMaxHeight);
-			scroller.layout();
-			adaptSize();
+		//A few passes at most: on Windows the scroll bar shown / hidden by each size changes the client width again,
+		//which recursed without end (StackOverflowError); the resize events sent meanwhile are ignored
+		adapting = true;
+		try {
+			for(int i = 0;i < 4;i++) {
+				tree.computeSize(SWT.DEFAULT, SWT.DEFAULT);
+				Point aTreeSize = tree.getSize();
+				Rectangle aScrollSize = scroller.getClientArea();
+				int aMaxHeight = Math.max(aScrollSize.height, aTreeSize.y);
+				if(aTreeSize.x == aScrollSize.width && aTreeSize.y == aMaxHeight) {
+					break;
+				}
+				tree.setSize(aScrollSize.width, aMaxHeight);
+				scroller.layout();
+			}
+		}
+		finally {
+			adapting = false;
 		}
 	}
 

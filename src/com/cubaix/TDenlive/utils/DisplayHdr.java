@@ -44,12 +44,23 @@ public class DisplayHdr {
 		public boolean hdrCapable = false;
 		/** HDR on in the system (null: unknown) */
 		public Boolean hdrActive = null;
+		/**
+		 * The system can send HDR to the screen (graphics card, driver, connection; null: unknown) - Windows: the
+		 * advancedColorSupported of DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO; false: no HDR switch in the settings even
+		 * for a screen that announces HDR
+		 */
+		public Boolean hdrSupported = null;
 		/** True: read from the EDID of the screen (what it says it can do) */
 		public boolean fromEdid = false;
 		/** True: the screen holding the window given (queryAll()) */
 		public boolean main = false;
 		/** Luminance of the SDR white in nits, set by the system for the SDR content of an HDR screen (0: unknown) - Windows */
 		public double sdrWhiteNits = 0;
+		/** True: HDR capable and supported here, only off in the system (to switch on in its display settings) */
+		public boolean canSwitchOn() {
+			return hdrCapable && Boolean.FALSE.equals(hdrActive) && !Boolean.FALSE.equals(hdrSupported);
+		}
+
 		/** GDI name of the screen ("\\\\.\\DISPLAY1") - Windows */
 		String gdiName = "";
 
@@ -58,6 +69,9 @@ public class DisplayHdr {
 		 * with HDR on the largest luminance / the SDR white (80 nits when unknown), 1 with HDR off
 		 */
 		public double headroom() {
+			if(Boolean.FALSE.equals(hdrSupported) && potential <= 0) {
+				return 1;
+			}
 			if(potential > 0) {
 				return potential;
 			}
@@ -369,7 +383,7 @@ public class DisplayHdr {
 								aI.maxNits = aD.get(ValueLayout.JAVA_FLOAT, 140);
 								aI.hdrCapable = aI.hdrActive || aI.maxNits > 300;
 								try {
-									aI.sdrWhiteNits = sdrWhiteNits(aI.gdiName);
+									targetInfo(aI);
 								}
 								catch(Throwable t) {
 									t.printStackTrace(System.err);
@@ -397,11 +411,12 @@ public class DisplayHdr {
 	static MethodHandle getBufferSizes, queryDisplayConfig, getDeviceInfo;
 
 	/**
-	 * SDR white of the screen whose GDI name is aGdiName ("\\\\.\\DISPLAY1"), in nits (0: unknown): the active paths
-	 * of QueryDisplayConfig, the one whose source has that name, DISPLAYCONFIG_SDR_WHITE_LEVEL of its target
-	 * (1000 = 80 nits; Windows 10 1709+)
+	 * Target of the screen whose GDI name is aI.gdiName ("\\\\.\\DISPLAY1"): the active paths of QueryDisplayConfig, the
+	 * one whose source has that name; its DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO into hdrSupported (not supported: HDR
+	 * off), its DISPLAYCONFIG_SDR_WHITE_LEVEL into sdrWhiteNits (1000 = 80 nits; Windows 10 1709+)
 	 */
-	static double sdrWhiteNits(String aGdiName) throws Throwable {
+	static void targetInfo(Info aI) throws Throwable {
+		String aGdiName = aI.gdiName;
 		if(getDeviceInfo == null) {
 			Linker aL = Linker.nativeLinker();
 			SymbolLookup aUser = SymbolLookup.libraryLookup("user32.dll", Arena.global());
@@ -414,19 +429,19 @@ public class DisplayHdr {
 					, FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
 		}
 		final int QDC_ONLY_ACTIVE_PATHS = 2, PATH_SIZE = 72, MODE_SIZE = 64;
-		final int GET_SOURCE_NAME = 1, GET_SDR_WHITE_LEVEL = 11;
+		final int GET_SOURCE_NAME = 1, GET_ADVANCED_COLOR_INFO = 9, GET_SDR_WHITE_LEVEL = 11;
 		try(Arena aA = Arena.ofConfined()) {
 			MemorySegment aNP = aA.allocate(ValueLayout.JAVA_INT), aNM = aA.allocate(ValueLayout.JAVA_INT);
 			if((int)getBufferSizes.invokeExact(QDC_ONLY_ACTIVE_PATHS, aNP, aNM) != 0) {
-				return 0;
+				return;
 			}
 			int aNbP = aNP.get(ValueLayout.JAVA_INT, 0), aNbM = aNM.get(ValueLayout.JAVA_INT, 0);
 			if(aNbP <= 0) {
-				return 0;
+				return;
 			}
 			MemorySegment aPaths = aA.allocate((long)PATH_SIZE*aNbP, 8), aModes = aA.allocate((long)MODE_SIZE*Math.max(1, aNbM), 8);
 			if((int)queryDisplayConfig.invokeExact(QDC_ONLY_ACTIVE_PATHS, aNP, aPaths, aNM, aModes, MemorySegment.NULL) != 0) {
-				return 0;
+				return;
 			}
 			aNbP = aNP.get(ValueLayout.JAVA_INT, 0);
 			for(int p = 0;p < aNbP;p++) {
@@ -446,19 +461,27 @@ public class DisplayHdr {
 				if(!new String(aName).replace("\0", "").equalsIgnoreCase(aGdiName)) {
 					continue;
 				}
+				//DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO of the target: header + flags (bit 0 advancedColorSupported, bit 1
+				//advancedColorEnabled) + colorEncoding + bitsPerColorChannel
+				MemorySegment aC = aA.allocate(32, 8);
+				aC.set(ValueLayout.JAVA_INT, 0, GET_ADVANCED_COLOR_INFO);
+				aC.set(ValueLayout.JAVA_INT, 4, 32);
+				MemorySegment.copy(aPaths, aO+20, aC, 8, 12);//targetInfo.adapterId + id
+				if((int)getDeviceInfo.invokeExact(aC) == 0) {
+					aI.hdrSupported = (aC.get(ValueLayout.JAVA_INT, 20) & 1) != 0;
+				}
 				//DISPLAYCONFIG_SDR_WHITE_LEVEL of the target: header + ULONG
 				MemorySegment aW = aA.allocate(24, 8);
 				aW.set(ValueLayout.JAVA_INT, 0, GET_SDR_WHITE_LEVEL);
 				aW.set(ValueLayout.JAVA_INT, 4, 24);
 				MemorySegment.copy(aPaths, aO+20, aW, 8, 12);//targetInfo.adapterId + id
-				if((int)getDeviceInfo.invokeExact(aW) != 0) {
-					return 0;
+				if((int)getDeviceInfo.invokeExact(aW) == 0) {
+					long aLevel = Integer.toUnsignedLong(aW.get(ValueLayout.JAVA_INT, 20));
+					aI.sdrWhiteNits = aLevel > 0 ? aLevel*80.0/1000 : 0;
 				}
-				long aLevel = Integer.toUnsignedLong(aW.get(ValueLayout.JAVA_INT, 20));
-				return aLevel > 0 ? aLevel*80.0/1000 : 0;
+				return;
 			}
 		}
-		return 0;
 	}
 
 	//------------------------------------------------------------------ Linux

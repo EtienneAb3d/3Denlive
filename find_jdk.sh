@@ -3,8 +3,8 @@
 #
 #   find_java_bin <min major> <tool>   (tool: javac, java, jar...)
 # prints the bin/ folder holding that tool, or nothing. Searched in this order:
-#   $JAVA_HOME/bin, the tool on the PATH, JVMs/JDK/bin (./Install-Dev.sh --jdk-only),
-#   then the installed JDKs, most recent first: /usr/lib/jvm/*, /Library/Java/JavaVirtualMachines/*,
+#   JVMs/JDK/bin (the dev environment, ./Install-Dev.sh --jdk-only), $JAVA_HOME/bin, the tool on
+#   the PATH, then the installed JDKs, most recent first: /usr/lib/jvm/*, /Library/Java/JavaVirtualMachines/*,
 #   ~/Library/Java/JavaVirtualMachines/*, ~/.jdks/*, ~/.sdkman/candidates/java/*.
 
 # Major version of a java / javac binary (8 for 1.8), 0 when it cannot run
@@ -18,11 +18,10 @@ java_major() {
 
 find_java_bin() {
 	local min="$1" tool="$2" d onpath
-	local dirs=()
+	local dirs=("$ROOT/JVMs/JDK/bin")
 	[ -n "${JAVA_HOME:-}" ] && dirs+=("$JAVA_HOME/bin")
 	onpath="$(command -v "$tool" 2>/dev/null || true)"
 	[ -n "$onpath" ] && dirs+=("$(dirname "$onpath")")
-	dirs+=("$ROOT/JVMs/JDK/bin")
 	while IFS= read -r d; do dirs+=("$d"); done < <(
 		for d in /usr/lib/jvm/*/bin \
 			/Library/Java/JavaVirtualMachines/*/Contents/Home/bin \

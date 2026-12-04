@@ -245,15 +245,27 @@ public class StereoImage extends Media {
 		BufferedImage aOrig = loadImage(pathL,aProcessingMode,aTime,true);
 		int aWidth = aOrig.getWidth();
 		int aHeight = aOrig.getHeight();
-		loadedLeft = ImageUtils.createImage(aWidth, aHeight,origHdr || FloatDraw.isFloat(aOrig));
-		aG = (Graphics2D)loadedLeft.getGraphics();
-		FloatDraw.draw(aG, loadedLeft, aOrig, 0, 0, 0, 0);
-		aG.dispose();
-		if(com.cubaix.TDenlive.utils.Anaglyph.isAnaglyph(anaglyph)) {
+		boolean aFloat = origHdr || FloatDraw.isFloat(aOrig);
+		boolean aAnaglyph = com.cubaix.TDenlive.utils.Anaglyph.isAnaglyph(anaglyph);
+		//Decoded in HDR in linear light with its BT.2020 primaries: to BT.709 as a whole, before the views (not the HDR
+		//values expanded from the SDR copy: already in BT.709, VideoReader.hdrFromSdr())
+		boolean aTo709 = aAnaglyph && FloatDraw.isFloat(aOrig) && com.cubaix.TDenlive.utils.HdrImage.codedTransfer(pathL) != null
+				&& !(this instanceof StereoMovie && com.cubaix.TDenlive.ffmpeg.VideoReader.hdrFromSdr(tde, aProcessingMode));
+		if(aAnaglyph && !aTo709 && FloatDraw.isFloat(aOrig) == aFloat) {
+			//The views read the decoded image as it is: no copy (it is only needed to convert it in place, the image of
+			//the reader being kept and reused, or to make an 8-bit image float)
+			loadedLeft = aOrig;
+		}
+		else {
+			loadedLeft = ImageUtils.createImage(aWidth, aHeight,aFloat);
+			aG = (Graphics2D)loadedLeft.getGraphics();
+			FloatDraw.draw(aG, loadedLeft, aOrig, 0, 0, 0, 0);
+			aG.dispose();
+		}
+		if(aAnaglyph) {
 			//One file, both views taken from its color layers (the file read once)
 			BufferedImage aAna = loadedLeft;
-			if(FloatDraw.isFloat(aOrig) && com.cubaix.TDenlive.utils.HdrImage.codedTransfer(pathL) != null) {
-				//Decoded in HDR in linear light with its BT.2020 primaries: to BT.709 as a whole, before the views
+			if(aTo709) {
 				com.cubaix.TDenlive.utils.Anaglyph.bt2020To709(aAna);
 			}
 			loadedLeft = com.cubaix.TDenlive.utils.Anaglyph.view(aAna, anaglyph, true);

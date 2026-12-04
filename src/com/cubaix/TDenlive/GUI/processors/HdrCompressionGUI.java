@@ -176,7 +176,7 @@ public class HdrCompressionGUI extends ParamProcessorGUI {
 				aSB.append(lng("DisplayHdr"));
 			}
 			if(aI.hdrActive != null) {
-				aSB.append(' ').append(lng(aI.hdrActive ? "DisplayHdrOn" : "DisplayHdrOff"));
+				aSB.append(' ').append(lng(aI.hdrActive ? "DisplayHdrOn" : Boolean.FALSE.equals(aI.hdrSupported) ? "DisplayHdrNoPath" : "DisplayHdrOff"));
 			}
 			if(aI.fromEdid) {
 				aSB.append(' ').append(lng("DisplayEdid"));
