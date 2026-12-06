@@ -16,6 +16,19 @@ public class ImgsSwt {
 	public ImgsSwt(TDenlive aTDe) {
 		tde = aTDe;
 	}
+	/**
+	 * File name of an image of the icons got by getIcon() (AI assistant: what a button shows), null if another one
+	 */
+	public String nameOf(Image aI) {
+		for(java.util.Map.Entry<String,Image> aE : imgs.entrySet()) {
+			if(aE.getValue() == aI) {
+				String aN = aE.getKey();
+				return aN.startsWith("icons/") ? aN.substring(6) : aN;
+			}
+		}
+		return null;
+	}
+
 	public Image getIcon(String aFileName) {
 		return getImage("icons/"+aFileName);
 	}

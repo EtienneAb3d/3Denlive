@@ -25,7 +25,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.MenuItem;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.Scale;
 
 import com.cubaix.TDenlive.TDenlive;
@@ -532,7 +532,7 @@ public class TimeLineStackGUI extends CanvasPanel {
 	public void askDeleteLine(VideoTimeLine aTL) {
 		int aN = aTL.clipList.size();
 		if(aN > 0) {
-			MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
+			AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
 			aMB.setText(tde.gui.lngs.get("TimeLine.DeleteLineTitle"));
 			aMB.setMessage(tde.gui.lngs.get("TimeLine.DeleteLineNotEmpty").replace("%NAME%", aTL.getName()).replace("%N%", ""+aN));
 			if(aMB.open() != SWT.YES) {

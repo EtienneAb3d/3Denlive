@@ -30,7 +30,7 @@ import com.cubaix.TDenlive.xml.XmlTag;
  * A key may also hold the camera (Cam: free, or on the X / Y / Z axis of its target); none = the camera of the model.
  * And the lamp (model3d.Lamp: tied to the camera, or placed in the scene); none = the lamp of the model.
  */
-public class Objects3D extends Processor {
+public class Objects3D extends Processor implements Simulable {
 	//Camera modes: free (orbit), or looking along an axis (camera on +X, on top, on +Z of the target)
 	public static final int CAM_FREE = 0;
 	public static final int CAM_X = 1;
@@ -651,6 +651,8 @@ public class Objects3D extends Processor {
 			//Videos as textures: at the media time of the clip
 			aOpt.mode = aProcessingMode;
 			aOpt.timeMS = aMediaTime;
+			//The model turns around the target of its own camera, wherever the camera of the keys goes
+			aOpt.pivot = getBaseModel().getTarget();
 			//Both eyes at the same time
 			Renderer3D.Result[] aRs = Renderer3D.renderPair(aM, aRW, aRH, aSpin, aOpt);
 			BufferedImage aL = aRs[0].image;
@@ -671,5 +673,161 @@ public class Objects3D extends Processor {
 		catch(Throwable t) {
 			t.printStackTrace(System.err);
 		}
+	}
+	//Height of the images of the computations of the AI assistant (extent3D()): small, fast
+	public static final int TRY_H = 270;
+
+	/**
+	 * Extent of a 3D model in its clip at aT with a value applied (aFwd: forward, else scale; 0 / 1 = as it is), at a
+	 * small size: {part of the frame it takes = max(w / frame w, h / frame h) over a whole turn when it spins, else
+	 * at that time; 1 if it touches an edge; w %; h %}. Nothing changed.
+	 */
+	public double[] extent3D(com.cubaix.TDenlive.medias.Clip aClip,long aT,
+			boolean aFwd,double aV,double aRatio) {
+		return extent3D(aClip, aT, aFwd, aV, aRatio, null);
+	}
+	/**
+	 * The state of reference of the values forward / scale at aT: the model at the start of the clip (its first key);
+	 * the model of the media when aT is on that first key
+	 */
+	public com.cubaix.TDenlive.model3d.Model3D startRef(long aT) {
+		if(getNbKeys() <= 0 || isKeyAt(0, aT)) {
+			return getBaseModel().copy();
+		}
+		return modelForKey(0);
+	}
+	/** aRef not null: the value counted from it (absolute: the camera / the scales of aRef), else from the model at aT */
+	public double[] extent3D(com.cubaix.TDenlive.medias.Clip aClip,long aT,
+			boolean aFwd,double aV,double aRatio,com.cubaix.TDenlive.model3d.Model3D aRef) {
+		int aH = TRY_H, aW = Math.max(1, (int)Math.round(TRY_H*aRatio));
+		com.cubaix.TDenlive.model3d.Model3D aM = modelAt(aT);
+		if(aRef != null) {
+			if(aFwd) {
+				aM.targetX = aRef.targetX;
+				aM.targetY = aRef.targetY;
+				aM.targetZ = aRef.targetZ;
+				aM.yaw = aRef.yaw;
+				aM.pitch = aRef.pitch;
+				aM.distance = aRef.distance;
+			}
+			else {
+				for(com.cubaix.TDenlive.model3d.Object3D aO : aM.objects) {
+					com.cubaix.TDenlive.model3d.Object3D aR = aRef.findById(aO.id);
+					if(aO.parent < 0 && aR != null) {
+						aO.sx = aR.sx;
+						aO.sy = aR.sy;
+						aO.sz = aR.sz;
+					}
+				}
+			}
+		}
+		if(aFwd) {
+			double aYaw = Math.toRadians(aM.yaw);
+			double aPitch = Math.toRadians(Math.max(com.cubaix.TDenlive.model3d.Model3D.MIN_PITCH,
+					Math.min(com.cubaix.TDenlive.model3d.Model3D.MAX_PITCH, aM.pitch)));
+			double aShift = aV*aM.distance;
+			aM.targetX -= Math.cos(aPitch)*Math.sin(aYaw)*aShift;
+			aM.targetY -= Math.sin(aPitch)*aShift;
+			aM.targetZ -= Math.cos(aPitch)*Math.cos(aYaw)*aShift;
+		}
+		else {
+			for(com.cubaix.TDenlive.model3d.Object3D aO : aM.objects) {
+				if(aO.parent < 0) {
+					aO.sx *= aV;
+					aO.sy *= aV;
+					aO.sz *= aV;
+				}
+			}
+		}
+		com.cubaix.TDenlive.model3d.Renderer3D.Options aOpt = new com.cubaix.TDenlive.model3d.Renderer3D.Options();
+		aOpt.ss = 1;
+		aOpt.pivot = getBaseModel().getTarget();
+		long aMediaT = Math.max(0, aClip.mediaTimeMS(aT));
+		aOpt.timeMS = aMediaT;
+		int[] aU = null;
+		if(aM.spin != 0) {
+			for(int aDeg = 0;aDeg < 360;aDeg += 30) {
+				aU = com.cubaix.TDenlive.utils.ImageMeasure.union(aU, com.cubaix.TDenlive.utils.ImageMeasure.opaqueBox(com.cubaix.TDenlive.model3d.Renderer3D.render(aM, aW, aH, -1, aDeg, aOpt).image));
+			}
+		}
+		else {
+			com.cubaix.TDenlive.model3d.Renderer3D.Result[] aRs = com.cubaix.TDenlive.model3d.Renderer3D.renderPair(aM, aW, aH, 0, aOpt);
+			aU = com.cubaix.TDenlive.utils.ImageMeasure.union(com.cubaix.TDenlive.utils.ImageMeasure.opaqueBox(aRs[0].image), com.cubaix.TDenlive.utils.ImageMeasure.opaqueBox(aRs[1].image));
+		}
+		if(aU == null) {
+			return new double[] {0, 0, 0, 0};
+		}
+		return new double[] {Math.max(aU[2]/(double)aW, aU[3]/(double)aH), com.cubaix.TDenlive.utils.ImageMeasure.touches(aU, aW, aH) ? 1 : 0,
+				100.0*aU[2]/aW, 100.0*aU[3]/aH};
+	}
+	/**
+	 * The value (forward or scale) for which the model takes aFill of the frame (over a whole turn when it spins)
+	 * without touching an edge, by bisection on extent3D(): {value, part of the frame reached}
+	 */
+	public double[] fit3D(com.cubaix.TDenlive.medias.Clip aClip,long aT,
+			boolean aFwd,double aFill,double aRatio) {
+		com.cubaix.TDenlive.model3d.Model3D aRef = startRef(aT);
+		double aLo = aFwd ? -1.5 : 0.05, aHi = aFwd ? 0.9 : 20;
+		double aBest = aFwd ? aLo : aLo, aBestF = 0;
+		for(int i = 0;i < 18;i++) {
+			double aMid = aFwd ? (aLo+aHi)/2 : Math.sqrt(aLo*aHi);
+			double[] aE = extent3D(aClip, aT, aFwd, aMid, aRatio, aRef);
+			if(aE[1] == 0 && aE[0] <= aFill && aE[0] > 0) {
+				aBest = aMid;
+				aBestF = aE[0];
+				aLo = aMid;
+			}
+			else {
+				aHi = aMid;
+			}
+		}
+		return new double[] {aBest, aBestF};
+	}
+
+	@Override
+	public String[][] tools() {
+		return new String[][] {
+			{"fit", "fill=<0..1> by=forward|scale", "USE IT for a goal of size or edges (\"without touching the edges\": "
+				+"fill=0.9; \"fill the screen\": 0.95): the value of forward (toward the viewer; negative = farther back) or "
+				+"of scale (counted from the start of the clip, as edit_3d_clip at a time) for which the model takes that "
+				+"part of the frame without touching an edge, over a whole turn when it spins"},
+			{"extent", "forward=<list> or scale=<list>", "for each value (counted from the start of the clip): the part of "
+				+"the frame the model takes (over a whole turn when it spins) and whether it touches an edge"},
+		};
+	}
+
+	@Override
+	public String callTool(String aName,java.util.Map<String,String> aArgs,long aTime,java.util.function.Supplier<java.awt.image.BufferedImage> aInput) throws Exception {
+		Clip aClip = getClip();
+		double aRatio = tde.config.outRatio;
+		Model3D aRef = startRef(aTime);
+		if("fit".equals(aName)) {
+			double aFill = aArgs.get("fill") == null ? 0.9 : Double.parseDouble(aArgs.get("fill"));
+			if(aFill > 1.5) {
+				aFill /= 100;
+			}
+			boolean aFwd = aArgs.get("by") != null && aArgs.get("by").toLowerCase().startsWith("f");
+			double[] aFit = fit3D(aClip, aTime, aFwd, Math.min(0.99, aFill), aRatio);
+			double[] aE = extent3D(aClip, aTime, aFwd, aFit[0], aRatio, aRef);
+			return String.format(java.util.Locale.ROOT, "%s=%.3f (counted from the start of the clip): the model takes %.0f %% of the frame "
+					+"(w %.0f %%, h %.0f %%%s), %s", aFwd ? "forward" : "scale", aFit[0], aE[0]*100, aE[2], aE[3],
+					modelAt(aTime).spin != 0 ? ", over a whole turn" : "", aE[1] > 0 ? "TOUCHES AN EDGE" : "inside the frame");
+		}
+		if("extent".equals(aName)) {
+			boolean aFwd = aArgs.get("forward") != null;
+			java.util.List<Double> aVs = Simulable.values(aArgs.get(aFwd ? "forward" : "scale"));
+			if(aVs.isEmpty()) {
+				aVs.add(aFwd ? 0.0 : 1.0);
+			}
+			StringBuilder aSB = new StringBuilder();
+			for(double aV : aVs) {
+				double[] aE = extent3D(aClip, aTime, aFwd, aV, aRatio, aRef);
+				aSB.append(aSB.length() > 0 ? "; " : "").append(aFwd ? "forward=" : "scale=").append(aV)
+					.append(String.format(java.util.Locale.ROOT, ": %.0f %% of the frame (w %.0f %%, h %.0f %%), %s", aE[0]*100, aE[2], aE[3],
+						aE[1] > 0 ? "TOUCHES AN EDGE" : "inside"));
+			}
+			return aSB.toString()+(modelAt(aTime).spin != 0 ? " (over a whole turn)" : "");
+		}
+		throw new Exception("no tool "+aName);
 	}
 }

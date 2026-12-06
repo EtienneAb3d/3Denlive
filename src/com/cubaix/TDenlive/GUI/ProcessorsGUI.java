@@ -20,7 +20,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Event;
-import org.eclipse.swt.widgets.FileDialog;
+import com.cubaix.TDenlive.GUI.AppFileDialog;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Listener;
 
@@ -50,6 +50,9 @@ import com.cubaix.TDenlive.xml.XmlMinimalParser;
 import com.cubaix.TDenlive.xml.XmlObject;
 
 public class ProcessorsGUI extends CompositePanel {
+	//Data of the active checkbox of a processor: the processor (AI assistant)
+	public static final String PROC_ACTIVE_KEY = "3De.procActive";
+
 
 	public ProcessorsGUI(TDenlive aTDe, Composite aParent) {
 		super(aTDe, aParent);
@@ -315,6 +318,8 @@ public class ProcessorsGUI extends CompositePanel {
 				Button aActCB = new Button(aTitleC,SWT.CHECK);
 				tde.gui.applyColorFont(aActCB);
 				tde.gui.tip(aActCB, "ProcActive");
+				//Its processor, for the AI assistant (the check of a processor added: AssistantDriver.verifyProcessor())
+				aActCB.setData(PROC_ACTIVE_KEY, aP);
 				aActCB.setSelection(aP.isActive);
 				aActCB.addSelectionListener(new SelectionListener() {
 					@Override
@@ -550,7 +555,7 @@ public class ProcessorsGUI extends CompositePanel {
 	}
 	
 	void loadProcessor(Processor aP) {
-		FileDialog aFD = new FileDialog (tde.gui.shell, SWT.OPEN);
+		AppFileDialog aFD = new AppFileDialog (tde.gui.shell, SWT.OPEN);
 		String [] filterNames = new String [] {"Processor "+aP.getClassName()};
 		String [] filterExtensions = new String [] {"*.3Dp"};
 		String filterPath = tde.tdeDir;
@@ -574,7 +579,7 @@ public class ProcessorsGUI extends CompositePanel {
 	}
 
 	void saveProcessor(Processor aP) {
-		FileDialog aFD = new FileDialog (tde.gui.shell, SWT.SAVE);
+		AppFileDialog aFD = new AppFileDialog (tde.gui.shell, SWT.SAVE);
 		String [] filterNames = new String [] {"Processor "+aP.getClassName()};
 		String [] filterExtensions = new String [] {"*.3Dp"};
 		String filterPath = tde.tdeDir;

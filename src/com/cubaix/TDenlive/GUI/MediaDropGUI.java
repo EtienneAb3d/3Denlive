@@ -19,7 +19,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.Shell;
 
 import com.cubaix.TDenlive.TDConfig;
@@ -145,7 +145,7 @@ public class MediaDropGUI {
 		}
 		Shell aShell = aTDe.gui.shell;
 		if(!aIgnored.isEmpty()) {
-			MessageBox aMB = new MessageBox(aShell, SWT.ICON_WARNING | SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(aShell, SWT.ICON_WARNING | SWT.OK);
 			aMB.setText("3Denlive");
 			aMB.setMessage(aTDe.gui.lngs.get("MediaOpen.DropIgnored")+"\n\n"+String.join("\n", aIgnored));
 			aMB.open();
@@ -357,7 +357,7 @@ public class MediaDropGUI {
 		if(aOutside.isEmpty()) {
 			return false;
 		}
-		MessageBox aMB = new MessageBox(aShell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(aShell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 		aMB.setText(aTDe.gui.lngs.get("MediaOpen.CopyTitle"));
 		aMB.setMessage(aTDe.gui.lngs.get("MediaOpen.CopyAsk").replace("%DIR%", ProjectFiles.projectDir(aTDe))
 				+"\n\n"+String.join("\n", aOutside));

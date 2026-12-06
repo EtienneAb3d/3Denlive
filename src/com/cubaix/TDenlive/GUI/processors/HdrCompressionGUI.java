@@ -14,7 +14,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 
 import com.cubaix.TDenlive.TDenlive;
 import com.cubaix.TDenlive.GUI.HelpIcon;
@@ -141,7 +141,7 @@ public class HdrCompressionGUI extends ParamProcessorGUI {
 		if(wgt.isDisposed() || declined || monitorHdr()) {
 			return;
 		}
-		MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 		aMB.setText(lng("AskHdrTitle"));
 		aMB.setMessage(lng("AskHdr"));
 		if(aMB.open() == SWT.YES) {

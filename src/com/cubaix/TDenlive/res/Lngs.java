@@ -37,6 +37,13 @@ public class Lngs {
 		tde = aTDe;
 	}
 	
+	/**
+	 * Text of aLabel in the language aLng (no fallback), null if missing
+	 */
+	public static String text(String aLng,String aLabel) {
+		return LNGS.get(aLng.toUpperCase()+"."+aLabel);
+	}
+
 	public String get(String aLabel) {
 		String aValue = LNGS.get(tde.config.lng.toUpperCase()+"."+aLabel);
 		if(aValue != null) {

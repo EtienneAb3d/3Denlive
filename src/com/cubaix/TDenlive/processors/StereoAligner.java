@@ -607,13 +607,17 @@ public class StereoAligner extends Processor {
 		return new AffineTransform(aEye < 0 ? aGeo.left : aGeo.right);
 	}
 
+	//The crop box of a selected clip not drawn (the measures of the AI assistant: AssistantInquiry.measure())
+	public static volatile boolean hideBox = false;
+
 	@Override
 	public String stateAt(int aProcessingMode,long aTime) {
 		//computeGeometry() from these and the input size; the crop box shown depends on the selection of the clip
 		//(in the signature of the clip)
 		Key aK = getInterKeyGT(aTime);
 		return aK.xL+","+aK.yL+","+aK.xR+","+aK.yR+","+aK.wL+","+aK.hL+","+aK.wR+","+aK.hR+","+aK.rL+","+aK.rR
-				+","+secureCropLeft+","+secureCropRight+","+secureCropTop+","+secureCropBottom+","+secureResize+","+showSecureCropBox;
+				+","+secureCropLeft+","+secureCropRight+","+secureCropTop+","+secureCropBottom+","+secureResize+","+showSecureCropBox
+				+","+hideBox;
 	}
 
 	@Override
@@ -661,7 +665,7 @@ public class StereoAligner extends Processor {
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
 						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGL, aProcessedBIL, 0, aCropRect.y+aCropRect.height, aWidthOut, aHeightOut-(aCropRect.y+aCropRect.height));//Bottom
 					}
-					if(aMedia.selState > 0 && showSecureCropBox
+					if(aMedia.selState > 0 && showSecureCropBox && !hideBox
 							//Only in processing mode
 							&& aProcessingMode == TDConfig.PROCESSING_MODE_WORK) {
 						//Written directly on a float image (Java2D wraps the values above 1 of the tiles it draws on)
@@ -702,7 +706,7 @@ public class StereoAligner extends Processor {
 							|| aProcessingMode == TDConfig.PROCESSING_MODE_AUTOALIGN) {
 						com.cubaix.TDenlive.utils.FloatDraw.clearRect(aGR, aProcessedBIR, 0, aCropRect.y+aCropRect.height, aWidthOut, aHeightOut-(aCropRect.y+aCropRect.height));//Bottom
 					}
-					if(aMedia.selState > 0 && showSecureCropBox
+					if(aMedia.selState > 0 && showSecureCropBox && !hideBox
 							//Only in processing mode
 							&& aProcessingMode == TDConfig.PROCESSING_MODE_WORK) {
 						com.cubaix.TDenlive.utils.FloatDraw.drawRect(aGR, aProcessedBIR, aCropRect.x,aCropRect.y,aCropRect.width,aCropRect.height, Color.LIGHT_GRAY);

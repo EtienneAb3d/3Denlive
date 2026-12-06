@@ -9,7 +9,7 @@ import org.eclipse.swt.events.MouseListener;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.FileDialog;
+import com.cubaix.TDenlive.GUI.AppFileDialog;
 
 import com.cubaix.TDenlive.TDenlive;
 import com.cubaix.TDenlive.GUI.widgets.LabelKeyFrame;
@@ -123,7 +123,7 @@ public class ScripterGUI extends ProcessorGUI {
 	}
 	
 	String fileChoose() {
-		FileDialog aFD = new FileDialog (tde.gui.shell, SWT.OPEN);
+		AppFileDialog aFD = new AppFileDialog (tde.gui.shell, SWT.OPEN);
 		String [] filterNames = new String [] {"Script Files", "All Files (*)"};
 		String aExts = "*.bsh;";
 		String [] filterExtensions = new String [] {aExts+aExts.toUpperCase(), "*"};

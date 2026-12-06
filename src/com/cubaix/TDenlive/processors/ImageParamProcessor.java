@@ -16,7 +16,7 @@ import com.cubaix.TDenlive.utils.ImageUtils;
  * (Planes: R, G, B, A, 0..1, above 1 in HDR), the same parameters for both eyes. The sizes
  * in pixels of the parameters are given for an image of REF_H lines (scale())
  */
-public abstract class ImageParamProcessor extends ParamProcessor {
+public abstract class ImageParamProcessor extends ParamProcessor implements Simulable {
 	/** Lines of the image for which the pixel sizes of the parameters are given */
 	public static final double REF_H = 1080.0;
 
@@ -253,5 +253,64 @@ public abstract class ImageParamProcessor extends ParamProcessor {
 	public static double smoothStep(double aE0,double aE1,double aV) {
 		double aT = Math.max(0, Math.min(1, (aV-aE0)/(aE1-aE0)));
 		return aT*aT*(3-2*aT);
+	}
+
+	@Override
+	public String[][] tools() {
+		StringBuilder aSB = new StringBuilder();
+		for(Param aP : params()) {
+			aSB.append(aSB.length() > 0 ? ", " : "").append(aP.tag);
+		}
+		return new String[][] {
+			{"light", "<param>=<list of slider values> (params: "+aSB+")", "for each value of that slider (the others: their "
+				+"values at that time): the light of the image (mean luminance, dark 5 %, bright 95 %, saturation, part at the "
+				+"white), and the same without this processor"},
+		};
+	}
+
+	@Override
+	public String callTool(String aName,java.util.Map<String,String> aArgs,long aTime,java.util.function.Supplier<BufferedImage> aInput) throws Exception {
+		if(!"light".equals(aName)) {
+			throw new Exception("no tool "+aName);
+		}
+		BufferedImage aIn = aInput.get();
+		if(aIn == null) {
+			throw new Exception("no image entering the processor at that time");
+		}
+		//Reduced: about 360 lines
+		double aK = Math.min(1, 360.0/aIn.getHeight());
+		boolean aHdr = aIn.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferFloat;
+		BufferedImage aSmall = aK >= 1 ? aIn : com.cubaix.TDenlive.utils.ImageUtils.toRes(aIn, Math.max(1, (int)(aIn.getHeight()*aK)), aHdr, true, false);
+		Param[] aPs = params();
+		int aP = -1;
+		String aList = null;
+		for(int p = 0;p < aPs.length;p++) {
+			if(aArgs.get(aPs[p].tag) != null) {
+				aP = p;
+				aList = aArgs.get(aPs[p].tag);
+			}
+		}
+		double[] aBase = valuesAt(aTime);
+		StringBuilder aSB = new StringBuilder("without "+getClassName()+": "+describe(com.cubaix.TDenlive.utils.ImageMeasure.light(aSmall)));
+		java.util.List<Double> aVs = Simulable.values(aList);
+		if(aP < 0 || aVs.isEmpty()) {
+			Planes aPl = Planes.of(aSmall);
+			process(aPl, aBase, true, aSmall.getHeight()/REF_H, com.cubaix.TDenlive.TDConfig.PROCESSING_MODE_WORK, aTime);
+			return aSB.append("; with its values of that time: ").append(describe(com.cubaix.TDenlive.utils.ImageMeasure.light(aPl.toImage()))).toString();
+		}
+		for(double aSV : aVs) {
+			double[] aV = aBase.clone();
+			aV[aP] = aPs[aP].clamp(aSV/aPs[aP].div);
+			Planes aPl = Planes.of(aSmall);
+			process(aPl, aV, true, aSmall.getHeight()/REF_H, com.cubaix.TDenlive.TDConfig.PROCESSING_MODE_WORK, aTime);
+			aSB.append("; ").append(aPs[aP].tag).append("=").append((int)aSV).append(": ")
+				.append(describe(com.cubaix.TDenlive.utils.ImageMeasure.light(aPl.toImage())));
+		}
+		return aSB.toString();
+	}
+
+	static String describe(double[] aL) {
+		return String.format(java.util.Locale.ROOT, "luminance %.0f %% (dark %.0f %%, bright %.0f %%), saturation %.0f %%, %.1f %% at the white",
+				aL[0]*100, aL[1]*100, aL[2]*100, aL[3]*100, aL[4]*100);
 	}
 }

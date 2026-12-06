@@ -9,7 +9,7 @@ import org.eclipse.swt.graphics.Cursor;
 import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
-import org.eclipse.swt.widgets.ColorDialog;
+import com.cubaix.TDenlive.GUI.AppColorDialog;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 
@@ -144,7 +144,7 @@ public class ChromakeyGUI extends ProcessorGUI {
 			public void mouseUp(MouseEvent arg0) {}
 			@Override
 			public void mouseDown(MouseEvent arg0) {
-				ColorDialog aCD = new ColorDialog(tde.gui.shell);
+				AppColorDialog aCD = new AppColorDialog(tde.gui.shell);
 				int aColor = ck.getColor(lkf.getSelection());
 				RGB aRGB = new RGB(aColor>>16&0xFF,aColor>>8&0xFF,aColor&0xFF);
 				aRGB = aCD.open();

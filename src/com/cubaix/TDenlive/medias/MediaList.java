@@ -367,6 +367,14 @@ public class MediaList extends Drawable {
 		return null;
 	}
 
+	/** Bounds of the edit button (pencil) of aM, null when not drawn (AI assistant) */
+	public Rectangle editRect(Media aM) {
+		synchronized (trashRects) {
+			Rectangle aR = editRects.get(aM);
+			return aR == null ? null : new Rectangle(aR.x, aR.y, aR.width, aR.height);
+		}
+	}
+
 	/**
 	 * Media whose edit button is at (aX,aY) (control coordinates), null if none
 	 */
@@ -394,7 +402,7 @@ public class MediaList extends Drawable {
 	/**
 	 * Kind of media: 0 image, 1 video, 2 sound, 3 shapes, 4 3D model
 	 */
-	static int kindOf(Media aM) {
+	public static int kindOf(Media aM) {
 		if(aM instanceof AudioMedia) {
 			return 2;
 		}
@@ -410,7 +418,7 @@ public class MediaList extends Drawable {
 	/**
 	 * A stereo media (two views), else a plain image / video (the same file for both views)
 	 */
-	static boolean isStereo(Media aM) {
+	public static boolean isStereo(Media aM) {
 		if(aM instanceof ShapesMedia || aM instanceof Model3DMedia || aM instanceof SceneMedia) {
 			//Made in the application with depths
 			return true;

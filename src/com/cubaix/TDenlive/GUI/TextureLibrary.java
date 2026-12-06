@@ -11,9 +11,9 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.FileDialog;
+import com.cubaix.TDenlive.GUI.AppFileDialog;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 
 import com.cubaix.TDenlive.TDenlive;
 import com.cubaix.TDenlive.medias.ColorBck;
@@ -231,6 +231,7 @@ public class TextureLibrary {
 		aLGD.widthHint = THUMBS_PER_ROW * (THUMB + THUMB_GAP) + THUMB_GAP;
 		aLGD.heightHint = aRows * (THUMB + THUMB_GAP) + THUMB_GAP;
 		library.setLayoutData(aLGD);
+		library.setData(ASSISTANT_KEY, this);
 		tde.gui.applyColorFont(library);
 		library.addPaintListener(e -> {
 			if(thumbs == null) {
@@ -259,6 +260,84 @@ public class TextureLibrary {
 			}
 		});
 		updateName();
+	}
+
+	//Data of the canvas of the thumbnails: the library, for the AI assistant (AssistantDriver)
+	public static final String ASSISTANT_KEY = "assistantTextureLibrary";
+
+	/** Every texture of the library: its name, then its category (AI assistant) */
+	public java.util.List<String> allLabels() {
+		java.util.List<String> aL = new java.util.ArrayList<String>();
+		for(String aCat : ColorBck.Fill.categories()) {
+			for(String aT : ColorBck.Fill.texturesOf(aCat)) {
+				aL.add(label(tde, aT)+" ("+tde.gui.lngs.get("ColorBck.Cat_"+aCat)+")");
+			}
+		}
+		return aL;
+	}
+
+	/**
+	 * The texture named aName (its name in the language of the interface or in English, exact, else contained; or
+	 * its id), its category shown (as a choice in the category combo), its index there; -1 when none
+	 */
+	public int showTexture(String aName) {
+		String aL = aName.trim().toLowerCase().replaceAll("\\s*\\([^)]*\\)$", "");
+		String aFound = null;
+		String aCatFound = null;
+		for(int aPass = 0;aPass < 2 && aFound == null;aPass++) {
+			for(String aCat : ColorBck.Fill.categories()) {
+				for(String aT : ColorBck.Fill.texturesOf(aCat)) {
+					String aBase = ColorBck.Fill.baseName(aT);
+					String[] aNames = {label(tde, aT).toLowerCase(),
+							com.cubaix.TDenlive.res.Lngs.text("EN", "ColorBck.Tex_"+aBase).toLowerCase(), aBase.toLowerCase(), aT.toLowerCase()};
+					for(String aN : aNames) {
+						if(aPass == 0 ? aN.equals(aL) : aN.contains(aL)) {
+							aFound = aT;
+							aCatFound = aCat;
+							break;
+						}
+					}
+					if(aFound != null) {
+						break;
+					}
+				}
+				if(aFound != null) {
+					break;
+				}
+			}
+		}
+		if(aFound == null) {
+			return -1;
+		}
+		if(!aCatFound.equals(viewCategory)) {
+			showCategory(aCatFound);
+		}
+		return viewTextures.indexOf(aFound);
+	}
+
+	/** The category combo (AI assistant: chosen first, as the user does) */
+	public Combo categoryCombo() {
+		return categoryCombo;
+	}
+
+	/** Category of the texture aName, translated (null when none) */
+	public String categoryOf(String aName) {
+		String aKeep = viewCategory;
+		int aI = showTexture(aName);
+		String aCat = aI >= 0 ? viewCategory : null;
+		if(aKeep != null && !aKeep.equals(viewCategory)) {
+			showCategory(aKeep);
+		}
+		return aCat == null ? null : tde.gui.lngs.get("ColorBck.Cat_"+aCat);
+	}
+
+	/** Bounds of the thumbnail aI in the canvas */
+	public Rectangle thumbBounds(int aI) {
+		return thumbRect(aI);
+	}
+
+	public Canvas canvas() {
+		return library;
 	}
 
 	void showCategory(String aCategory) {
@@ -359,7 +438,7 @@ public class TextureLibrary {
 	 * An image of the disk as texture: put first in the FILES category, shown and selected
 	 */
 	void loadImage() {
-		FileDialog aFD = new FileDialog(parent.getShell(), SWT.OPEN);
+		AppFileDialog aFD = new AppFileDialog(parent.getShell(), SWT.OPEN);
 		aFD.setText(tde.gui.lngs.get(withMedias ? "Texture3D.LoadFile" : "ColorBck.LoadImage"));
 		String aExts = "*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.avif;*.bmp;*.gif;*.tif;*.tiff;*.pgm";
 		if(withMedias) {
@@ -380,7 +459,7 @@ public class TextureLibrary {
 		}
 		String aTexture = ColorBck.Fill.FILE + aPath;
 		if(ColorBck.Fill.bitmap(aTexture) == null) {
-			MessageBox aMB = new MessageBox(parent.getShell(), SWT.ICON_ERROR | SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(parent.getShell(), SWT.ICON_ERROR | SWT.OK);
 			aMB.setText(parent.getShell().getText());
 			aMB.setMessage(tde.gui.lngs.get("ColorBck.LoadError") + "\n" + aPath);
 			aMB.open();
@@ -470,7 +549,7 @@ public class TextureLibrary {
 				}
 				parent.getShell().setCursor(null);
 				if(aM == null) {
-					MessageBox aMB = new MessageBox(parent.getShell(), SWT.ICON_ERROR | SWT.OK);
+					AppMessageBox aMB = new AppMessageBox(parent.getShell(), SWT.ICON_ERROR | SWT.OK);
 					aMB.setText(parent.getShell().getText());
 					aMB.setMessage(tde.gui.lngs.get("ColorBck.LoadError") + "\n" + aPath);
 					aMB.open();

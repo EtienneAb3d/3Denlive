@@ -23,7 +23,7 @@ import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 
@@ -192,7 +192,7 @@ public class AiResultGUI {
 				AiClipGUI.running = false;
 				return;
 			}
-			MessageBox aMB = new MessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+			AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 			aMB.setText(shell.getText());
 			aMB.setMessage(lng("AI.ResultDiscardAsk"));
 			if(aMB.open() != SWT.YES) {

@@ -13,7 +13,7 @@ import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 
 import com.cubaix.TDenlive.TDenlive;
 import com.cubaix.TDenlive.medias.Clip;
@@ -415,7 +415,7 @@ public class MediaListGUI extends CanvasPanel {
 						: tde.gui.lngs.get("MediaTrash.UsedTexture3DOnly").replace("%s", aName)+"\n"+aT;
 			}
 			aMsg += "\n\n"+tde.gui.lngs.get("MediaTrash.Confirm");
-			MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_WARNING|SWT.YES|SWT.NO);
+			AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_WARNING|SWT.YES|SWT.NO);
 			aMB.setText(tde.gui.lngs.get("MediaTrash.Title"));
 			aMB.setMessage(aMsg);
 			if(aMB.open() != SWT.YES) {

@@ -11,7 +11,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 
@@ -115,7 +115,7 @@ public class SceneConvertGUI {
 			aMsg += "\n\n"+lng(aTDe, "AI.MusicDownload").replace("%GB%", DepthModel.gb(aDl));
 		}
 		aMsg += "\n\n"+lng(aTDe, aModel.licenceKey);
-		MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
 		aMB.setText(lng(aTDe, "SceneConvert.Title").replace("%MODEL%", lng(aTDe, aModel.key())));
 		aMB.setMessage(aMsg);
 		if(aMB.open() != SWT.YES) {
@@ -184,7 +184,7 @@ public class SceneConvertGUI {
 				}
 				aMsg += "\n"+lng(aTDe, aModel.licenceKey);
 			}
-			MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
+			AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
 			aMB.setText(lng(aTDe, "SceneConvert.OpenTitle"));
 			aMB.setMessage(aMsg);
 			if(aMB.open() != SWT.YES) {

@@ -12,7 +12,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.DirectoryDialog;
+import com.cubaix.TDenlive.GUI.AppDirectoryDialog;
 import org.eclipse.swt.widgets.Shell;
 
 import com.cubaix.TDenlive.TDConfig;
@@ -46,7 +46,7 @@ public class SettingsGUI {
 		aRB.addSelectionListener(new SelectionListener() {
 			@Override
 			public void widgetSelected(SelectionEvent arg0) {
-				DirectoryDialog aDD = new DirectoryDialog(shell, SWT.OPEN);
+				AppDirectoryDialog aDD = new AppDirectoryDialog(shell, SWT.OPEN);
 				aDD.setFilterPath(tde.renderDir);
 				String aDir = aDD.open();
 				if(aDir != null && !aDir.trim().isEmpty() && new File(aDir).exists()) {
@@ -64,6 +64,7 @@ public class SettingsGUI {
 		addModeLine(TDConfig.PROCESSING_MODE_FULLSCREEN, tde.gui.lngs.get("Config.FullScreenMode"));
 		addModeLine(TDConfig.PROCESSING_MODE_RENDER, tde.gui.lngs.get("Config.RenderMode"));
 		addVideoBufferLine();
+		addAssistantModelLine();
 
 		Button aOk = new Button(shell, SWT.PUSH);
 		GridData aOGD = new GridData();
@@ -197,6 +198,76 @@ public class SettingsGUI {
 				//Read by the feeding of each reader at its next image: no restart needed
 				tde.config.videoBufferImages = aN;
 				tde.config.saveGeneral(tde.configPath);
+			}
+		});
+	}
+
+	/**
+	 * Model of the AI assistant (TDConfig.aiAssistantModel): automatic (the largest that fits in the memory of this
+	 * machine, Assistant.choose()) or one of Assistant.MODELS, with the GPU memory it wants and whether it is
+	 * downloaded; a change is applied at once (AssistantGUI.modelChanged(): the model loaded unloaded)
+	 */
+	void addAssistantModelLine() {
+		Composite aAsC = new Composite(shell,SWT.NONE);
+		GridData aACGD = new GridData(GridData.FILL_HORIZONTAL);
+		aACGD.heightHint = tde.gui.h(25);
+		aAsC.setLayoutData(aACGD);
+		tde.gui.applyColorFont(aAsC);
+		GridLayout aGL = new GridLayout(3, false);
+		tde.gui.applyNoMargin(aGL);
+		aAsC.setLayout(aGL);
+
+		CLabel aLabel = new CLabel(aAsC, SWT.NONE);
+		GridData aLGD = new GridData();
+		aLGD.heightHint = tde.gui.h(20);
+		aLabel.setLayoutData(aLGD);
+		aLabel.setText(tde.gui.lngs.get("Config.AssistantModel"));
+		tde.gui.applyColorFont(aLabel);
+		tde.gui.tip(aLabel, "AssistantModel");
+
+		Composite aSpace = new Composite(aAsC, SWT.SEPARATOR|SWT.FILL);
+		tde.gui.applyColorFont(aSpace);
+		GridData aSpaceGD = new GridData(GridData.FILL_HORIZONTAL);
+		aSpaceGD.heightHint = tde.gui.h(25);
+		aSpace.setLayoutData(aSpaceGD);
+
+		Combo aModels = new Combo(aAsC, SWT.DROP_DOWN|SWT.READ_ONLY);
+		GridData aMGD = new GridData(GridData.HORIZONTAL_ALIGN_CENTER);
+		aMGD.heightHint = tde.gui.h(20);
+		aModels.setLayoutData(aMGD);
+		tde.gui.applyColorFont(aModels);
+		tde.gui.tip(aModels, "AssistantModel");
+		String aAuto = tde.gui.lngs.get("Config.AssistantAuto");
+		AssistantGUI aAG = tde.gui.assistantGUI;
+		com.cubaix.TDenlive.ai.Assistant.Model aNow = aAG == null ? null : aAG.chosenModel();
+		if(tde.config.aiAssistantModel.isEmpty() && aNow != null) {
+			aAuto += " : "+aNow.id;
+		}
+		aModels.add(aAuto);
+		aModels.select(0);
+		com.cubaix.TDenlive.ai.Assistant.Model[] aMs = com.cubaix.TDenlive.ai.Assistant.MODELS;
+		for(int m = 0;m < aMs.length;m++) {
+			com.cubaix.TDenlive.ai.Assistant.Model aM = aMs[m];
+			aModels.add(tde.gui.lngs.get("Config.AssistantModelItem").replace("%MODEL%", aM.repo.replaceAll("^.*/", ""))
+					.replace("%GPU%", com.cubaix.TDenlive.depth.DepthModel.gb(aM.gpuMemory()))
+					.replace("%STATE%", com.cubaix.TDenlive.ai.Assistant.isInstalled(aM, tde.tdeDir)
+							? tde.gui.lngs.get("Config.AssistantInstalled")
+							: tde.gui.lngs.get("Config.AssistantToDownload").replace("%SIZE%",
+									com.cubaix.TDenlive.depth.DepthModel.gb(aM.weights()))));
+			if(aM.id.equalsIgnoreCase(tde.config.aiAssistantModel)) {
+				aModels.select(m+1);
+			}
+		}
+		aModels.addListener(SWT.Selection, e -> {
+			int aSel = aModels.getSelectionIndex();
+			String aId = aSel <= 0 ? "" : aMs[aSel-1].id;
+			if(aId.equals(tde.config.aiAssistantModel)) {
+				return;
+			}
+			tde.config.aiAssistantModel = aId;
+			tde.config.saveGeneral(tde.configPath);
+			if(tde.gui.assistantGUI != null) {
+				tde.gui.assistantGUI.modelChanged();
 			}
 		});
 	}

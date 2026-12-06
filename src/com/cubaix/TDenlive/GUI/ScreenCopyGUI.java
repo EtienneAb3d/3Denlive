@@ -14,7 +14,7 @@ import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.MenuItem;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 
 import com.cubaix.TDenlive.TDConfig;
 import com.cubaix.TDenlive.TDenlive;
@@ -225,6 +225,156 @@ public class ScreenCopyGUI {
 		aTh.start();
 	}
 
+	/**
+	 * The image of the monitor (its media at the time cursor, in its processing mode, mixed by its view mode with
+	 * its zoom: what the monitor shows, at the size of the views) saved as a PNG into aOut, for the AI assistant.
+	 * Not on the UI thread (the media is computed under the lock of the monitor).
+	 * @throws Exception when the monitor shows nothing
+	 */
+	/**
+	 * The image of the monitor for the AI assistant, saved as a PNG into aOut. In a mode computed in HDR, its values
+	 * kept (no clipping at the SDR white), then the whole image brought to SDR by the default sigmoid of the HDR
+	 * compression (HdrCompression.compressDefault(): a normalized scale of light).
+	 * @return true if the image was normalized from HDR
+	 */
+	public static boolean monitorPng(TDenlive aTDe, java.io.File aOut) throws Exception {
+		TDeGUI aGUI = aTDe.gui;
+		MonitorGUI aMon = aGUI.monitorGUI;
+		if(aMon == null || aMon.media == null || aMon.mixer == null) {
+			throw new Exception("the monitor shows nothing");
+		}
+		Media aMedia = aMon.media;
+		int aMode = aMon.processingMode;
+		com.cubaix.TDenlive.processors.Mixer aMixer = aMon.mixer.copyMode();
+		aMixer.setZoom(aMon.mixer.getZoom());
+		aMixer.setX(aMon.mixer.getX());
+		aMixer.setY(aMon.mixer.getY());
+		BufferedImage aL, aR;
+		com.cubaix.TDenlive.processors.Inpainting.Precomputer.suspend();
+		try {
+			synchronized(aMon) {
+				//HDR values kept, normalized below
+				com.cubaix.TDenlive.processors.HdrCompression.monitorCopySdr = !aTDe.config.processingHdr[aMode];
+				try {
+					long aT = aMedia.getRequestedTimePosMS();
+					aMedia.reBuild(aMode, aT);
+					aL = aMedia.getFinalLeft(aMode, aT);
+					aR = aMedia.getFinalRight(aMode, aT);
+				}
+				finally {
+					com.cubaix.TDenlive.processors.HdrCompression.monitorCopySdr = null;
+				}
+			}
+		}
+		finally {
+			com.cubaix.TDenlive.processors.Inpainting.Precomputer.resume();
+			aGUI.display.asyncExec(aMon::redraw);
+		}
+		if(aL == null || aR == null) {
+			throw new Exception("the monitor shows nothing");
+		}
+		boolean aHdr = aL.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferFloat;
+		if(aHdr) {
+			aL = com.cubaix.TDenlive.processors.HdrCompression.compressDefault(aL);
+			aR = com.cubaix.TDenlive.processors.HdrCompression.compressDefault(aR);
+		}
+		Image aI = aMixer.mix2Swt(aL, aR, aMode, new Rectangle(0, 0, 2*aL.getWidth(), aL.getHeight()));
+		try {
+			org.eclipse.swt.graphics.ImageLoader aIL = new org.eclipse.swt.graphics.ImageLoader();
+			aIL.data = new ImageData[] {aI.getImageData()};
+			aIL.save(aOut.getAbsolutePath(), org.eclipse.swt.SWT.IMAGE_PNG);
+		}
+		finally {
+			aI.dispose();
+		}
+		return aHdr;
+	}
+
+	/**
+	 * The main window for the AI assistant (areaPng()), with the monitor shown in HDR put back at its place brought
+	 * to SDR by the default sigmoid (the capture of the system clips or misses the HDR layer). Not on the UI thread.
+	 * @return true if the monitor part was normalized from HDR
+	 */
+	public static boolean windowPng(TDenlive aTDe, Rectangle aR, java.io.File aOut) throws Exception {
+		Rectangle aMonR = new Rectangle(0, 0, 0, 0);
+		BufferedImage[] aMon = {null};
+		aTDe.gui.display.syncExec(() -> {
+			if(aTDe.gui.monitorGUI != null && aTDe.gui.monitorGUI.isHdrShown()) {
+				aMon[0] = aTDe.gui.monitorGUI.hdrShown(aMonR);
+			}
+		});
+		areaPng(aTDe, aR, aOut);
+		if(aMon[0] == null) {
+			return false;
+		}
+		BufferedImage aCap = javax.imageio.ImageIO.read(aOut);
+		if(aCap == null) {
+			return false;
+		}
+		BufferedImage aOut8 = new BufferedImage(aCap.getWidth(), aCap.getHeight(), BufferedImage.TYPE_INT_RGB);
+		java.awt.Graphics2D aG = aOut8.createGraphics();
+		try {
+			aG.drawImage(aCap, 0, 0, null);
+			BufferedImage aSdr = com.cubaix.TDenlive.processors.HdrCompression.compressDefault(aMon[0]);
+			//Points -> pixels of the capture (Retina: 2)
+			double aK = aCap.getWidth()/(double)aR.width;
+			java.awt.geom.AffineTransform aAT = java.awt.geom.AffineTransform.getTranslateInstance(
+					(aMonR.x-aR.x)*aK, (aMonR.y-aR.y)*aK);
+			aAT.scale(aMonR.width*aK/aSdr.getWidth(), aMonR.height*aK/aSdr.getHeight());
+			com.cubaix.TDenlive.utils.FloatDraw.draw(aG, aOut8, aSdr, aAT, 1f);
+		}
+		finally {
+			aG.dispose();
+		}
+		javax.imageio.ImageIO.write(aOut8, "png", aOut);
+		return true;
+	}
+
+	/**
+	 * The area aR of the screen (display coordinates: the main window) saved as a PNG into aOut, for the AI
+	 * assistant: macOS screencapture into the file, else (or when it fails) a copy of the display by SWT on the UI
+	 * thread. Not on the UI thread.
+	 */
+	public static void areaPng(TDenlive aTDe, Rectangle aR, java.io.File aOut) throws Exception {
+		aOut.delete();
+		if(isMac()) {
+			try {
+				Process aP = new ProcessBuilder("/usr/sbin/screencapture", "-x", "-t", "png", "-R"
+						, aR.x+","+aR.y+","+aR.width+","+aR.height, aOut.getAbsolutePath()).redirectErrorStream(true).start();
+				String aMsg = new String(aP.getInputStream().readAllBytes());
+				if(aP.waitFor() == 0 && aOut.length() > 0) {
+					return;
+				}
+				System.err.println("AI assistant: screencapture failed: "+aMsg.trim());
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+			}
+		}
+		Throwable[] aErr = {null};
+		aTDe.gui.display.syncExec(() -> {
+			org.eclipse.swt.widgets.Display aD = aTDe.gui.display;
+			Image aI = new Image(aD, aR.width, aR.height);
+			GC aGC = new GC(aD);
+			try {
+				aGC.copyArea(aI, aR.x, aR.y);
+				org.eclipse.swt.graphics.ImageLoader aIL = new org.eclipse.swt.graphics.ImageLoader();
+				aIL.data = new ImageData[] {aI.getImageData()};
+				aIL.save(aOut.getAbsolutePath(), org.eclipse.swt.SWT.IMAGE_PNG);
+			}
+			catch(Throwable t) {
+				aErr[0] = t;
+			}
+			finally {
+				aGC.dispose();
+				aI.dispose();
+			}
+		});
+		if(aErr[0] != null) {
+			throw new Exception("the window could not be captured: "+aErr[0]);
+		}
+	}
+
 	/** The main window of the application */
 	static void copyWindow(TDenlive aTDe, boolean aHdr) {
 		copyArea(aTDe, aTDe.gui.shell.getBounds(), aHdr);
@@ -405,7 +555,7 @@ public class ScreenCopyGUI {
 	}
 
 	static void error(TDenlive aTDe, String aMsg) {
-		MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_ERROR|SWT.OK);
+		AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_ERROR|SWT.OK);
 		aMB.setText("3Denlive");
 		aMB.setMessage(aTDe.gui.lngs.get("Copy.Failed")+"\n"+aMsg);
 		aMB.open();

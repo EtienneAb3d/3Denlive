@@ -19,7 +19,7 @@ import com.cubaix.TDenlive.utils.ImageUtils;
 import com.cubaix.TDenlive.xml.XmlObject;
 import com.cubaix.TDenlive.xml.XmlTag;
 
-public class Placer extends Processor {
+public class Placer extends Processor implements Simulable {
 	class Key{
 		double x = 0;
 		double y = 0;
@@ -359,4 +359,83 @@ public class Placer extends Processor {
 		}
 	}
 
+
+	/** Slider S (-10000..10000) -> scale, as PlacerGUI */
+	public static double bar2Scale(int aValue) {
+		if(aValue <= 0) {
+			return Math.pow(((aValue/10000.0)+1.0),2.0);
+		}
+		return 1.0+(Math.pow(((aValue/10000.0)+1.0),10.0)-1.0)/10;
+	}
+
+	public static int scale2bar(double aValue) {
+		if(aValue <= 1) {
+			return (int)((Math.pow(aValue,1/2.0)-1.0)*10000);
+		}
+		return (int)((Math.pow(((aValue-1.0)*10)+1.0,1/10.0)-1.0)*10000);
+	}
+
+	@Override
+	public String[][] tools() {
+		return new String[][] {
+			{"fit", "fill=<0..1>", "USE IT for a goal of size (\"half of the screen\": 0.5): the value of the slider S for "
+				+"which the image takes that part of the frame (its larger side), with X / Y of that time"},
+			{"box", "s=<list> (and x=, y= sliders; the others: the values at that time)", "for each value of the sliders "
+				+"S / X / Y: where the image is in the frame (x, y, w, h in % of the frame) and whether it goes out of it"},
+		};
+	}
+
+	/** Box of the content of an input image of aInW x aInH (content box aC) placed by (aX, aY, aS) in the frame */
+	double[] placed(int aInW,int aInH,int[] aC,double aX,double aY,double aS) {
+		//The frame of the montage, as process2Awt() (the image entering it comes from the monitor, WORK mode)
+		int aHO = tde.config.processingResValues[TDConfig.PROCESSING_MODE_WORK];
+		int aWO = (int)(tde.config.outRatio*aHO);
+		double aTX = aX*(aWO+aInW*aS)/2+aInW/2.0, aTY = aY*(aHO+aInH*aS)/2+aInH/2.0;
+		double aX0 = aTX+(aC[0]-aInW/2.0)*aS, aY0 = aTY+(aC[1]-aInH/2.0)*aS;
+		double aW = aC[2]*aS, aH = aC[3]*aS;
+		return new double[] {100*aX0/aWO, 100*aY0/aHO, 100*aW/aWO, 100*aH/aHO};
+	}
+
+	@Override
+	public String callTool(String aName,java.util.Map<String,String> aArgs,long aTime,java.util.function.Supplier<BufferedImage> aInput) throws Exception {
+		BufferedImage aIn = aInput.get();
+		if(aIn == null) {
+			throw new Exception("no image entering the Placer at that time");
+		}
+		int aInW = aIn.getWidth(), aInH = aIn.getHeight();
+		int[] aC = com.cubaix.TDenlive.utils.ImageMeasure.opaqueBox(aIn);
+		if(aC == null) {
+			return "the image entering the Placer is empty";
+		}
+		Key aK = getInterKeyGT(aTime);
+		if("fit".equals(aName)) {
+			double aFill = aArgs.get("fill") == null ? 0.9 : Double.parseDouble(aArgs.get("fill"));
+			if(aFill > 1.5) {
+				aFill /= 100;
+			}
+			double[] aB1 = placed(aInW, aInH, aC, 0, 0, 1);
+			double aS = aFill*100/Math.max(aB1[2], aB1[3]);
+			int aBar = scale2bar(aS);
+			double[] aB = placed(aInW, aInH, aC, aK.x, aK.y, bar2Scale(aBar));
+			return "S="+aBar+String.format(java.util.Locale.ROOT, " (scale %.2f): x %.0f, y %.0f, w %.0f, h %.0f %% of the frame", bar2Scale(aBar),
+					aB[0], aB[1], aB[2], aB[3])+(aB[0] < 0 || aB[1] < 0 || aB[0]+aB[2] > 100 || aB[1]+aB[3] > 100 ? ", GOES OUT OF THE FRAME" : ", inside");
+		}
+		if("box".equals(aName)) {
+			java.util.List<Double> aSs = Simulable.values(aArgs.get("s"));
+			if(aSs.isEmpty()) {
+				aSs.add((double)scale2bar(aK.scale));
+			}
+			java.util.List<Double> aXs = Simulable.values(aArgs.get("x")), aYs = Simulable.values(aArgs.get("y"));
+			StringBuilder aSB = new StringBuilder();
+			for(double aSV : aSs) {
+				double aX = aXs.isEmpty() ? aK.x : aXs.get(0)/10000.0, aY = aYs.isEmpty() ? aK.y : -aYs.get(0)/10000.0;
+				double[] aB = placed(aInW, aInH, aC, aX, aY, bar2Scale((int)aSV));
+				aSB.append(aSB.length() > 0 ? "; " : "").append("S=").append((int)aSV).append(String.format(java.util.Locale.ROOT,
+						": x %.0f, y %.0f, w %.0f, h %.0f %%", aB[0], aB[1], aB[2], aB[3]))
+					.append(aB[0] < 0 || aB[1] < 0 || aB[0]+aB[2] > 100 || aB[1]+aB[3] > 100 ? ", GOES OUT OF THE FRAME" : ", inside");
+			}
+			return aSB.toString();
+		}
+		throw new Exception("no tool "+aName);
+	}
 }

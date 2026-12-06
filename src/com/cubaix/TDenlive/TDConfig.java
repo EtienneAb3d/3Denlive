@@ -82,6 +82,8 @@ public class TDConfig {
 	public boolean aiSceneCut = false;
 	//Model of the AI masks (SAM 2.1, "" = the one advised for the hardware)
 	public String aiMaskModel = "";
+	//Model of the AI assistant (an id of ai.Assistant.MODELS: 8B, 4B, 2B), "" = chosen for the machine
+	public String aiAssistantModel = "";
 	//Speech panels (subtitles, voice translation): speech recognition and voice models ("": the advised ones),
 	//language spoken ("": recognized), subtitle languages (English names, comma separated; "-": the spoken one),
 	//language of the voice translation, original sound kept under the voice
@@ -285,6 +287,11 @@ public class TDConfig {
 						aiSceneDetail = aOs.elementAt(o) instanceof XmlTag ? "" : aOs.elementAt(o).text.trim();
 						continue;
 					}
+					if("aiAssistantModel".equalsIgnoreCase(aT.tagName)) {
+						o++;
+						aiAssistantModel = aOs.elementAt(o) instanceof XmlTag ? "" : aOs.elementAt(o).text.trim();
+						continue;
+					}
 					if("aiMaskModel".equalsIgnoreCase(aT.tagName)) {
 						o++;
 						aiMaskModel = aOs.elementAt(o) instanceof XmlTag ? "" : aOs.elementAt(o).text.trim();
@@ -405,6 +412,7 @@ public class TDConfig {
 			}
 			aOut.write("<aiSceneCut>"+aiSceneCut+"</aiSceneCut>\n");
 			aOut.write("<aiMaskModel>"+aiMaskModel+"</aiMaskModel>\n");
+			aOut.write("<aiAssistantModel>"+aiAssistantModel+"</aiAssistantModel>\n");
 			aOut.write("<aiAsrModel>"+aiAsrModel+"</aiAsrModel>\n");
 			aOut.write("<aiTtsModel>"+aiTtsModel+"</aiTtsModel>\n");
 			aOut.write("<aiSpokenLang>"+aiSpokenLang+"</aiSpokenLang>\n");

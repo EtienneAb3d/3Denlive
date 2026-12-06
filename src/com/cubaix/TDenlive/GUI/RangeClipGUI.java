@@ -9,7 +9,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 
@@ -55,7 +55,7 @@ public class RangeClipGUI {
 			return;
 		}
 		if(!aTDe.timeLineStack.hasTimeRange() && aTDe.selected.clips.isEmpty()) {
-			MessageBox aMB = new MessageBox(aGui.shell, SWT.ICON_WARNING|SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(aGui.shell, SWT.ICON_WARNING|SWT.OK);
 			aMB.setMessage(aGui.lngs.get("Monitor.RangeClipNoRange"));
 			aMB.open();
 			return;
@@ -272,7 +272,7 @@ public class RangeClipGUI {
 			tde.gui.mediaListGUI.redraw();
 		}
 		if(aError != null) {
-			MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_ERROR|SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_ERROR|SWT.OK);
 			aMB.setMessage(tde.gui.lngs.get("Monitor.RangeClipError")+"\n"+aError);
 			aMB.open();
 		}

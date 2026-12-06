@@ -21,13 +21,13 @@ public class MonitorRulerGUI {
 	//Text of the precomputation of the AI hole filling (clickable), null if not drawn
 	volatile org.eclipse.swt.graphics.Rectangle inpaintBounds = null;
 	//Room for half the cursor at both ends
-	static final int MARGIN = 8;
+	public static final int MARGIN = 8;
 	//Graduation steps, the first whose labels do not overlap is taken
 	static final long[] STEPS_MS = {10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 15000, 30000
 			, 60000, 120000, 300000, 600000, 900000, 1800000, 3600000};
 
 	TDenlive tde = null;
-	Canvas canvas = null;
+	public Canvas canvas = null;
 	boolean dragging = false;
 	//The playing was suspended by the click: it goes on from the new position at the release
 	boolean resumeAfterDrag = false;

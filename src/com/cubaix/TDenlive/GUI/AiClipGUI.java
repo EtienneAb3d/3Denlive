@@ -27,12 +27,12 @@ import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.FileDialog;
+import com.cubaix.TDenlive.GUI.AppFileDialog;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.MenuItem;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Spinner;
@@ -304,7 +304,7 @@ public class AiClipGUI {
 	}
 
 	static void message(TDenlive aTDe,int aIcon,String aText) {
-		MessageBox aMB = new MessageBox(aTDe.gui.shell, aIcon|SWT.OK);
+		AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, aIcon|SWT.OK);
 		aMB.setText(aTDe.gui.lngs.get("AI.Title"));
 		aMB.setMessage(aText);
 		aMB.open();
@@ -792,7 +792,7 @@ public class AiClipGUI {
 		if(aBytes <= 0) {
 			return true;
 		}
-		MessageBox aMB = new MessageBox(aParent, SWT.ICON_QUESTION | SWT.OK | SWT.CANCEL);
+		AppMessageBox aMB = new AppMessageBox(aParent, SWT.ICON_QUESTION | SWT.OK | SWT.CANCEL);
 		aMB.setText(lng("AI.Title"));
 		String aWarn = llmWarning();
 		aMB.setMessage(lng("AI.ExtendDownload").replace("%GB%", DepthModel.gb(aBytes))+(aWarn == null ? "" : "\n\n"+aWarn));
@@ -841,7 +841,7 @@ public class AiClipGUI {
 			long aBytes = PromptExtender.bytesToInstall(tde.tdeDir);
 			String aWarn = llmWarning(true);
 			if(aBytes > 0) {
-				MessageBox aMB = new MessageBox(aShell, SWT.ICON_QUESTION | SWT.OK | SWT.CANCEL);
+				AppMessageBox aMB = new AppMessageBox(aShell, SWT.ICON_QUESTION | SWT.OK | SWT.CANCEL);
 				aMB.setText(lng("AI.Title"));
 				aMB.setMessage(lng("AI.ImageLlmDownload").replace("%GB%", DepthModel.gb(aBytes))+(aWarn == null ? "" : "\n\n"+aWarn));
 				if(aMB.open() != SWT.OK) {
@@ -854,7 +854,7 @@ public class AiClipGUI {
 				return true;
 			}
 			if(aWarn != null && !imageLlmConfirmed) {
-				MessageBox aMB = new MessageBox(aShell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
+				AppMessageBox aMB = new AppMessageBox(aShell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
 				aMB.setText(lng("AI.Title"));
 				aMB.setMessage(lng("AI.ImageLlmLimits").replace("%WARN%", aWarn));
 				if(aMB.open() != SWT.OK) {
@@ -1739,7 +1739,7 @@ public class AiClipGUI {
 		aOpen.addSelectionListener(new SelectionAdapter() {
 			@Override
 			public void widgetSelected(SelectionEvent e) {
-				FileDialog aFD = new FileDialog(aPanel.getShell(), SWT.OPEN);
+				AppFileDialog aFD = new AppFileDialog(aPanel.getShell(), SWT.OPEN);
 				aFD.setText(lng("AI.SceneOpen"));
 				aFD.setFilterNames(new String[] {lng("AI.SceneFilter")});
 				aFD.setFilterExtensions(new String[] {"*.ply;*.PLY"});
@@ -1940,7 +1940,7 @@ public class AiClipGUI {
 			fit(aParent);
 		};
 		aChoose.addListener(SWT.Selection, e -> {
-			FileDialog aFD = new FileDialog(aParent.getShell(), SWT.OPEN);
+			AppFileDialog aFD = new AppFileDialog(aParent.getShell(), SWT.OPEN);
 			aFD.setText(lng("AI.MaskSource"));
 			aFD.setFilterNames(new String[] {lng("AI.ImageFilter")});
 			String aExts = "*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif;"+VIDEO_EXTS;
@@ -2492,7 +2492,7 @@ public class AiClipGUI {
 			}
 		};
 		aChoose.addListener(SWT.Selection, e -> {
-			FileDialog aFD = new FileDialog(aParent.getShell(), SWT.OPEN);
+			AppFileDialog aFD = new AppFileDialog(aParent.getShell(), SWT.OPEN);
 			aFD.setText(lng("AI.SpeechSource"));
 			aFD.setFilterNames(new String[] {lng("AI.SpeechFilter")});
 			String aExts = VIDEO_EXTS+SOUND_EXTS;
@@ -2566,7 +2566,7 @@ public class AiClipGUI {
 			aRow.layout(true);
 		};
 		aChoose.addListener(SWT.Selection, e -> {
-			FileDialog aFD = new FileDialog(aParent.getShell(), SWT.OPEN);
+			AppFileDialog aFD = new AppFileDialog(aParent.getShell(), SWT.OPEN);
 			aFD.setText(lng("AI.SpeechOwnSubs"));
 			aFD.setFilterNames(new String[] {lng("Subtitles.Files"), "*"});
 			aFD.setFilterExtensions(new String[] {"*.srt;*.vtt;*.SRT;*.VTT", "*"});
@@ -3123,7 +3123,7 @@ public class AiClipGUI {
 				if(aBefore != null && !aBefore.getAsBoolean()) {
 					return;
 				}
-				FileDialog aFD = new FileDialog(aShell.getShell(), SWT.OPEN);
+				AppFileDialog aFD = new AppFileDialog(aShell.getShell(), SWT.OPEN);
 				aFD.setText(lng("AI.Image"));
 				aFD.setFilterNames(new String[] {lng("AI.ImageFilter")});
 				String aExts = "*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif;"+VIDEO_EXTS;

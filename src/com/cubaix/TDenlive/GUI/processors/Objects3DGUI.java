@@ -32,12 +32,12 @@ import com.cubaix.TDenlive.processors.Processor;
 public class Objects3DGUI extends ProcessorGUI implements Model3DView.Source {
 	Objects3D ob = null;
 	Composite wgt = null;
-	LabelKeyFrame lkf = null;
-	Model3DView view = null;
-	Tree tree = null;
+	public LabelKeyFrame lkf = null;
+	public Model3DView view = null;
+	public Tree tree = null;
 	String treeSignature = null;
 	HashSet<Integer> collapsed = new HashSet<Integer>();
-	Spinner[][] spinners = new Spinner[3][3];
+	public Spinner[][] spinners = new Spinner[3][3];
 	Button[] toolButtons = new Button[3];
 	Button[] axisButtons = new Button[4];
 	Button snapCheck = null;
@@ -49,7 +49,7 @@ public class Objects3DGUI extends ProcessorGUI implements Model3DView.Source {
 	//Keys changed by the current camera action (orbit, pan, zoom...)
 	Vector<Integer> camKeys = null;
 	//Model shown at the time cursor (or the main selected key), the camera of the view
-	Model3D model = null;
+	public Model3D model = null;
 	Model3D camera = null;
 	//Keys changed by the current action
 	Vector<Integer> editKeys = new Vector<Integer>();
@@ -220,7 +220,7 @@ public class Objects3DGUI extends ProcessorGUI implements Model3DView.Source {
 		}
 	}
 
-	void refreshPanel() {
+	public void refreshPanel() {
 		if(wgt.isDisposed()) {
 			return;
 		}
@@ -302,6 +302,41 @@ public class Objects3DGUI extends ProcessorGUI implements Model3DView.Source {
 	/**
 	 * Camera of the view changed: the same camera in the selected keys, else in the key at the time cursor
 	 */
+	/**
+	 * The camera brought nearer to the scene by aPart of its distance (negative: farther), the screen plane kept at
+	 * the same distance from it: the target moved away along the view by that much. The objects come out of the
+	 * screen toward the viewer (stereo: in front of the screen plane) and grow. In the keys as a move of the view.
+	 */
+	public void dolly(double aPart) {
+		dolly(aPart, null);
+	}
+
+	/**
+	 * The same from the camera of aRef (absolute: the camera of aRef brought nearer by aPart; null = from the camera
+	 * of now, relative)
+	 */
+	public void dolly(double aPart,Model3D aRef) {
+		if(aRef != null) {
+			camera.targetX = aRef.targetX;
+			camera.targetY = aRef.targetY;
+			camera.targetZ = aRef.targetZ;
+			camera.yaw = aRef.yaw;
+			camera.pitch = aRef.pitch;
+			camera.distance = aRef.distance;
+		}
+		double aYaw = Math.toRadians(camera.yaw);
+		double aPitch = Math.toRadians(Math.max(Model3D.MIN_PITCH, Math.min(Model3D.MAX_PITCH, camera.pitch)));
+		//From the target to the camera
+		double[] aD = {Math.cos(aPitch)*Math.sin(aYaw), Math.sin(aPitch), Math.cos(aPitch)*Math.cos(aYaw)};
+		double aShift = aPart*camera.distance;
+		camera.targetX -= aD[0]*aShift;
+		camera.targetY -= aD[1]*aShift;
+		camera.targetZ -= aD[2]*aShift;
+		cameraChanged(true);
+		refreshModel();
+		view.redraw();
+	}
+
 	@Override
 	public void cameraChanged(boolean aFinal) {
 		if(camKeys == null) {

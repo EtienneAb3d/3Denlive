@@ -13,7 +13,7 @@ import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
-import org.eclipse.swt.widgets.ColorDialog;
+import com.cubaix.TDenlive.GUI.AppColorDialog;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Event;
@@ -38,6 +38,7 @@ import com.cubaix.TDenlive.shapes.ShapeText;
  * undo / redo, stereo preview in the mode of the monitor. open() returns the model, or null if canceled.
  */
 public class Model3DGUI implements Model3DView.Source {
+	public static final String ASSISTANT_KEY = "assistantModel3DGUI";
 	static final int MAX_UNDO = 200;
 	static final int[] PALETTE = {0x4A90D9, 0xE8604C, 0x5CB85C, 0xF0AD4E, 0x9B59B6, 0x1ABC9C, 0xE74C3C, 0xF1C40F, 0xDDE3E8, 0x34495E};
 
@@ -205,6 +206,8 @@ public class Model3DGUI implements Model3DView.Source {
 	void createContents() {
 		shell = new Shell(tde.gui.shell, SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL | SWT.RESIZE);
 		shell.setText(l("Title"));
+		//The modeler, for the gesture build_3d_model of the AI assistant (AssistantDriver)
+		shell.setData(ASSISTANT_KEY, this);
 		shell.setLayout(new GridLayout(2, false));
 		shell.addListener(SWT.Traverse, e -> {
 			//ESC is for the editor (selection), not to close
@@ -1002,7 +1005,7 @@ public class Model3DGUI implements Model3DView.Source {
 		if(aM == null) {
 			return;
 		}
-		ColorDialog aCD = new ColorDialog(shell);
+		AppColorDialog aCD = new AppColorDialog(shell);
 		aCD.setRGB(new RGB((aM.color >> 16) & 0xFF, (aM.color >> 8) & 0xFF, aM.color & 0xFF));
 		RGB aRGB = aCD.open();
 		if(aRGB == null) {

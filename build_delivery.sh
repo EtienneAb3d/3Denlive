@@ -4,7 +4,7 @@
 #   permissions of the launcher, ffmpeg and jre/bin/*, and the runtime symlinks)
 #   3Denlive<config>.zip    for Win-x64
 # Each archive holds a 3Denlive<config>/ folder with the app jar and libraries, the
-# platform SWT, lumas/ and frames/, the platform ffmpeg (ffmpeg/), the Java runtime
+# platform SWT, lumas/, frames/ and Assistant/, the platform ffmpeg (ffmpeg/), the Java runtime
 # (jre/) and a launcher using that runtime (3Denlive.sh, or 3Denlive.bat on Windows).
 #
 # Usage: ./build_delivery.sh [config...]
@@ -106,6 +106,8 @@ for c in "${CONFIGS[@]}"; do
 	cp "$BUILD/3Denlive.jar" "$stage/"
 	for j in "${COMMON_JARS[@]}"; do cp "$DISTRIB/$j" "$stage/"; done
 	cp -RP "$DISTRIB/lumas" "$DISTRIB/frames" "$stage/"
+	# Documentation of the AI assistant (Markdown readable by the user, read by the assistant)
+	cp -RP "$DISTRIB/Assistant" "$stage/"
 	# Objects of the library of the 3D modeler with their thumbnails (Install-Dev.sh --objects-only);
 	# without them the application downloads each object at its first use
 	if [ -d "$DISTRIB/objects3d/thumbs" ]; then

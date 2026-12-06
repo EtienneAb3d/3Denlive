@@ -16,8 +16,8 @@ import org.eclipse.swt.events.SelectionListener;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
-import org.eclipse.swt.widgets.FileDialog;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppFileDialog;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.Shell;
 
 import com.cubaix.TDenlive.TDConfig;
@@ -78,7 +78,7 @@ public class OpenMediaGUI {
 									@Override
 									public void run() {
 										if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
-											MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
+											AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 										    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
 										    int rc = messageBox.open();
 										}
@@ -124,7 +124,7 @@ public class OpenMediaGUI {
 									@Override
 									public void run() {
 										if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
-											MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
+											AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 										    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
 										    int rc = messageBox.open();
 										}
@@ -182,7 +182,7 @@ public class OpenMediaGUI {
 										@Override
 										public void run() {
 											if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPaths[0], tde.getWorkCacheDir()), "processing_").isEmpty()) {
-												MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
+												AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 											    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
 											    int rc = messageBox.open();
 											}
@@ -230,7 +230,7 @@ public class OpenMediaGUI {
 									@Override
 									public void run() {
 										if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
-											MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
+											AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 										    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
 										    int rc = messageBox.open();
 										}
@@ -369,7 +369,7 @@ public class OpenMediaGUI {
 		if(aOutside.isEmpty()) {
 			return false;
 		}
-		MessageBox aMB = new MessageBox(shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
 		aMB.setText(tde.gui.lngs.get("MediaOpen.CopyTitle"));
 		aMB.setMessage(tde.gui.lngs.get("MediaOpen.CopyAsk").replace("%DIR%", ProjectFiles.projectDir(tde))
 				+"\n\n"+String.join("\n", aOutside));
@@ -429,7 +429,7 @@ public class OpenMediaGUI {
 	}
 	
 	String fileChoose(String filterPath,boolean aAudio) {
-		FileDialog aFD = new FileDialog (shell, SWT.OPEN);
+		AppFileDialog aFD = new AppFileDialog (shell, SWT.OPEN);
 		String [] filterNames = new String [] {aAudio ? "Sound Files" : "Image Files", "All Files (*)"};
 		String aExts = aAudio ? AUDIO_EXTS : "*.gif;*.png;*.xpm;*.jpg;*.jpeg;*.webp;*.heic;*.heif;*.avif;*.tiff;*.mpo;"
 				+ "*.mp4;*.m4v;*.mpg;*.mpeg;*.avi;*.mov;*.mkv;*.webm;*.vob;*.ogv;*.wmv;*.ts;*.mts;*.m2ts;*.flv;*.dv;"
@@ -448,7 +448,7 @@ public class OpenMediaGUI {
 		String aPath = aFD.open ();
 		System.out.println ("Path: " + aPath);
 		if(aPath != null && aPath.matches(".*_3De_WorkCopy.*")) {
-			MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
+			AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 		    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyChose"));
 		    int rc = messageBox.open();
 		    return null;

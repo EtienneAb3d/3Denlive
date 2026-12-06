@@ -47,6 +47,14 @@ public class Clip extends Media {
 	long shiftTimeMS = 0;
 	long fadeInMS = 0;
 	long fadeOutMS = 0;
+
+	public long getFadeInMS() {
+		return fadeInMS;
+	}
+
+	public long getFadeOutMS() {
+		return fadeOutMS;
+	}
 	/** Peak luminance (nits) of the display an HLG source is shown for, in the modes computed in HDR (utils.HlgPeak) */
 	public double hlgPeakNits = com.cubaix.TDenlive.utils.HlgPeak.REF_NITS;
 	//Last images made for hlgPeakNits per view: {source, nits, result} (the same result for the same source)

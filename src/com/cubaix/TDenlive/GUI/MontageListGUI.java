@@ -18,7 +18,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 
 import com.cubaix.TDenlive.TDenlive;
 import com.cubaix.TDenlive.medias.Clip;
@@ -416,7 +416,7 @@ public class MontageListGUI extends CanvasPanel {
 	}
 
 	void warn(String aMsg) {
-		MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_WARNING|SWT.OK);
+		AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_WARNING|SWT.OK);
 		aMB.setText(tde.gui.lngs.get("Montage.Title"));
 		aMB.setMessage(aMsg);
 		aMB.open();
@@ -435,7 +435,7 @@ public class MontageListGUI extends CanvasPanel {
 		if(aUsers.size() > 0) {
 			aMsg += "\n\n"+tde.gui.lngs.get("Montage.DeleteUsed").replace("%l", names(aUsers));
 		}
-		MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_WARNING|SWT.YES|SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_WARNING|SWT.YES|SWT.NO);
 		aMB.setText(tde.gui.lngs.get("Montage.Title"));
 		aMB.setMessage(aMsg);
 		if(aMB.open() != SWT.YES) {
@@ -522,7 +522,7 @@ public class MontageListGUI extends CanvasPanel {
 		if(!aChain.isEmpty()) {
 			if(aR == null) {
 				//Compute now, or later: a still image "Montage not computed" meanwhile
-				MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO|SWT.CANCEL);
+				AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO|SWT.CANCEL);
 				aMB.setText(tde.gui.lngs.get("Montage.Title"));
 				aMB.setMessage(tde.gui.lngs.get("Montage.WillRender").replace("%s", aM.displayName(tde))
 						+(aChain.size() > 1 ? "\n"+tde.gui.lngs.get("Montage.AlsoRender").replace("%l", names(aChain.subList(0, aChain.size()-1))) : ""));
@@ -540,7 +540,7 @@ public class MontageListGUI extends CanvasPanel {
 				}
 			}
 			else {
-				MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO|SWT.CANCEL);
+				AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO|SWT.CANCEL);
 				aMB.setText(tde.gui.lngs.get("Montage.Title"));
 				aMB.setMessage(tde.gui.lngs.get("Montage.InsertStale").replace("%l", names(aChain)));
 				int aAns = aMB.open();
@@ -618,7 +618,7 @@ public class MontageListGUI extends CanvasPanel {
 			return;
 		}
 		Montage aSrc = tde.montage;
-		MessageBox aAsk = new MessageBox(tde.gui.shell, SWT.ICON_QUESTION|SWT.OK|SWT.CANCEL);
+		AppMessageBox aAsk = new AppMessageBox(tde.gui.shell, SWT.ICON_QUESTION|SWT.OK|SWT.CANCEL);
 		aAsk.setText(tde.gui.lngs.get("Montage.Title"));
 		aAsk.setMessage(aClips.size() == 1 ? tde.gui.lngs.get("Montage.ExtractAskOne")
 				: tde.gui.lngs.get("Montage.ExtractAsk").replace("%n", ""+aClips.size()));

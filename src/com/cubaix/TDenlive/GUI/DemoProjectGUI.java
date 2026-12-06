@@ -16,7 +16,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 
@@ -75,19 +75,13 @@ public class DemoProjectGUI {
 	void start() {
 		TDeGUI aGUI = tde.gui;
 		//The montage in progress first
-		if(tde.isModified()) {
-			MessageBox aMB = new MessageBox(aGUI.shell, SWT.ICON_WARNING|SWT.YES|SWT.NO|SWT.CANCEL);
-			aMB.setText(lng("Demos.Title"));
-			String aName = tde.projectName == null ? lng("Generic.Untitled") : tde.projectName;
-			aMB.setMessage(aName+"\n"+lng("Demos.SaveBefore"));
-			int aAnswer = aMB.open();
-			if(aAnswer == SWT.CANCEL || (aAnswer == SWT.YES && !aGUI.saveProject(false))) {
-				return;
-			}
+		//(and the discussions with the AI assistant)
+		if(!aGUI.confirmSave("Demos.SaveBefore")) {
+			return;
 		}
 		File aExisting = findProject(projectDir);
 		if(aExisting != null) {
-			MessageBox aMB = new MessageBox(aGUI.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO|SWT.CANCEL);
+			AppMessageBox aMB = new AppMessageBox(aGUI.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO|SWT.CANCEL);
 			aMB.setText(lng("Demos.Title"));
 			aMB.setMessage(name+"\n"+lng("Demos.AlreadyThere")+"\n"+projectDir.getPath());
 			int aAnswer = aMB.open();
@@ -203,7 +197,7 @@ public class DemoProjectGUI {
 				return;
 			}
 			if(aErr != null) {
-				MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_ERROR|SWT.OK);
+				AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_ERROR|SWT.OK);
 				aMB.setText(lng("Demos.Title"));
 				aMB.setMessage(lng("Demos.Error")+"\n"+url+"\n\n"+aErr);
 				aMB.open();

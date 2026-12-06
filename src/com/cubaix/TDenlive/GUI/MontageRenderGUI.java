@@ -10,7 +10,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 
@@ -83,7 +83,7 @@ public class MontageRenderGUI {
 			aGo.run();
 			return;
 		}
-		MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_WARNING|SWT.YES|SWT.NO|SWT.CANCEL);
+		AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_WARNING|SWT.YES|SWT.NO|SWT.CANCEL);
 		aMB.setText(aTDe.gui.lngs.get("Montage.Title"));
 		aMB.setMessage(aTDe.gui.lngs.get("Montage.RenderStale").replace("%l", MontageListGUI.names(aChain, aTDe)));
 		int aAns = aMB.open();
@@ -113,7 +113,7 @@ public class MontageRenderGUI {
 		if(aChain.isEmpty()) {
 			return;
 		}
-		MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
 		aMB.setText(aTDe.gui.lngs.get("Montage.Title"));
 		aMB.setMessage(aTDe.gui.lngs.get("Montage.UpdateAsk").replace("%t", aTarget.displayName(aTDe))
 				.replace("%l", MontageListGUI.names(aChain, aTDe)));
@@ -399,7 +399,7 @@ public class MontageRenderGUI {
 			tde.gui.montagePropsGUI.refresh();
 		}
 		if(aError != null) {
-			MessageBox aMB = new MessageBox(tde.gui.shell, SWT.ICON_ERROR|SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(tde.gui.shell, SWT.ICON_ERROR|SWT.OK);
 			aMB.setMessage(tde.gui.lngs.get("Montage.RenderError")+"\n"+aError);
 			aMB.open();
 		}

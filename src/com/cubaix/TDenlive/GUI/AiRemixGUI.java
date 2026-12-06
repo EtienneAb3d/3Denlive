@@ -15,7 +15,7 @@ import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.Scale;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
@@ -594,7 +594,7 @@ public class AiRemixGUI {
 		if(saved) {
 			return true;
 		}
-		MessageBox aMB = new MessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 		aMB.setText(shell.getText());
 		aMB.setMessage(lng("AI.RemixCloseAsk"));
 		return aMB.open() == SWT.YES;

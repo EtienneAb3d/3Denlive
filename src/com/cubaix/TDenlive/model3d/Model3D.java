@@ -447,6 +447,48 @@ public class Model3D {
 		distance = aR/Math.sin(Math.min(aHalfV, aHalfH));
 	}
 
+	/**
+	 * Framed (frame()), then the camera distance for which the objects (all if null), seen from the camera, take
+	 * aFraction of the width of the frame of ratio aRatio (at most 95 % of its height): their size on the screen
+	 */
+	public void fitWidth(Vector<Object3D> aObjects, double aFraction, double aRatio) {
+		frame(aObjects, aRatio);
+		double[] aB = bounds(aObjects);
+		if(aB == null) {
+			return;
+		}
+		double aRatioW = Math.max(0.1, aRatio);
+		double aLo = Math.log(0.05), aHi = Math.log(1000);
+		for(int i = 0;i < 60;i++) {
+			double aMid = (aLo+aHi)/2;
+			distance = Math.exp(aMid);
+			Camera3D aC = new Camera3D(this, 0, 0, 1, 0);
+			double aMinX = Double.MAX_VALUE, aMaxX = -Double.MAX_VALUE, aMinY = Double.MAX_VALUE, aMaxY = -Double.MAX_VALUE;
+			boolean aBehind = false;
+			for(int k = 0;k < 8;k++) {
+				double[] aP = {(k & 1) == 0 ? aB[0] : aB[3], (k & 2) == 0 ? aB[1] : aB[4], (k & 4) == 0 ? aB[2] : aB[5]};
+				double[] aS = aC.project(aP);
+				if(aS == null) {
+					aBehind = true;
+					break;
+				}
+				aMinX = Math.min(aMinX, aS[0]);
+				aMaxX = Math.max(aMaxX, aS[0]);
+				aMinY = Math.min(aMinY, aS[1]);
+				aMaxY = Math.max(aMaxY, aS[1]);
+			}
+			//Too large (or the camera inside): farther
+			boolean aTooLarge = aBehind || (aMaxX-aMinX)/aRatioW > aFraction || (aMaxY-aMinY) > 0.95;
+			if(aTooLarge) {
+				aLo = aMid;
+			}
+			else {
+				aHi = aMid;
+			}
+		}
+		distance = Math.exp(aHi);
+	}
+
 	public void saveProject(StringBuffer aSB, String aIndent) {
 		aSB.append(aIndent+"<Model3D>\n");
 		aSB.append(aIndent+"	<name>" + Shape.encode(name) + "</name>\n");

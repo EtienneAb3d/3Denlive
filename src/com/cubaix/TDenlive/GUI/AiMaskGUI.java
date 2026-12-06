@@ -26,7 +26,7 @@ import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Scale;
 import org.eclipse.swt.widgets.Shell;
@@ -2757,7 +2757,7 @@ public class AiMaskGUI {
 		if(created || objects.isEmpty() || !ready) {
 			return true;
 		}
-		MessageBox aMB = new MessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 		aMB.setText(lng(eraser ? "AI.EraserTitle" : "AI.MaskTitle"));
 		aMB.setMessage(lng(eraser ? "AI.EraserCloseConfirm" : "AI.MaskCloseConfirm"));
 		return aMB.open() == SWT.YES;

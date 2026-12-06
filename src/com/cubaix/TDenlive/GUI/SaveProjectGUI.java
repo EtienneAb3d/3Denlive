@@ -10,9 +10,9 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.DirectoryDialog;
+import com.cubaix.TDenlive.GUI.AppDirectoryDialog;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
@@ -53,10 +53,10 @@ public class SaveProjectGUI {
 	File target() {
 		String aName = name();
 		String aDir = dirT.getText().trim();
-		if(aName.isEmpty() || aDir.isEmpty()) {
+		if(aName.isEmpty()) {
 			return null;
 		}
-		File aD = new File(aDir);
+		File aD = AppDialog.typedPath(aDir);
 		if(newDirB.getSelection()) {
 			aD = new File(aD, aName);
 		}
@@ -65,7 +65,7 @@ public class SaveProjectGUI {
 
 	void update() {
 		File aT = target();
-		pathL.setText(aT == null ? " " : aT.getAbsolutePath());
+		pathL.setText(aT == null ? " " : AppDialog.shownPath(aT));
 	}
 
 	public String open() {
@@ -93,21 +93,21 @@ public class SaveProjectGUI {
 		dirT = new Text(shell, SWT.BORDER | SWT.SINGLE);
 		tde.gui.applyColorFont(dirT);
 		dirT.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
-		dirT.setText(aSaved ? tde.projectDir : (tde.lastDir == null ? tde.tdeDir : tde.lastDir));
+		dirT.setText(AppDialog.shownPath(aSaved ? tde.projectDir : (tde.lastDir == null ? tde.tdeDir : tde.lastDir)));
 		Button aBrowse = new Button(shell, SWT.PUSH);
 		tde.gui.applyColorFont(aBrowse);
 		aBrowse.setText(lng("SaveProject.Browse"));
 		aBrowse.addSelectionListener(new SelectionAdapter() {
 			@Override
 			public void widgetSelected(SelectionEvent e) {
-				DirectoryDialog aDD = new DirectoryDialog(shell, SWT.OPEN);
+				AppDirectoryDialog aDD = new AppDirectoryDialog(shell, SWT.OPEN);
 				aDD.setText(lng("SaveProject.Folder"));
-				if(new File(dirT.getText().trim()).isDirectory()) {
-					aDD.setFilterPath(dirT.getText().trim());
+				if(AppDialog.typedPath(dirT.getText()).isDirectory()) {
+					aDD.setFilterPath(AppDialog.typedPath(dirT.getText()).getAbsolutePath());
 				}
 				String aDir = aDD.open();
 				if(aDir != null) {
-					dirT.setText(aDir);
+					dirT.setText(AppDialog.shownPath(aDir));
 				}
 			}
 		});
@@ -171,7 +171,7 @@ public class SaveProjectGUI {
 				}
 				File aDir = aT.getAbsoluteFile().getParentFile();
 				if(!aDir.isDirectory() && !aDir.mkdirs()) {
-					MessageBox aMB = new MessageBox(shell, SWT.ICON_ERROR|SWT.OK);
+					AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_ERROR|SWT.OK);
 					aMB.setText(lng("SaveProject.Title"));
 					aMB.setMessage(lng("SaveProject.FolderError")+"\n"+aDir.getPath());
 					aMB.open();

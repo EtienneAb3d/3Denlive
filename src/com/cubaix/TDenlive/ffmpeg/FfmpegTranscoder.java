@@ -16,6 +16,10 @@ public class FfmpegTranscoder extends Ffmpeg {
 	}
 
 	//Work copies being made: their transcoder and start time (progress shown over the monitor)
+	public static int activeCount() {
+		return ACTIVE.size();
+	}
+
 	static final java.util.concurrent.ConcurrentHashMap<FfmpegTranscoder,Long> ACTIVE = new java.util.concurrent.ConcurrentHashMap<FfmpegTranscoder,Long>();
 
 	/**

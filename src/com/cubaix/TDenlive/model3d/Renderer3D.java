@@ -46,6 +46,9 @@ public class Renderer3D {
 		//Media textures (Texture3D.MEDIA): processing mode and media time of their images
 		public int mode = com.cubaix.TDenlive.TDConfig.PROCESSING_MODE_WORK;
 		public long timeMS = 0;
+		//Center of the turntable (spin), null = the target of the camera: the camera of a montage (Objects3D) may
+		//move its target (the screen plane) while the model turns around its own center
+		public double[] pivot = null;
 		//>= 0: the media time of the video textures, shown as it is (not looped over their range: preview of a time)
 		public long texTimeMS = -1;
 		//Set by the rendering: a media texture was missing (not loaded yet), drawn in the color of its object
@@ -212,7 +215,7 @@ public class Renderer3D {
 		//Lamp of the scene (Model3D.LAMP_SCENE): from its position to each vertex (it does not turn with the spin)
 		double[] aLampPos = aM.lampMode == Model3D.LAMP_SCENE ? aM.lampPosition() : null;
 		double[] aSpin = Math3D.rotation(new double[] {0, 1, 0}, Math.toRadians(aSpinDeg));
-		double[] aPivot = aM.getTarget();
+		double[] aPivot = aOpt.pivot != null ? aOpt.pivot : aM.getTarget();
 
 		prefetchMedias(aM, aEye, aOpt);
 		for(Object3D aO : aM.objects) {

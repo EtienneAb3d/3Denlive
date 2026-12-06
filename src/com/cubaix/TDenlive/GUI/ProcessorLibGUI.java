@@ -3,7 +3,7 @@ package com.cubaix.TDenlive.GUI;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 
@@ -97,7 +97,7 @@ public class ProcessorLibGUI extends TreeView {
 			Point point = new Point(e.x, e.y);
 			TreeItem aTI = tree.getItem (point);
 			if(aTI.getData() != null && aTI.getData() instanceof String && "Unavailable".equals(aTI.getData())) {
-				MessageBox messageBox = new MessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
+				AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
 			    messageBox.setMessage(tde.gui.lngs.get("Processor.NotYetAvailable"));
 			    int rc = messageBox.open();
 			    return;
@@ -107,13 +107,13 @@ public class ProcessorLibGUI extends TreeView {
 				return;
 			}
 			if(tde.selected.clips.size() <= 0) {
-				MessageBox messageBox = new MessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
+				AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
 			    messageBox.setMessage(tde.gui.lngs.get("Processor.SelectAClip"));
 			    int rc = messageBox.open();
 				return;
 			}
 			if(tde.selected.clips.size() > 1) {
-				MessageBox messageBox = new MessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
+				AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
 			    messageBox.setMessage(tde.gui.lngs.get("Processor.SelectOneClip"));
 			    messageBox.open();
 				return;
@@ -128,34 +128,34 @@ public class ProcessorLibGUI extends TreeView {
 				String aMsg = aClip.getMediaLimitMS() < 0 ? "Processor.SelectAVideoOrSoundClip"
 						: (aClip.getSpeedProcessor(false) != null ? "Processor.OneSpeed" : null);
 				if(aMsg != null) {
-					MessageBox messageBox = new MessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
+					AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
 				    messageBox.setMessage(tde.gui.lngs.get(aMsg));
 				    messageBox.open();
 					return;
 				}
 			}
 			else if((aIsAudioProc && !aHasSound) || (!aIsAudioProc && aIsAudioClip)) {
-				MessageBox messageBox = new MessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
+				AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
 			    messageBox.setMessage(tde.gui.lngs.get(aIsAudioProc ? "Processor.SelectAnAudioClip" : "Processor.SelectAVideoClip"));
 			    messageBox.open();
 				return;
 			}
 			if("TrackMixer".equals(aTI.getData()) && aClip.getTrackMixer(false) != null) {
 				//One multi-track mixer per clip
-				MessageBox messageBox = new MessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
+				AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
 				messageBox.setMessage(tde.gui.lngs.get("Processor.OneTrackMixer"));
 				messageBox.open();
 				return;
 			}
 			if(Clip.isDepthProcessorName((String)aTI.getData()) && aClip.getDepthProcessor() != null) {
-				MessageBox messageBox = new MessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
+				AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
 			    messageBox.setMessage(tde.gui.lngs.get("Processor.OneDepthmap"));
 			    messageBox.open();
 				return;
 			}
 			//2D => 3D scene: an image or a video of a file
 			if("Scene3D".equals(aTI.getData()) && !com.cubaix.TDenlive.depth.ComputedScenes.isConvertible(aClip.getMedia())) {
-				MessageBox messageBox = new MessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
+				AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
 			    messageBox.setMessage(tde.gui.lngs.get("SceneConvert.NotConvertible"));
 			    messageBox.open();
 				return;

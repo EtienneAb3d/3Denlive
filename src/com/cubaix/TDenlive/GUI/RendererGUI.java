@@ -30,7 +30,7 @@ import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
@@ -744,7 +744,7 @@ public class RendererGUI {
 		}
 		if(!tde.config.processingHdr[TDConfig.PROCESSING_MODE_RENDER] && usesHdrCompression()) {
 			//The HDR compression replaces the tone mapping of the decoding only with the HDR processing
-			MessageBox aMB = new MessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO | SWT.CANCEL);
+			AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO | SWT.CANCEL);
 			aMB.setText(tde.gui.lngs.get("Renderer.HdrCompressionTitle"));
 			aMB.setMessage(tde.gui.lngs.get("Renderer.HdrCompressionAsk"));
 			int aR = aMB.open();
@@ -765,7 +765,7 @@ public class RendererGUI {
 			aNbF += aOn ? 1 : 0;
 		}
 		if(aNbF <= 0) {
-			MessageBox aMB = new MessageBox(shell,SWT.ICON_WARNING|SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(shell,SWT.ICON_WARNING|SWT.OK);
 			aMB.setMessage(tde.gui.lngs.get("Renderer.NoFormat"));
 			aMB.open();
 			return;
@@ -1105,7 +1105,7 @@ public class RendererGUI {
 					tde.gui.monitorGUI.setMedia(tde.timeLineStack);
 				}
 				tde.gui.setWaitCursor(false,shell);
-				MessageBox messageBox = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
+				AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 			    messageBox.setMessage(aDoneS);
 			    messageBox.open();
 			    openPages(aHtmls);

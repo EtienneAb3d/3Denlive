@@ -9,7 +9,7 @@ import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 
@@ -135,7 +135,7 @@ public class DepthmapConvertGUI {
 		if(aP instanceof Depthmap && (((Depthmap)aP).computed != null || DepthConverter.hasDepthmap((StereoImage)aClip.getMedia()))) {
 			return;
 		}
-		MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
 		aMB.setText(aTDe.gui.lngs.get("DepthConvert.Title"));
 		aMB.setMessage(aTDe.gui.lngs.get(aP instanceof Depthmap ? "DepthConvert.Ask2D" : "DepthConvert.AskStereo"));
 		if(aMB.open() != SWT.YES) {
@@ -260,7 +260,7 @@ public class DepthmapConvertGUI {
 				int aPct = (int)Math.round(100*Math.max(0, ComputedDepthmap.partialFraction(aTDe, (StereoImage)aC.getMedia())));
 				aList.append("\n- ").append(aC.getMedia().displayName()).append(" (").append(aPct).append(" %)");
 			}
-			MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+			AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 			aMB.setText(aTDe.gui.lngs.get("DepthConvert.Title"));
 			aMB.setMessage(aTDe.gui.lngs.get("DepthConvert.OfferResume").replace("%N%", ""+aTodo.size()).replace("%LIST%", aList.toString()));
 			java.util.HashMap<Integer,String> aLabels = new java.util.HashMap<Integer,String>();
@@ -288,7 +288,7 @@ public class DepthmapConvertGUI {
 	}
 
 	static void message(TDenlive aTDe,int aIcon,String aText) {
-		MessageBox aMB = new MessageBox(aTDe.gui.shell, aIcon|SWT.OK);
+		AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, aIcon|SWT.OK);
 		aMB.setText(aTDe.gui.lngs.get("DepthConvert.Title"));
 		aMB.setMessage(aText);
 		aMB.open();

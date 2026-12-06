@@ -6,7 +6,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 
@@ -41,7 +41,7 @@ public class FillModelGUI {
 		if(aM == SmartFill.Model.SDXL) {
 			aBytes += PythonAI.envBytesToInstall(aTDe.tdeDir);
 		}
-		MessageBox aMB = new MessageBox(aParent, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(aParent, SWT.ICON_QUESTION|SWT.YES|SWT.NO);
 		aMB.setText(aTDe.gui.lngs.get("AI.Title"));
 		aMB.setMessage(aTDe.gui.lngs.get("AI.SceneFillAsk").replace("%MODEL%", aName).replace("%GB%", DepthModel.gb(aBytes)));
 		if(aMB.open() != SWT.YES) {

@@ -83,4 +83,10 @@ public abstract class LabelText extends Widget {
 
 	public abstract void change(String aValue);
 
+	/** Help key of the field (Tip.<aKey>): its help shown, and the AI assistant finds it by it (key=ClipDuration) */
+	public LabelText tip(String aKey) {
+		tde.gui.tip(text, aKey);
+		return this;
+	}
+
 }

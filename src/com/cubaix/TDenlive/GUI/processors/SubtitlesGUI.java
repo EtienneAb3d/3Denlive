@@ -6,9 +6,9 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.FileDialog;
+import com.cubaix.TDenlive.GUI.AppFileDialog;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 
 import com.cubaix.TDenlive.TDenlive;
 import com.cubaix.TDenlive.GUI.ShapesPanel;
@@ -120,7 +120,7 @@ public class SubtitlesGUI extends ProcessorGUI implements ShapesEditor.Listener 
 	 * Choose the subtitles file of the processor (.srt, .vtt) and read it
 	 */
 	public static void chooseFile(TDenlive aTDe,Subtitles aSub) {
-		FileDialog aFD = new FileDialog(aTDe.gui.shell, SWT.OPEN);
+		AppFileDialog aFD = new AppFileDialog(aTDe.gui.shell, SWT.OPEN);
 		aFD.setText(aTDe.gui.lngs.get("Subtitles.Add"));
 		aFD.setFilterNames(new String[] {aTDe.gui.lngs.get("Subtitles.Files"), "*"});
 		aFD.setFilterExtensions(new String[] {"*.srt;*.vtt;*.SRT;*.VTT", "*"});
@@ -157,7 +157,7 @@ public class SubtitlesGUI extends ProcessorGUI implements ShapesEditor.Listener 
 			aError = aTDe.gui.lngs.get("Subtitles.Error")+"\n"+t.getMessage();
 		}
 		if(aError != null) {
-			MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_WARNING|SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_WARNING|SWT.OK);
 			aMB.setMessage(aError.replace("%s", new File(aPath).getName()));
 			aMB.open();
 			return;

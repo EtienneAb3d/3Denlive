@@ -222,7 +222,20 @@ public class ProjectFiles {
 	/**
 	 * Same into aDestDir (a sub folder of the project folder: renderings of the montages, see Montage)
 	 */
+	//The file being copied / moved into the project folder, null if none (the AI assistant says what it waits for)
+	public static volatile String importing = null;
+
 	public static String importFile(TDenlive aTDe,String aPath,boolean aMove,boolean[] aMoved,File aDestDir) {
+		importing = aPath == null ? null : new File(aPath).getName();
+		try {
+			return importFileNow(aTDe, aPath, aMove, aMoved, aDestDir);
+		}
+		finally {
+			importing = null;
+		}
+	}
+
+	static String importFileNow(TDenlive aTDe,String aPath,boolean aMove,boolean[] aMoved,File aDestDir) {
 		String aDir = aDestDir.getPath();
 		if(projectDir(aTDe) == null || aPath == null || !new File(aPath).isFile() || isInside(aPath, aDir)) {
 			return aPath;

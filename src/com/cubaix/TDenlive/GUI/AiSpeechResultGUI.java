@@ -20,7 +20,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
@@ -206,7 +206,7 @@ public class AiSpeechResultGUI {
 		aButtons.setLayout(aBGL);
 		discardB = button(aButtons, lng("AI.ResultDiscard"), "trash.png");
 		discardB.addListener(SWT.Selection, e -> {
-			MessageBox aMB = new MessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+			AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 			aMB.setText(shell.getText());
 			aMB.setMessage(lng("AI.SpeechDiscardAsk"));
 			if(aMB.open() != SWT.YES) {

@@ -188,7 +188,7 @@ public class TimeControllerGUI extends ProcessorGUI {
 					tde.gui.monitorGUI.redraw();
 				}
 			}
-		};
+		}.tip("ClipStartTime");
 
 		shiftTime = new LabelText(tde,aWGT,tde.gui.lngs.get("TimeController.ShiftTime"),tc.getShiftClock()) {
 			@Override
@@ -205,7 +205,7 @@ public class TimeControllerGUI extends ProcessorGUI {
 					tde.gui.monitorGUI.redraw();
 				}
 			}
-		};
+		}.tip("ClipShift");
 
 		duration = new LabelText(tde,aWGT,tde.gui.lngs.get("TimeController.Duration"),tc.getDurationClock()) {
 			@Override
@@ -222,7 +222,7 @@ public class TimeControllerGUI extends ProcessorGUI {
 					tde.gui.monitorGUI.redraw();
 				}
 			}
-		};
+		}.tip("ClipDuration");
 
 		endTime = new LabelText(tde,aWGT,tde.gui.lngs.get("TimeController.EndTime"),tc.getEndClock()) {
 			@Override
@@ -239,7 +239,7 @@ public class TimeControllerGUI extends ProcessorGUI {
 					tde.gui.monitorGUI.redraw();
 				}
 			}
-		};
+		}.tip("ClipEndTime");
 
 		fadeIn = new LabelText(tde,aWGT,tde.gui.lngs.get("TimeController.FadeIn"),tc.getFadeInClock()) {
 			@Override
@@ -254,7 +254,7 @@ public class TimeControllerGUI extends ProcessorGUI {
 					tde.gui.monitorGUI.redraw();
 				}
 			}
-		};
+		}.tip("ClipFadeIn");
 		
 		fadeOut = new LabelText(tde,aWGT,tde.gui.lngs.get("TimeController.FadeOut"),tc.getFadeOutClock()) {
 			@Override
@@ -269,7 +269,7 @@ public class TimeControllerGUI extends ProcessorGUI {
 					tde.gui.monitorGUI.redraw();
 				}
 			}
-		};
+		}.tip("ClipFadeOut");
 
 		addHlgPeak(aWGT, aClip);
 	}

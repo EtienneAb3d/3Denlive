@@ -10,7 +10,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Canvas;
-import org.eclipse.swt.widgets.ColorDialog;
+import com.cubaix.TDenlive.GUI.AppColorDialog;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Scale;
@@ -459,7 +459,7 @@ public class Texture3DGUI {
 
 	void chooseColor(int aC) {
 		int aCol = aC == 0 ? obj.color : obj.color2;
-		ColorDialog aCD = new ColorDialog(shell);
+		AppColorDialog aCD = new AppColorDialog(shell);
 		aCD.setRGB(new RGB((aCol >> 16) & 0xFF, (aCol >> 8) & 0xFF, aCol & 0xFF));
 		RGB aRGB = aCD.open();
 		if(aRGB == null) {

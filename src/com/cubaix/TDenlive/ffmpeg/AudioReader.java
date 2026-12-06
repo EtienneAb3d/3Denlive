@@ -182,7 +182,20 @@ public class AudioReader extends Ffmpeg {
 		}
 	}
 
+	//Sound caches being decoded (the AI assistant says what it waits for)
+	public static final java.util.concurrent.atomic.AtomicInteger DECODING = new java.util.concurrent.atomic.AtomicInteger();
+
 	void decode() {
+		DECODING.incrementAndGet();
+		try {
+			decodeNow();
+		}
+		finally {
+			DECODING.decrementAndGet();
+		}
+	}
+
+	void decodeNow() {
 		Process p = null;
 		File aPart = new File(cacheFile.getPath()+".part");
 		try {

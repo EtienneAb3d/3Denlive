@@ -32,6 +32,28 @@ public abstract class LabelScale extends Widget {
 		sb.setSelection(aSelection);
 	}
 
+	//Data of its container: the slider, read by the AI assistant (AssistantDriver)
+	public static final String ASSISTANT_KEY = "3De.labelScale";
+
+	public String getLabel() {
+		return label;
+	}
+
+	public int getMin() {
+		return min;
+	}
+
+	public int getMax() {
+		return max;
+	}
+
+	/**
+	 * Its bar (the AI assistant drags it with the mouse events of a user)
+	 */
+	public ScaleBar getBar() {
+		return sb;
+	}
+
 	public int getSelection() {
 		return sb.getSelection();
 	}
@@ -57,6 +79,7 @@ public abstract class LabelScale extends Widget {
 		aGL.verticalSpacing = aGL.horizontalSpacing = 0;
 		aGL.marginWidth = aGL.marginHeight = 0;
 		container.setLayout(aGL);
+		container.setData(ASSISTANT_KEY, this);
 		container.setBackground(tde.gui.colorsSwt.WHITE);
 		container.setForeground(tde.gui.colorsSwt.CUBAIX_BLUE);
 
@@ -148,7 +171,9 @@ public abstract class LabelScale extends Widget {
 	 */
 	public LabelScale tip(String aKey) {
 		String aTip = tde.gui.lngs.get("Tip."+aKey);
+		container.setData(com.cubaix.TDenlive.GUI.AssistantDriver.TIP_KEY, aKey);
 		for(Control aC : container.getChildren()) {
+			aC.setData(com.cubaix.TDenlive.GUI.AssistantDriver.TIP_KEY, aKey);
 			String aOwn = aC.getToolTipText();
 			aC.setToolTipText(aOwn == null ? aTip : aTip+"\n"+aOwn);
 		}

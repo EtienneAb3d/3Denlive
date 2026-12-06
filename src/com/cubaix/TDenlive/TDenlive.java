@@ -93,6 +93,29 @@ public class TDenlive {
 	}
 
 	/** The time lines of all the montages, the active one first */
+	/** Nothing in the project: no media, no clip in any montage, no montage besides the main one */
+	public boolean isEmptyProject() {
+		if(mediaList != null && !mediaList.mediaList.isEmpty()) {
+			return false;
+		}
+		if(montages.size() > 1) {
+			return false;
+		}
+		for(TimeLineStack aS : allStacks()) {
+			for(com.cubaix.TDenlive.medias.VideoTimeLine aL : aS.videoTimeLineStack) {
+				if(!aL.clipList.isEmpty()) {
+					return false;
+				}
+			}
+			for(com.cubaix.TDenlive.medias.VideoTimeLine aL : aS.audioTimeLineStack) {
+				if(!aL.clipList.isEmpty()) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	public Vector<TimeLineStack> allStacks() {
 		Vector<TimeLineStack> aSs = new Vector<TimeLineStack>();
 		if(timeLineStack != null) {

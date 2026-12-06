@@ -52,6 +52,17 @@ public abstract class ScaleBar extends Widget {
 		return selection;
 	}
 
+	/**
+	 * Position of aValue on the bar (pixels of its container, as selectFromPos() reads them): the AI assistant drags
+	 * the bar there
+	 */
+	public int xOf(int aValue) {
+		if(max == min) {
+			return lineX;
+		}
+		return lineX+(int)Math.ceil((aValue-min)*(double)lineW/(max-min));
+	}
+
 	public void setSelection(int aSelection) {
 		selection = aSelection;
 		if(container.isDisposed()) {

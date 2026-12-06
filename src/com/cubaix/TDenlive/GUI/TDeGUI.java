@@ -21,10 +21,10 @@ import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
-import org.eclipse.swt.widgets.FileDialog;
+import com.cubaix.TDenlive.GUI.AppFileDialog;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.MenuItem;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
@@ -95,6 +95,9 @@ public class TDeGUI {
 	public ProcessorLibGUI processorLibGUI = null;
 	
 	public TimeLineStackGUI timeLinesGUI = null;
+
+	//AI assistant: the chat row below the main toolbar (kept across the rebuilds of the window)
+	public AssistantGUI assistantGUI = null;
 	
 	//Main panels, horizontal (lists, monitor, properties) and vertical (top, timelines)
 	SashForm sashFormH = null;
@@ -110,6 +113,8 @@ public class TDeGUI {
 	public TDeGUI(TDenlive aTDe) {
 		tde = aTDe;
 		tde.gui = this;
+		//The dialogs of the application (in place of those of the system): its texts and icons
+		AppDialog.tde = aTDe;
 		createGUI();
 	}
 	
@@ -118,14 +123,9 @@ public class TDeGUI {
 		if(!confirmSave("Generic.SaveBeforeOpen")) {
 			return;
 		}
-		FileDialog aFD = new FileDialog (shell, SWT.OPEN);
-		String [] filterNames = new String [] {"3De projects"};
-		String [] filterExtensions = new String [] {"*.3De"};
-		String filterPath = tde.lastDir == null ? tde.tdeDir:tde.lastDir;
-		aFD.setFilterNames (filterNames);
-		aFD.setFilterExtensions (filterExtensions);
-		aFD.setFilterPath (filterPath);
-		String aPath = aFD.open ();
+		//A window of the application (projects found, path, Browse... for the file chooser of the system): the AI
+		//assistant can fill it
+		String aPath = new OpenProjectGUI(tde).open();
 		System.out.println ("Path: " + aPath);
 		if(aPath == null) {
 			return;
@@ -151,7 +151,13 @@ public class TDeGUI {
 					tde.openProject(aPath);
 				}
 				finally {
-					display.syncExec(() -> history.reset());
+					display.syncExec(() -> {
+						history.reset();
+						//The discussions with the AI assistant of this project
+						if(assistantGUI != null) {
+							assistantGUI.loadDiscussions();
+						}
+					});
 					display.asyncExec(() -> {
 						InpaintGUI.afterOpen(tde);
 						//The depth maps whose computation was interrupted
@@ -208,7 +214,7 @@ public class TDeGUI {
 					if(shell.isDisposed()) {
 						return;
 					}
-					MessageBox aMB = new MessageBox(shell, aFinalIcon|SWT.OK);
+					AppMessageBox aMB = new AppMessageBox(shell, aFinalIcon|SWT.OK);
 					aMB.setMessage(aFinalMsg);
 					aMB.open();
 				});
@@ -232,15 +238,23 @@ public class TDeGUI {
 	 * Returns false if canceled, or if the saving failed
 	 */
 	boolean saveProject(boolean aOfferGather) {
-		//Current project file (opened or last saved): replaced without confirmation
-		File aCurrentFile = tde.projectDir != null && tde.projectName != null ? new File(tde.projectDir, tde.projectName) : null;
 		String aPath = new SaveProjectGUI(tde).open();
 		System.out.println ("Path: " + aPath);
 		if(aPath == null) {
 			return false;
 		}
+		return saveProjectTo(aPath, aOfferGather);
+	}
+
+	/**
+	 * Save the project into aPath (asked to replace another existing file), as the save panel does after its
+	 * choice (also the AI assistant, AssistantDriver: save_project_as). Returns false if canceled or failed
+	 */
+	boolean saveProjectTo(String aPath,boolean aOfferGather) {
+		//Current project file (opened or last saved): replaced without confirmation
+		File aCurrentFile = tde.projectDir != null && tde.projectName != null ? new File(tde.projectDir, tde.projectName) : null;
 		if(new File(aPath).exists() && !isSameFile(new File(aPath), aCurrentFile)) {
-			MessageBox aMB = new MessageBox(shell, SWT.ICON_WARNING|SWT.YES|SWT.NO);
+			AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_WARNING|SWT.YES|SWT.NO);
 			aMB.setText(lngs.get("Generic.SaveAs"));
 			aMB.setMessage(new File(aPath).getName()+"\n"+lngs.get("Generic.OverwriteFile"));
 			if(aMB.open() != SWT.YES) {
@@ -254,13 +268,17 @@ public class TDeGUI {
 		updateTitle();
 
 		if(!tde.saveProject(aPath)) {
-			MessageBox aMB = new MessageBox(shell, SWT.ICON_ERROR|SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_ERROR|SWT.OK);
 			aMB.setText(lngs.get("Generic.Save"));
 			aMB.setMessage(lngs.get("Generic.SaveError")+"\n"+aPath);
 			aMB.open();
 			return false;
 		}
 		tde.markSaved();
+		//The discussions with the AI assistant go with the project (into its new folder too)
+		if(assistantGUI != null) {
+			assistantGUI.saveDiscussions();
+		}
 		//The video work copies go with the project
 		tde.copyWorkCacheFrom(aOldWorkCacheDir);
 		if(aOfferGather && (aOldDir == null || !isSameFile(new File(aOldDir), new File(tde.projectDir)))) {
@@ -278,7 +296,7 @@ public class TDeGUI {
 		if(aOutside.isEmpty()) {
 			return;
 		}
-		MessageBox aMB = new MessageBox(shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO|SWT.CANCEL);
+		AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_QUESTION|SWT.YES|SWT.NO|SWT.CANCEL);
 		aMB.setText(lngs.get("SaveProject.Title"));
 		String aList = aOutside.size() <= 10 ? String.join("\n", aOutside)
 				: String.join("\n", aOutside.subList(0, 10))+"\n...";
@@ -326,7 +344,7 @@ public class TDeGUI {
 						aMsg = (aMsg == null ? "" : aMsg+"\n\n")+lngs.get("SaveProject.GatherCopied")+"\n"+String.join("\n", aCopied);
 					}
 					if(aMsg != null) {
-						MessageBox aR = new MessageBox(shell, SWT.ICON_WARNING|SWT.OK);
+						AppMessageBox aR = new AppMessageBox(shell, SWT.ICON_WARNING|SWT.OK);
 						aR.setText(lngs.get("SaveProject.Title"));
 						aR.setMessage(aMsg);
 						aR.open();
@@ -359,19 +377,58 @@ public class TDeGUI {
 	 * If the project was modified since its last opening or saving, asks (message aMsgKey) to save it first: false
 	 * if the user cancels (or the saving fails)
 	 */
+	//A question to protect the work (confirmSave()) and what it opens (the save window) in progress: decided by the
+	//user, the AI assistant waits (AssistantDriver.waitUserDecision())
+	public volatile boolean userDeciding = false;
+
 	public boolean confirmSave(String aMsgKey) {
-		if(!tde.isModified()) {
+		userDeciding = true;
+		try {
+			return confirmSaveAsked(aMsgKey);
+		}
+		finally {
+			userDeciding = false;
+		}
+	}
+
+	boolean confirmSaveAsked(String aMsgKey) {
+		//An empty project: nothing to protect (its discussions are kept by the next project, see
+		//AssistantGUI.loadDiscussions())
+		if(tde.isEmptyProject()) {
 			return true;
 		}
-		MessageBox aMB = new MessageBox(shell, SWT.ICON_WARNING|SWT.YES|SWT.NO|SWT.CANCEL);
+		boolean aProject = tde.isModified();
+		//The discussions with the AI assistant: saved with the project, in its folder
+		boolean aChats = assistantGUI != null && assistantGUI.discussionsUnsaved();
+		//No project really loaded (a new project never saved, unchanged): nothing to protect
+		if(!aProject && (tde.projectDir == null || tde.projectName == null)) {
+			aChats = false;
+		}
+		if(!aProject && !aChats) {
+			return true;
+		}
+		AppMessageBox aMB = new AppMessageBox(shell, SWT.ICON_WARNING|SWT.YES|SWT.NO|SWT.CANCEL);
 		aMB.setText("3Denlive");
+		//The decision of the user: the AI assistant waits for it
+		aMB.setForUser(true);
 		String aName = tde.projectName == null ? lngs.get("Generic.Untitled") : tde.projectName;
-		aMB.setMessage(aName+"\n"+lngs.get(aMsgKey));
+		String aMsg = aProject ? lngs.get(aMsgKey)+(aChats ? "\n"+lngs.get("Assistant.ChatsUnsavedToo") : "")
+				: lngs.get("Assistant.ChatsUnsaved");
+		aMB.setMessage(aName+"\n"+aMsg);
 		int aAnswer = aMB.open();
 		if(aAnswer == SWT.CANCEL) {
 			return false;
 		}
-		return aAnswer != SWT.YES || saveProject(false);
+		if(aAnswer != SWT.YES) {
+			return true;
+		}
+		//Only the discussions of a saved project: written into its folder; else the project is saved (first time:
+		//the save window), the discussions with it
+		if(!aProject && tde.projectDir != null && tde.projectName != null) {
+			assistantGUI.saveDiscussions();
+			return true;
+		}
+		return saveProject(false);
 	}
 
 	private void createGUI() {
@@ -389,6 +446,7 @@ public class TDeGUI {
 		history = new History(tde);
 		installHoverFrames();
 		installDialogsInFront();
+		installCopyShortcut();
 				
 		shell = new Shell(display,SWT.SHELL_TRIM);
 		updateTitle();
@@ -716,6 +774,11 @@ public class TDeGUI {
 			display.asyncExec(() -> MontageRenderGUI.offerUpdates(tde, aM));
 		}
 	}
+	/** The wait cursor is shown on the main window (a loading, a computation in progress; GUI thread) */
+	public boolean isWaitCursor() {
+		return waitCursor != null && !shell.isDisposed() && shell.getCursor() == waitCursor;
+	}
+
 	public void setWaitCursor(boolean aWaitOn,Shell aShell) {
 		//Force main thread to update the cursor
 		display.syncExec(new Runnable() {
@@ -748,6 +811,8 @@ public class TDeGUI {
 	 */
 	public void tip(Control aC,String aKey) {
 		aC.setToolTipText(lngs.get("Tip."+aKey));
+		//Its key, read by the AI assistant (AssistantDriver)
+		aC.setData(AssistantDriver.TIP_KEY, aKey);
 	}
 	public void tip(MenuItem aMI,String aKey) {
 		aMI.setToolTipText(lngs.get("Tip."+aKey));
@@ -1017,6 +1082,12 @@ public class TDeGUI {
 			}
 		});
 
+		//AI assistant: chat row below the main toolbar, the whole width of the window
+		if(assistantGUI == null) {
+			assistantGUI = new AssistantGUI(tde);
+		}
+		assistantGUI.createBar(shell);
+
 		// Create the SashForm
 		Composite aSashV = new Composite(shell, SWT.NONE);
 		aSashV.setLayout(new FillLayout());
@@ -1054,6 +1125,7 @@ public class TDeGUI {
 		
 		multiMonitorPanel = new CompositePanel(tde, aSashFormH);
 		setMultiMonitorPanel(MULTIMONITORPANEL_BROWSER);
+		assistantGUI.followPanel(multiMonitorPanel.getContainer());
 		
 		multiPropsPanel = new CompositePanel(tde, aSashFormH);
 		setMultiPropsPanel(MULTIPROPSPANEL_PROPS);
@@ -1242,6 +1314,22 @@ public class TDeGUI {
 		}
 	}
 
+	/**
+	 * Ctrl+Shift+C (Cmd+Shift+C on macOS): the whole screen holding the main window copied to the clipboard, from any
+	 * window of the application (a modal window included, where the copy button cannot be clicked)
+	 */
+	void installCopyShortcut() {
+		display.addFilter(SWT.KeyDown, e -> {
+			if((e.stateMask & SWT.MOD1) != 0 && (e.stateMask & SWT.SHIFT) != 0 && (e.keyCode == 'c' || e.keyCode == 'C')
+					&& shell != null && !shell.isDisposed()) {
+				e.doit = false;
+				e.type = SWT.None;
+				//After the event (the key released first)
+				display.asyncExec(() -> ScreenCopyGUI.copyScreen(tde, false));
+			}
+		});
+	}
+
 	void installHoverFrames() {
 		display.addFilter(SWT.MouseEnter, e -> {
 			if(!(e.widget instanceof Control)) {
@@ -1370,7 +1458,7 @@ public class TDeGUI {
 		catch(Throwable t) {
 			t.printStackTrace(System.err);
 			shell.setCursor(null);
-			MessageBox aMB = new MessageBox(shell,SWT.ICON_ERROR|SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(shell,SWT.ICON_ERROR|SWT.OK);
 			aMB.setMessage("Error: "+t.toString());
 			aMB.open();
 			return;
@@ -1378,7 +1466,7 @@ public class TDeGUI {
 		//Page with the stereo player on the parallel image, then the four images
 		File aHtml = HtmlViewer.writeImagesPage(tde, aPaths);
 		shell.setCursor(null);
-		MessageBox aMB = new MessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
+		AppMessageBox aMB = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
 		aMB.setMessage(aPaths[0]+"\n"+aPaths[1]+"\n"+aPaths[2]+"\n"+aPaths[3]
 				+(aHtml == null ? "" : "\n"+aHtml.getAbsolutePath()));
 		aMB.open();
@@ -1488,7 +1576,7 @@ public class TDeGUI {
 		catch(Throwable t) {
 			t.printStackTrace(System.err);
 			shell.setCursor(null);
-			MessageBox aMB = new MessageBox(shell,SWT.ICON_ERROR|SWT.OK);
+			AppMessageBox aMB = new AppMessageBox(shell,SWT.ICON_ERROR|SWT.OK);
 			aMB.setMessage(lngs.get("Monitor.SnapshotError")+"\n"+(t.getMessage() == null ? t.toString() : t.getMessage()));
 			aMB.open();
 			return;

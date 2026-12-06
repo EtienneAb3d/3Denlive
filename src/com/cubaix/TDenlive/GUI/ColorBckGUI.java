@@ -13,7 +13,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Canvas;
-import org.eclipse.swt.widgets.ColorDialog;
+import com.cubaix.TDenlive.GUI.AppColorDialog;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Scale;
@@ -286,7 +286,7 @@ public class ColorBckGUI {
 		aPalette.addSelectionListener(new SelectionAdapter() {
 			@Override
 			public void widgetSelected(SelectionEvent arg0) {
-				ColorDialog aCD = new ColorDialog(shell);
+				AppColorDialog aCD = new AppColorDialog(shell);
 				java.awt.Color aCol = aC == 0 ? fill.color : fill.color2;
 				aCD.setRGB(new RGB(aCol.getRed(), aCol.getGreen(), aCol.getBlue()));
 				RGB aRGB = aCD.open();

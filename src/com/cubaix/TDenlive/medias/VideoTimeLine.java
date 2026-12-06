@@ -137,6 +137,15 @@ public class VideoTimeLine extends Media {
 		return true;
 	}
 	
+	/** Arrows of its head (null: not drawn), for the AI assistant (AssistantDriver) */
+	public Rectangle getUpBounds() {
+		return lineUpBounds;
+	}
+
+	public Rectangle getDownBounds() {
+		return lineDownBounds;
+	}
+
 	public boolean addMedia(Media aMedia,boolean aOnlyAfterSelected) {
 		Clip aClipNew = null;
 		//After the main selected clip (the last selected) if it is on this line

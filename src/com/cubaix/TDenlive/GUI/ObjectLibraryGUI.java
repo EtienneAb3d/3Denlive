@@ -13,7 +13,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
@@ -391,7 +391,7 @@ public class ObjectLibraryGUI {
 	 */
 	boolean download(ObjectCatalog.Item aI) {
 		Shell aParent = panel.getShell();
-		MessageBox aMB = new MessageBox(aParent, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+		AppMessageBox aMB = new AppMessageBox(aParent, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 		aMB.setText(l("Title"));
 		int aN = ObjectCatalog.packCount(aI);
 		String aMsg = l(aN > 1 ? "ObjDownloadPack" : "ObjDownloadAsk").replace("%NAME%", ObjectCatalog.name(aI, lng()))
@@ -476,7 +476,7 @@ public class ObjectLibraryGUI {
 			}
 		}
 		if(aErr[0] != null && !aCanceled[0]) {
-			MessageBox aE = new MessageBox(aParent, SWT.ICON_ERROR | SWT.OK);
+			AppMessageBox aE = new AppMessageBox(aParent, SWT.ICON_ERROR | SWT.OK);
 			aE.setText(l("Title"));
 			aE.setMessage(l("ObjDownloadError")+" "+aErr[0]);
 			aE.open();

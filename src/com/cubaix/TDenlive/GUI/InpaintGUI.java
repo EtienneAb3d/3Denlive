@@ -10,7 +10,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.MessageBox;
+import com.cubaix.TDenlive.GUI.AppMessageBox;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 
@@ -114,7 +114,7 @@ public class InpaintGUI {
 		aRecompute.addSelectionListener(new SelectionAdapter() {
 			@Override
 			public void widgetSelected(SelectionEvent e) {
-				MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+				AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 				aMB.setText(aTDe.gui.lngs.get("Inpaint.Title"));
 				aMB.setMessage(aTDe.gui.lngs.get("Inpaint.RecomputeAsk"));
 				if(aMB.open() != SWT.YES) {
@@ -185,7 +185,7 @@ public class InpaintGUI {
 				return;
 			}
 			InpaintGUI aGUI = new InpaintGUI(aTDe);
-			MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
+			AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO);
 			aMB.setText(aGUI.lng("Inpaint.Title"));
 			aMB.setMessage(aGUI.lng("Inpaint.HolesShownOff"));
 			java.util.HashMap<Integer,String> aLabels = new java.util.HashMap<Integer,String>();
@@ -247,7 +247,7 @@ public class InpaintGUI {
 			}
 			Inpainting[] aInps = aAi.toArray(new Inpainting[0]);
 			while(true) {
-				MessageBox aMB = new MessageBox(aTDe.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO | SWT.CANCEL);
+				AppMessageBox aMB = new AppMessageBox(aTDe.gui.shell, SWT.ICON_QUESTION | SWT.YES | SWT.NO | SWT.CANCEL);
 				aMB.setText(aGUI.lng("Inpaint.Title"));
 				aMB.setMessage(aGUI.lng("Inpaint.OpenMissing").replace("%N%", ""+aInps.length));
 				java.util.HashMap<Integer,String> aLabels = new java.util.HashMap<Integer,String>();
@@ -449,7 +449,7 @@ public class InpaintGUI {
 	}
 
 	void message(int aIcon,String aText) {
-		MessageBox aMB = new MessageBox(tde.gui.shell, aIcon|SWT.OK);
+		AppMessageBox aMB = new AppMessageBox(tde.gui.shell, aIcon|SWT.OK);
 		aMB.setText(lng("Inpaint.Title"));
 		aMB.setMessage(aText);
 		aMB.open();

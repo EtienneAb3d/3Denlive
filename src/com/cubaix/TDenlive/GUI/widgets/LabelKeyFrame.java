@@ -61,6 +61,15 @@ public abstract class LabelKeyFrame extends Widget {
 		}
 	}
 	
+	/** The add / delete key button (AI assistant) */
+	public Label addDeleteButton() {
+		return addDelete;
+	}
+
+	public boolean isAddMode() {
+		return addMode;
+	}
+
 	public int getSelection() {
 		return kf.getSelection();
 	}

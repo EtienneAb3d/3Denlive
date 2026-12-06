@@ -93,8 +93,10 @@ public abstract class LabelImageButton extends Widget {
 	public LabelImageButton tip(String aKey) {
 		String aTip = tde.gui.lngs.get("Tip."+aKey);
 		container.setToolTipText(aTip);
+		container.setData(com.cubaix.TDenlive.GUI.AssistantDriver.TIP_KEY, aKey);
 		for(Control aC : container.getChildren()) {
 			aC.setToolTipText(aTip);
+			aC.setData(com.cubaix.TDenlive.GUI.AssistantDriver.TIP_KEY, aKey);
 		}
 		return this;
 	}

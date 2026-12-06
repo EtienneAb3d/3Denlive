@@ -291,6 +291,18 @@ public class Model3DView {
 		canvas.setFocus();
 	}
 
+	/** The whole model (nothing selected) or the selection framed so that it takes aFraction of the width of the image */
+	public void fitWidth(double aFraction) {
+		Vector<Object3D> aOs = roots();
+		Model3D aV = viewModel();
+		aV.fitWidth(aOs.isEmpty() ? null : aOs, aFraction, tde.config.outRatio);
+		if(aV != cam()) {
+			cam().copyCameraFrom(aV);
+		}
+		src.cameraChanged(true);
+		redraw();
+	}
+
 	public void frameSelection() {
 		Vector<Object3D> aOs = roots();
 		Model3D aV = viewModel();

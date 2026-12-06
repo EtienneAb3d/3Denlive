@@ -12,7 +12,7 @@ import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
-import org.eclipse.swt.widgets.ColorDialog;
+import com.cubaix.TDenlive.GUI.AppColorDialog;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
@@ -222,7 +222,7 @@ public class ShapesPanel implements ShapesEditor.Listener {
 	}
 
 	int pickColor(int aARGB) {
-		ColorDialog aCD = new ColorDialog(container.getShell());
+		AppColorDialog aCD = new AppColorDialog(container.getShell());
 		aCD.setRGB(new RGB((aARGB>>16)&0xFF, (aARGB>>8)&0xFF, aARGB&0xFF));
 		RGB aRGB = aCD.open();
 		if(aRGB == null) {
