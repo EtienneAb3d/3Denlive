@@ -52,7 +52,13 @@ public class Depthmap extends Processor {
 		isUnmovable = true;
 		isExpended = true;
 		keys.add(new Key());
+		//A conversion that can be seen at once: Z positive (the slider of the panel shows -d * 30000, see DepthmapGUI), the value
+		//the author keeps for its own projects (a Z at 0 left the image flat and the user wondering whether it worked)
+		keys.lastElement().d = -DEFAULT_Z/30000.0;
 	}
+
+	/** Z (slider of the panel, -10000..10000) of a new Depthmap */
+	public static final int DEFAULT_Z = 808;
 
 	@Override
 	public String getClassName() {return "Depthmap";}

@@ -1039,14 +1039,8 @@ public class AssistantInquiry {
 	static String compactXml(com.cubaix.TDenlive.medias.Media aM) throws Exception {
 		StringBuffer aSB = new StringBuffer();
 		aM.saveProject(aSB);
-		StringBuilder aOut = new StringBuilder();
-		for(String aL : aSB.toString().split("\n")) {
-			String aT = aL.trim();
-			if(!aT.isEmpty()) {
-				aOut.append(aT).append('\n');
-			}
-		}
-		return aOut.toString();
+		//name{ key=value ... }: half the tokens of the XML (AssistantFormat.xml)
+		return AssistantFormat.xml(aSB.toString())+"\n";
 	}
 
 	/**
@@ -1106,7 +1100,7 @@ public class AssistantInquiry {
 							aSB.append("\nits clip in the montage \"").append(aMo.displayName(tde)).append("\", line ")
 								.append(aTL.getName()).append(String.format(java.util.Locale.ROOT, ", %.2f s to %.2f s",
 									aC.getStartTimeMS()/1000.0, (aC.getStartTimeMS()+aC.getDurationMS())/1000.0))
-								.append(tde.selected.clips.contains(aC) ? " (selected)" : "").append(", with its processors (keys: <time> in ms from the clip start):\n")
+								.append(tde.selected.clips.contains(aC) ? " (selected)" : "").append(", with its processors (the keys: time= in ms from the clip start):\n")
 								.append(compactXml(aC));
 						}
 					}

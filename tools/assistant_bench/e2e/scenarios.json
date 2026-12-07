@@ -1,0 +1,33 @@
+{
+ "about": "End to end scenarios of the AI assistant on the real application (run_e2e.sh): a reference project saved in e2e/projects/<project>, opened in the interface as a person would, each request typed in the chat, the state of the project checked by regular expressions on its text (AssistantPlanner.executorState()), the screen copied before / after. Project 'board': Color on V1, the 3D logo on V2 (both 0-5 s), a video 'Jasmine clip.mp4' (8 s) only in the media list.",
+ "scenarios": [
+  {"id": "s01", "project": "board", "about": "a clip placed on a NEW line between V1 and V2 (the request of the user that failed)",
+   "requests": [
+    {"text": "Placer le clip Jasmine entre V1 et V2", "expect": ["V3:[^\\n]*3Denlive logo", "V2:[^\\n]*Jasmine clip\\.mp4", "V1:[^\\n]*Color"]}
+   ]},
+  {"id": "s02", "project": "board", "about": "a clip put on an existing line",
+   "requests": [
+    {"text": "Mets le clip Jasmine sur la ligne V2", "expect": ["V2:[^\\n]*3Denlive logo[^\\n]*Jasmine clip\\.mp4", "V1:[^\\n]*Color"]}
+   ]},
+  {"id": "s03", "project": "board", "about": "a clip on a new line on top, then a fade in",
+   "requests": [
+    {"text": "Ajoute le clip Jasmine sur une nouvelle ligne au-dessus de tout", "expect": ["V3:[^\\n]*Jasmine clip\\.mp4", "V2:[^\\n]*3Denlive logo"]},
+    {"text": "Mets un fondu d'entrée de 2 secondes sur le clip Jasmine", "expect": ["Jasmine clip\\.mp4[^\\n]*fade in 2\\.0"]}
+   ]},
+  {"id": "s05", "project": "board", "about": "a 2D to 3D conversion of a clip: the depth map window of the application answered by the assistant (button Calculer, not OK)",
+   "requests": [
+    {"text": "Mets le clip Jasmine sur la ligne V2", "expect": ["V2:[^\\n]*Jasmine clip\\.mp4"]},
+    {"text": "Ajoute une conversion 2D vers 3D-stéréo au clip Jasmine", "expect": ["Jasmine clip\\.mp4[^\\n]*effects[^\\n]*Depthmap"], "expectFiles": ["Jasmine clip_3eDepthMap"]}
+   ]},
+  {"id": "s06", "project": "board", "extraProject": "Demos/Remix", "about": "import the video of ANOTHER project (a file outside the project folder: the question of the copy, then the message of the work copy), the window of the medias closed at the end",
+   "requests": [
+    {"text": "Importe la vidéo du projet Demos/Remix", "expect": ["- Heartbeat\\.mp4"], "expectNoWindow": true}
+   ]},
+  {"id": "s07", "project": "board", "extraProject": "Demos/Remix", "about": "two tasks in one request (a new project, then the import of the video of ANOTHER project): no step done twice (open_project twice, the import twice, a veto because the first task was read as part of the second)", "requests": [{"text": "Create a new project TestAssistant and import main video clip from project Demos/Remix", "expect": ["- Heartbeat\\.mp4"], "forbid": ["Heartbeat\\.mp4[^\\n]*\\n(- [^\\n]*\\n)*- Heartbeat\\.mp4"], "expectNoWindow": true}]},
+    {"id": "s08", "project": "board", "extraProject": "Demos/Remix", "about": "the two requests of the user in a row: the import of the video of another project, then 'add the video clip to V1 and limit it to 15 seconds' (the second task was taken for add_to_timeline: the clip added twice, no limit)", "requests": [{"text": "Create a new project TestAssistant and import the main video clip of project Demos/Remix", "expect": ["- Heartbeat\\.mp4"], "forbid": ["Heartbeat\\.mp4[^\\n]*\\n(- [^\\n]*\\n)*- Heartbeat\\.mp4"], "expectNoWindow": true}, {"text": "Add the video clip to V1 and limit it to 15 seconds", "expect": ["V1:[^\\n]*Heartbeat\\.mp4[^\\n]*0\\.0-15\\.0 s"], "forbid": ["V1:[^\\n]*Heartbeat\\.mp4[^\\n]*Heartbeat\\.mp4"]}]},
+    {"id": "s04", "project": "board", "about": "a clip put on the audio line",
+   "requests": [
+    {"text": "Mets le clip Jasmine dans la timeline sur la ligne audio", "expect": ["A1:[^\\n]*Jasmine clip\\.mp4"]}
+   ]}
+ ]
+}

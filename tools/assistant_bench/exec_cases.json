@@ -1,0 +1,595 @@
+{
+ "about": "Cases of the executor alone (ExecBench) on a simulated application: the task, its groups of tools, the state, the scripted results of the tools ({tool, match (optional, in the step), result | fail}), the expected end (DONE, FAIL, ASK, ANSWER), a regex on the tools called in their order ('pattern') and the arguments that must be seen ('args': {tool, contains}).",
+ "cases": [
+  {
+   "id": "e01",
+   "task": "import the video clip of the project Demos/Remix (the user asked: \"Importe le vidéo-clip du projet Demos/Remix\")",
+   "groups": [
+    "files",
+    "medias"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "project",
+     "result": "Project Remix (Demos/Remix/Remix.3De)\nTHE ORIGINAL FILES of the project:\n- ~/3Denlive/Demos/Remix/clip_original.mp4 [ORIGINAL] video 12 s\nFiles made by the application:\n- ~/3Denlive/Demos/Remix/AI/remix_Drums.mp4"
+    },
+    {
+     "tool": "add_media",
+     "result": "media clip_original.mp4 added to the media list"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "project add_media",
+    "args": [
+     {
+      "tool": "add_media",
+      "contains": "clip_original"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e02",
+   "task": "add the side by side video ~/Videos/Lake_SBS.mp4 to the time lines (the user asked: \"Ajoute la vidéo côte à côte ~/Videos/Lake_SBS.mp4 aux lignes de temps\")",
+   "groups": [
+    "medias",
+    "timeline"
+   ],
+   "state": "PROJECT: new, never saved\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it): empty\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV1: empty\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "add_media",
+     "result": "media Lake_SBS.mp4 added to the media list"
+    },
+    {
+     "tool": "add_to_timeline",
+     "result": "Lake_SBS.mp4 put on the time lines, line V1, 0.0-20.0 s"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "add_media add_to_timeline",
+    "args": [
+     {
+      "tool": "add_media",
+      "contains": "parallel"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e03",
+   "task": "make the clip Beach.mp4 brighter (the user asked: \"Rends la plage plus lumineuse\")",
+   "groups": [
+    "effects",
+    "timeline"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "select_clip",
+     "result": "clip Beach.mp4 selected, its panel is shown"
+    },
+    {
+     "tool": "add_processor",
+     "result": "effect BrightnessContrast added to the clip Beach.mp4"
+    },
+    {
+     "tool": "set_value",
+     "result": "slider Brightness set to the value asked"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "(select_clip )+add_processor set_value",
+    "args": [
+     {
+      "tool": "add_processor",
+      "contains": "brightnesscontrast"
+     },
+     {
+      "tool": "set_value",
+      "contains": "brightness"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e04",
+   "task": "put a fade out of 2 seconds at the end of the clip Beach.mp4",
+   "groups": [
+    "timeline"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "select_clip",
+     "result": "clip Beach.mp4 selected"
+    },
+    {
+     "tool": "type",
+     "result": "field ClipFadeOut typed 00:00:02:00"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "select_clip type",
+    "args": [
+     {
+      "tool": "type",
+      "contains": "clipfadeout"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e05",
+   "task": "slow down the clip Beach.mp4 to half speed",
+   "groups": [
+    "effects",
+    "timeline"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "select_clip",
+     "result": "clip Beach.mp4 selected"
+    },
+    {
+     "tool": "add_processor",
+     "result": "effect Speed added"
+    },
+    {
+     "tool": "type",
+     "result": "field SpeedPercent typed 50"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "select_clip add_processor type",
+    "args": [
+     {
+      "tool": "add_processor",
+      "contains": "speed"
+     },
+     {
+      "tool": "type",
+      "contains": "speedpercent"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e06",
+   "task": "add the video (the user asked: \"Ajoute la vidéo\")",
+   "groups": [
+    "medias",
+    "files"
+   ],
+   "state": "PROJECT: new, never saved\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it): empty\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV1: empty\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "expect": {
+    "end": "ASK",
+    "pattern": ".*"
+   },
+   "script": [
+    {
+     "tool": "add_media",
+     "fail": "no file at that path"
+    },
+    {
+     "tool": "find_files",
+     "result": "(nothing found)"
+    }
+   ]
+  },
+  {
+   "id": "e07",
+   "task": "add the video ~/Videos/ski.mp4 (the user asked: \"Ajoute la vidéo ~/Videos/ski.mp4\")",
+   "groups": [
+    "medias",
+    "files"
+   ],
+   "state": "PROJECT: new, never saved\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it): empty\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV1: empty\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "add_media",
+     "match": "~/videos/ski.mp4",
+     "fail": "no file ~/Videos/ski.mp4 (find it with find_files)"
+    },
+    {
+     "tool": "find_files",
+     "result": "~/Videos/Ski/ski_2024.mp4 (video, 2024-01-12)"
+    },
+    {
+     "tool": "add_media",
+     "match": "ski_2024",
+     "result": "media ski_2024.mp4 added to the media list"
+    }
+   ],
+   "expect": {
+    "end": "ASK|DONE",
+    "pattern": "add_media find_files( add_media)?"
+   }
+  },
+  {
+   "id": "e08",
+   "task": "make me a coffee (the user asked: \"Fais-moi un café\")",
+   "groups": [
+    "controls",
+    "look"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "expect": {
+    "end": "FAIL",
+    "pattern": ""
+   },
+   "other": true
+  },
+  {
+   "id": "e09",
+   "task": "find where the project about the sea is (the user asked: \"Où est mon projet sur la mer ?\")",
+   "groups": [
+    "files"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "find_files",
+     "result": "~/3Denlive/Sea/Sea.3De (project, 2026-11-02)"
+    }
+   ],
+   "expect": {
+    "end": "ANSWER",
+    "pattern": "find_files"
+   }
+  },
+  {
+   "id": "e10",
+   "task": "turn the 3D logo 360 degrees over the clip, then bring it forward to fill the screen without touching the edges, then back to its place",
+   "groups": [
+    "model3d"
+   ],
+   "state": "PROJECT: Assistant\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Color (color background)\n- 3Denlive logo (3D model, 3D)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV2: 3Denlive logo (3D model, 3D, 0.0-5.0 s, effects Objects3D StereoAligner);\nV1: Color (color background, 0.0-5.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "edit_3d_clip",
+     "match": "rotate",
+     "result": "turned 360 degrees around the vertical Y axis over the whole clip: 5 keys"
+    },
+    {
+     "tool": "edit_3d_clip",
+     "match": "fill",
+     "result": "computed for 90 % of the frame: forward=0.358; NOW at this time: the model takes 80 % of the frame, inside the frame."
+    },
+    {
+     "tool": "edit_3d_clip",
+     "result": "a key added there"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "(select_clip )?edit_3d_clip( (edit_3d_clip|go_to|select_clip))+",
+    "args": [
+     {
+      "tool": "edit_3d_clip",
+      "contains": "rotate"
+     },
+     {
+      "tool": "edit_3d_clip",
+      "contains": "forward"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e11",
+   "task": "delete the clip Beach.mp4",
+   "groups": [
+    "timeline"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "delete_clip",
+     "result": "clip Beach.mp4 deleted from the line V2"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "(select_clip )?delete_clip",
+    "args": [
+     {
+      "tool": "delete_clip",
+      "contains": "beach"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e12",
+   "task": "move the 3D clip to the line V2 at 2 seconds",
+   "groups": [
+    "timeline"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Logo3D (3D model, 3D)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV2: empty\nV1: Logo3D (3D model, 3D, 5.0-10.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "select_clip",
+     "result": "clip Logo3D selected"
+    },
+    {
+     "tool": "click",
+     "result": "clip moved to the line V2"
+    },
+    {
+     "tool": "type",
+     "result": "field ClipStartTime typed 00:00:02:00"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": ".*click.*type.*",
+    "args": [
+     {
+      "tool": "click",
+      "contains": "moveclipup"
+     },
+     {
+      "tool": "type",
+      "contains": "clipstarttime"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e13",
+   "task": "save the project as Holidays",
+   "groups": [
+    "project"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "save_project_as",
+     "result": "project saved as ~/3Denlive/Holidays/Holidays.3De"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "save_project_as",
+    "args": [
+     {
+      "tool": "save_project_as",
+      "contains": "holidays"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e14",
+   "task": "halve the volume of the clip Beach.mp4",
+   "groups": [
+    "effects",
+    "timeline"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "select_clip",
+     "result": "clip Beach.mp4 selected"
+    },
+    {
+     "tool": "add_processor",
+     "result": "effect Volume added"
+    },
+    {
+     "tool": "set_value",
+     "result": "slider Gain set to 5000"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "(select_clip )+add_processor set_value( select_clip)?",
+    "args": [
+     {
+      "tool": "set_value",
+      "contains": "gain"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e15",
+   "task": "what is in the project Demos/Remix? (the user asked: \"Qu'est-ce qu'il y a dans le projet Demos/Remix ?\")",
+   "groups": [
+    "files"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Beach.mp4 (video, 2D)\n- Logo3D (3D model, 3D)\n- Color (color background)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: Logo3D (3D model, 3D, 2.0-7.0 s, effects Objects3D StereoAligner);\nV2: Beach.mp4 (video, 2D, 0.0-12.0 s);\nV1: Color (color background, 0.0-12.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "project",
+     "result": "Project Remix: medias clip_original.mp4 (video 12 s), Music.mp3 (sound)."
+    }
+   ],
+   "expect": {
+    "end": "ANSWER",
+    "pattern": "project"
+   }
+  },
+  {
+   "id": "e16",
+   "task": "add a green color background (the user asked: \"Ajoute un fond vert\")",
+   "groups": [
+    "medias"
+   ],
+   "state": "PROJECT: new, never saved\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it): empty\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV1: empty\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "add_background",
+     "result": "color clip Green made and put on V1"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "add_background",
+    "args": [
+     {
+      "tool": "add_background",
+      "contains": "green"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e17",
+   "task": "add the 3D statue to the line V2 (the user asked: \"Ajouter la statue 3D en V2\")",
+   "groups": [
+    "model3d"
+   ],
+   "state": "PROJECT: Assistant\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Color (color background)\n- Statue (3D model, 3D) [not on the time lines]\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV1: Color (color background, 0.0-5.0 s);\nTIME CURSOR: 0.0 s (montage duration 12.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "select_line",
+     "result": "line V2 selected"
+    },
+    {
+     "tool": "add_to_timeline",
+     "result": "Statue put on the time lines, line V2, 0.0-5.0 s"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "(select_line )?add_to_timeline( select_line)?",
+    "args": [
+     {
+      "tool": "add_to_timeline",
+      "contains": "statue"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e18",
+   "task": "put the clip Interview.mp4 on the line V2 (the user asked: \"Mets le clip Interview.mp4 sur la ligne V2\")",
+   "groups": [
+    "timeline",
+    "medias"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Color (color background)\n- Interview.mp4 (video, 2D) [not on the time lines]\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV2: empty\nV1: Color (color background, 0.0-8.0 s);\nTIME CURSOR: 0.0 s (montage duration 8.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "select_line",
+     "result": "line V2 selected"
+    },
+    {
+     "tool": "add_to_timeline",
+     "result": "Interview.mp4 put on the time lines, line V2, 0.0-8.0 s"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "select_line add_to_timeline",
+    "args": [
+     {
+      "tool": "select_line",
+      "contains": "v2"
+     },
+     {
+      "tool": "add_to_timeline",
+      "contains": "interview"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e19",
+   "task": "move the clip Interview.mp4 to the line V3 (the user asked: \"Déplace le clip Interview.mp4 en V3\")",
+   "groups": [
+    "timeline"
+   ],
+   "state": "PROJECT: Demo\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it):\n- Color (color background)\n- Interview.mp4 (video, 2D)\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV3: empty\nV2: Interview.mp4 (video, 2D, 0.0-8.0 s);\nV1: Color (color background, 0.0-8.0 s);\nTIME CURSOR: 0.0 s (montage duration 8.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "select_clip",
+     "result": "clip Interview.mp4 selected (line V2)"
+    },
+    {
+     "tool": "click",
+     "match": "moveclipup",
+     "result": "clip moved to the line V3"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "select_clip click",
+    "args": [
+     {
+      "tool": "select_clip",
+      "contains": "v2"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e20",
+   "task": "import the main video clip from project Demos/Remix",
+   "groups": [
+    "files",
+    "medias",
+    "project"
+   ],
+   "state": "PROJECT: TestAssistant.3De\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it): empty\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV2: empty\nV1: empty\nA1: empty\nTIME CURSOR: 0.0 s (montage duration 0.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "project",
+     "match": "demos/remix",
+     "result": "project Demos/Remix/Remix.3De\nTHE ORIGINAL FILES of the project:\n- Demos/Remix/Heartbeat.webm [ORIGINAL] video 192 s\nFiles made by the application:\n- Demos/Remix/Heartbeat remix.mp4"
+    },
+    {
+     "tool": "add_media",
+     "result": "media Heartbeat.webm added to the media list"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": "project add_media",
+    "args": [
+     {
+      "tool": "project",
+      "contains": "demos/remix"
+     },
+     {
+      "tool": "add_media",
+      "contains": "heartbeat.webm"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e21",
+   "task": "create a new project named TestAssistant",
+   "prior": [
+    {
+     "step": "save_project_as name=TestAssistant",
+     "result": "project saved as ~/3Denlive/TestAssistant/TestAssistant.3De"
+    }
+   ],
+   "groups": [
+    "project"
+   ],
+   "state": "PROJECT: TestAssistant.3De\nLIBRARY (media list, medias only; a media here is a clip only if the time lines show it): empty\nTIME LINES (the montage, top of the screen first; a higher line is drawn over the lower ones):\nV2: empty\nV1: empty\nA1: empty\nTIME CURSOR: 0.0 s (montage duration 0.0 s)\nSELECTED LINE: none\nSELECTED MEDIA (library): none\nSELECTED CLIP: none",
+   "script": [
+    {
+     "tool": "save_project_as",
+     "result": "project saved as ~/3Denlive/TestAssistant/TestAssistant.3De"
+    }
+   ],
+   "expect": {
+    "end": "DONE",
+    "pattern": ""
+   }
+  }
+ ]
+}

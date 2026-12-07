@@ -65,6 +65,7 @@ public class SettingsGUI {
 		addModeLine(TDConfig.PROCESSING_MODE_RENDER, tde.gui.lngs.get("Config.RenderMode"));
 		addVideoBufferLine();
 		addAssistantModelLine();
+		addAssistantGpusLine();
 
 		Button aOk = new Button(shell, SWT.PUSH);
 		GridData aOGD = new GridData();
@@ -203,8 +204,8 @@ public class SettingsGUI {
 	}
 
 	/**
-	 * Model of the AI assistant (TDConfig.aiAssistantModel): automatic (the largest that fits in the memory of this
-	 * machine, Assistant.choose()) or one of Assistant.MODELS, with the GPU memory it wants and whether it is
+	 * Model of the AI assistant (TDConfig.aiAssistantModel): automatic (Assistant.DEFAULT_ID, 2B, on the GPU or the CPU:
+	 * Assistant.choose()) or one of Assistant.MODELS, with the GPU memory it wants and whether it is
 	 * downloaded; a change is applied at once (AssistantGUI.modelChanged(): the model loaded unloaded)
 	 */
 	void addAssistantModelLine() {
@@ -241,19 +242,22 @@ public class SettingsGUI {
 		AssistantGUI aAG = tde.gui.assistantGUI;
 		com.cubaix.TDenlive.ai.Assistant.Model aNow = aAG == null ? null : aAG.chosenModel();
 		if(tde.config.aiAssistantModel.isEmpty() && aNow != null) {
-			aAuto += " : "+aNow.id;
+			aAuto += " : "+aNow.label();
 		}
 		aModels.add(aAuto);
 		aModels.select(0);
 		com.cubaix.TDenlive.ai.Assistant.Model[] aMs = com.cubaix.TDenlive.ai.Assistant.MODELS;
+		//The model advised for this machine (the best measured that fits in its free GPU memory): marked
+		com.cubaix.TDenlive.ai.Assistant.Model aAdvised = com.cubaix.TDenlive.ai.Assistant.advised();
 		for(int m = 0;m < aMs.length;m++) {
 			com.cubaix.TDenlive.ai.Assistant.Model aM = aMs[m];
-			aModels.add(tde.gui.lngs.get("Config.AssistantModelItem").replace("%MODEL%", aM.repo.replaceAll("^.*/", ""))
+			aModels.add(tde.gui.lngs.get("Config.AssistantModelItem").replace("%MODEL%", aM.label())
 					.replace("%GPU%", com.cubaix.TDenlive.depth.DepthModel.gb(aM.gpuMemory()))
 					.replace("%STATE%", com.cubaix.TDenlive.ai.Assistant.isInstalled(aM, tde.tdeDir)
 							? tde.gui.lngs.get("Config.AssistantInstalled")
 							: tde.gui.lngs.get("Config.AssistantToDownload").replace("%SIZE%",
-									com.cubaix.TDenlive.depth.DepthModel.gb(aM.weights()))));
+									com.cubaix.TDenlive.depth.DepthModel.gb(aM.weights())))
+					+(aM == aAdvised ? " "+tde.gui.lngs.get("Config.AssistantAdvised") : ""));
 			if(aM.id.equalsIgnoreCase(tde.config.aiAssistantModel)) {
 				aModels.select(m+1);
 			}
@@ -265,6 +269,61 @@ public class SettingsGUI {
 				return;
 			}
 			tde.config.aiAssistantModel = aId;
+			tde.config.saveGeneral(tde.configPath);
+			if(tde.gui.assistantGUI != null) {
+				tde.gui.assistantGUI.modelChanged();
+			}
+		});
+	}
+
+	/**
+	 * Graphics cards of the AI assistant, only when the machine has several NVIDIA cards: all (the model spread over them
+	 * when it does not fit in one) or one (the case of most machines, to test it here)
+	 */
+	void addAssistantGpusLine() {
+		int aN = com.cubaix.TDenlive.depth.DepthEstimator.nvidiaGpus().size();
+		if(aN < 2) {
+			return;
+		}
+		Composite aGC = new Composite(shell,SWT.NONE);
+		GridData aGCGD = new GridData(GridData.FILL_HORIZONTAL);
+		aGCGD.heightHint = tde.gui.h(25);
+		aGC.setLayoutData(aGCGD);
+		tde.gui.applyColorFont(aGC);
+		GridLayout aGL = new GridLayout(3, false);
+		tde.gui.applyNoMargin(aGL);
+		aGC.setLayout(aGL);
+
+		CLabel aLabel = new CLabel(aGC, SWT.NONE);
+		GridData aLGD = new GridData();
+		aLGD.heightHint = tde.gui.h(20);
+		aLabel.setLayoutData(aLGD);
+		aLabel.setText(tde.gui.lngs.get("Config.AssistantGpus"));
+		tde.gui.applyColorFont(aLabel);
+		tde.gui.tip(aLabel, "AssistantGpus");
+
+		Composite aSpace = new Composite(aGC, SWT.SEPARATOR|SWT.FILL);
+		tde.gui.applyColorFont(aSpace);
+		GridData aSpaceGD = new GridData(GridData.FILL_HORIZONTAL);
+		aSpaceGD.heightHint = tde.gui.h(25);
+		aSpace.setLayoutData(aSpaceGD);
+
+		Combo aGpus = new Combo(aGC, SWT.DROP_DOWN|SWT.READ_ONLY);
+		GridData aGGD = new GridData(GridData.HORIZONTAL_ALIGN_CENTER);
+		aGGD.heightHint = tde.gui.h(20);
+		aGpus.setLayoutData(aGGD);
+		tde.gui.applyColorFont(aGpus);
+		tde.gui.tip(aGpus, "AssistantGpus");
+		aGpus.add(tde.gui.lngs.get("Config.AssistantGpusAll").replace("%N%", String.valueOf(aN)));
+		aGpus.add(tde.gui.lngs.get("Config.AssistantGpusOne"));
+		aGpus.select(tde.config.aiAssistantGpus == 1 ? 1 : 0);
+		aGpus.addListener(SWT.Selection, e -> {
+			int aMax = aGpus.getSelectionIndex() == 1 ? 1 : 0;
+			if(aMax == tde.config.aiAssistantGpus) {
+				return;
+			}
+			tde.config.aiAssistantGpus = aMax;
+			com.cubaix.TDenlive.ai.Assistant.maxGpus = aMax;
 			tde.config.saveGeneral(tde.configPath);
 			if(tde.gui.assistantGUI != null) {
 				tde.gui.assistantGUI.modelChanged();

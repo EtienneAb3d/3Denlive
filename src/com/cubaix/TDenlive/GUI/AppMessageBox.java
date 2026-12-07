@@ -22,9 +22,26 @@ import org.eclipse.swt.widgets.Shell;
 public class AppMessageBox extends AppDialog {
 	//Data of the shell of a message with only OK: its text (AssistantDriver.closeInfoMessages())
 	public static final String INFO_ONLY = "appMessageInfoOnly";
+	//Data of the shell of a question that has a default answer in automatic mode (the AI assistant acts alone, the user
+	//corrects afterwards): {button of the default answer, what it decides (English, said to the user), button of the other
+	//answer, what it decides} (AssistantDriver.answerDefaults())
+	public static final String ASSISTANT_DEFAULT = "appMessageAssistantDefault";
 	String message = "";
 	Map<Integer,String> labels = null;
 	int result = -1;
+	int defaultButton = -1, otherButton = -1;
+	String defaultWhat = null, otherWhat = null;
+
+	/**
+	 * The answer of the assistant in automatic mode: aDefault (the button that does aDefaultWhat) unless the user asked for
+	 * the other one, aOther (aOtherWhat). The texts are English, said to the user at the end of the request.
+	 */
+	public void setAssistantDefault(int aDefault,String aDefaultWhat,int aOther,String aOtherWhat) {
+		defaultButton = aDefault;
+		defaultWhat = aDefaultWhat;
+		otherButton = aOther;
+		otherWhat = aOtherWhat;
+	}
 
 	public AppMessageBox(Shell aParent) {
 		this(aParent, SWT.OK | SWT.ICON_INFORMATION);
@@ -129,7 +146,7 @@ public class AppMessageBox extends AppDialog {
 		GridLayout aRL = new GridLayout(aButtons.size(), true);
 		aRL.marginWidth = aRL.marginHeight = 0;
 		aRow.setLayout(aRL);
-		Button aDefault = null;
+		Button aDefault = null, aAssistantDefault = null, aAssistantOther = null;
 		for(int[] aB : aButtons) {
 			Button aBt = new Button(aRow, SWT.PUSH);
 			applyFont(aBt);
@@ -142,12 +159,28 @@ public class AppMessageBox extends AppDialog {
 				result = aId;
 				shell.close();
 			});
+			if(aId == defaultButton) {
+				aAssistantDefault = aBt;
+			}
+			if(aId == otherButton) {
+				aAssistantOther = aBt;
+			}
 			if(aId == SWT.YES || aId == SWT.OK || aId == SWT.RETRY) {
 				aDefault = aBt;
 			}
 		}
+		//A question that declares no default answer: the AI assistant, acting alone, answers the affirmative button (Yes,
+		//OK, Retry) as the most logical answer (the user corrects afterwards), and says it at the end of its request
+		if(aAssistantDefault == null && aDefault != null && aButtons.size() > 1) {
+			aAssistantDefault = aDefault;
+			String aMsg = message.replaceAll("\\s+", " ").trim();
+			defaultWhat = "answered \""+aDefault.getText().replace("&", "")+"\" to \""+(aMsg.length() > 90 ? aMsg.substring(0, 90)+"..." : aMsg)+"\"";
+		}
 		if(aDefault != null) {
 			shell.setDefaultButton(aDefault);
+		}
+		if(aAssistantDefault != null) {
+			shell.setData(ASSISTANT_DEFAULT, new Object[] {aAssistantDefault, defaultWhat, aAssistantOther, otherWhat});
 		}
 		int aClose = closeResult(aButtons);
 		shell.addListener(SWT.Close, e -> {

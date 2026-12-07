@@ -2,33 +2,37 @@
 
 ## Open the AI window and choose a tool
 
-The "AI" button of the media list (key `AddAI`) opens the AI window. Its burger menu (top left) chooses the tool:
-
-Image: Video, Colorization, Mask, Eraser, 3D scene. Sound: Music, Sound effects, Remix, Subtitles, Dubbing.
-
-Each tool shows its description, its models (the one advised for this machine in bold), where it runs (GPU /
-CPU), the size to download the first time, then its fields (prompt, examples, duration, name of the file) and OK.
-The models run on the computer (downloaded into `~/3Denlive/Models/` at their first use). The results go into
-the `AI/` folder of the project and, once validated, into the media list.
+- Button: "AI" of the media list (key `AddAI`).
+- Burger menu (top left) = choice of the tool:
+  - Image: Video, Colorization, Mask, Eraser, 3D scene
+  - Sound: Music, Sound effects, Remix, Subtitles, Dubbing
+- Each tool shows: description, models (advised one in bold), GPU / CPU, download size, fields (prompt, examples,
+  duration, file name), OK.
+- Models run locally (downloaded into `~/3Denlive/Models/` at first use).
+- Results: `AI/` folder of the project; once validated → media list.
 
 ## The AI tools: what each one makes, with which model
 
-| Tool | Model | What it makes |
+| Tool | Model | Makes |
 | --- | --- | --- |
-| Video | Wan2.2 TI2V 5B (GPU only, 8 GB+) | A 2D video of up to 5 s from a text, or animating a reference image. The prompt is rewritten in English by a language model (two boxes: your description, the final prompt). |
-| Music | MusicGen Small / Medium / Large | Music from a text (or from an image), extended by "longer" versions. Several proposals are generated in series: keep the ones you like. |
-| Sound effects | Woosh (Sony AI) | A sound effect of 1 to 10 s from a text (or from an image). "No background noise" for isolated sounds. |
-| Colorization | DDColor | Colors a black and white photo. |
-| Mask | SAM 2.1 | Delimits objects of an image or a video by clicks, tracked over the video; makes a mask (white objects on black) for the Transparency processor. |
-| Eraser | SAM 2.1 + filling | Removes objects from an image or a video, filled from the neighbor images, the other view and an inpainting model; or made transparent. |
-| 3D scene | Flash3D, Depth Pro or a depth map | Turns a photo into a 3D scene of points / a mesh, seen by a pair of cameras: add a stereo image, or the scene itself as a media. |
-| Remix | Demucs | Separates the tracks of a sound (drums, bass, vocals, other...): listen with a mixer, save a multi-track file. |
-| Subtitles | Qwen3-ASR (+ translation by Qwen3-VL) | Subtitles (.srt) of a video, in several languages. |
-| Dubbing | Qwen3-TTS or Hibiki-Zero | A translated voice of a video (native voices, or the voices of the speakers). |
+| Video | Wan2.2 TI2V 5B (GPU only, 8 GB+) | 2D video up to 5 s from a text or a reference image; prompt rewritten in English (2 boxes) |
+| Music | MusicGen Small / Medium / Large | music from a text or an image; "longer" versions; proposals in series, keep the good ones |
+| Sound effects | Woosh (Sony AI) | sound of 1 to 10 s from a text or an image; "No background noise" = isolated sound |
+| Colorization | DDColor | colors a black and white photo |
+| Mask | SAM 2.1 | objects delimited by clicks, tracked in a video → mask (white on black) for Transparency |
+| Eraser | SAM 2.1 + filling | removes objects (filled) or makes them transparent |
+| 3D scene | Flash3D, Depth Pro, depth map | photo → 3D scene; add a stereo image, or the scene as a media |
+| Remix | Demucs | separates tracks (drums, bass, vocals, other...) → mixer, multi-track file |
+| Subtitles | Qwen3-ASR (+ Qwen3-VL translation) | .srt of a video, several languages |
+| Dubbing | Qwen3-TTS or Hibiki-Zero | translated voice of a video |
 
-The evaluation of the machine (main toolbar, key `Machine`) shows which of them run here.
+- Which run here: evaluation of the machine (key `Machine`).
 
-## What the assistant does with them (ask before a long generation)
+## What the assistant does with them (start with the defaults, say them)
 
-AI generations take from seconds to minutes. The assistant can open the AI window and choose the tool, fill the
-prompt and the name; ask the user before starting a long generation.
+- Generation = seconds to minutes.
+- Assistant may: open the AI window, choose the tool, fill prompt and name.
+- Long generation asked by the user: start it with the defaults (advised model, default duration), say the choices
+  ("decided: advised model, 10 s") and where to follow it; the user can cancel or ask again otherwise.
+  Ask only when the prompt itself is missing.
+  [Act alone](assistant-actions.md#act-alone).

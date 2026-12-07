@@ -570,6 +570,10 @@ public abstract class PythonAI {
 		}
 		aEnv.put("HF_HOME", new File(getPythonDir(tdeDir), "hf").getAbsolutePath());
 		aEnv.put("HF_HUB_OFFLINE", "1");
+		//No kernels of the Hugging Face hub: transformers loads them by default when the package "kernels" is in the
+		//environment, and asks the hub for them; offline, the loading of the models failed ("Version 2 of
+		//kernels-community/activation is not available in the local cache")
+		aEnv.put("USE_HUB_KERNELS", "0");
 		aEnv.put("PYTHONIOENCODING", "utf-8");
 		//Apple Silicon: operations missing on MPS run on the CPU
 		aEnv.put("PYTORCH_ENABLE_MPS_FALLBACK", "1");
@@ -831,13 +835,94 @@ public abstract class PythonAI {
 		aPB.redirectErrorStream(true);
 		String aKey = aPB.command().contains("venv") ? "AI.InstallingPython" : "AI.InstallingPackages";
 		System.out.println("AI: "+String.join(" ", aPB.command()));
-		return runProcess(aPB, aL -> {
-			System.out.println("[uv] "+aL);
-			String aT = aL.trim();
-			if(!aT.isEmpty()) {
-				status(aKey, aT.length() > 80 ? aT.substring(0, 80)+"..." : aT, 0, 0);
+		//Environment written by a "pip install": its size shows the progress (uv says nothing for minutes
+		//while it copies PyTorch and the CUDA libraries, several GB, from its cache)
+		File aEnvDir = null;
+		int aPy = aPB.command().indexOf("--python");
+		if(aPB.command().contains("pip") && aPy >= 0 && aPy+1 < aPB.command().size()) {
+			File aPyExe = new File(aPB.command().get(aPy+1));
+			if(aPyExe.getParentFile() != null) {
+				aEnvDir = aPyExe.getParentFile().getParentFile();
 			}
-		});
+		}
+		final File aEnvF = aEnvDir;
+		final long aStart = System.currentTimeMillis();
+		final String[] aLast = {null};
+		final long[] aBase = {aEnvF == null ? 0 : dirSize(aEnvF)};
+		final boolean[] aEnded = {false};
+		//Elapsed time and size installed shown every second, also while uv is silent
+		Thread aTick = new Thread(() -> {
+			long aSize = 0;
+			long aMeasured = 0;
+			while(!aEnded[0]) {
+				long aNow = System.currentTimeMillis();
+				if(aEnvF != null && aNow-aMeasured >= 2000) {
+					aSize = Math.max(0, dirSize(aEnvF)-aBase[0]);
+					aMeasured = aNow;
+				}
+				status(aKey, installDetail(aLast[0], aNow-aStart, aSize), 0, 0);
+				try {
+					Thread.sleep(1000);
+				}
+				catch(InterruptedException e) {
+					return;
+				}
+			}
+		}, "Install progress");
+		aTick.setDaemon(true);
+		aTick.start();
+		try {
+			return runProcess(aPB, aL -> {
+				System.out.println("[uv] "+aL);
+				String aT = aL.trim();
+				if(!aT.isEmpty()) {
+					aLast[0] = aT.length() > 80 ? aT.substring(0, 80)+"..." : aT;
+				}
+			});
+		}
+		finally {
+			aEnded[0] = true;
+			aTick.interrupt();
+		}
+	}
+
+	/** "last line of uv - 125 s - 3.2 GB" */
+	static String installDetail(String aLine,long aElapsedMS,long aBytes) {
+		StringBuilder aSB = new StringBuilder();
+		if(aLine != null) {
+			aSB.append(aLine).append(" - ");
+		}
+		long aS = aElapsedMS/1000;
+		aSB.append(aS >= 60 ? (aS/60)+" min "+String.format("%02d", aS%60)+" s" : aS+" s");
+		if(aBytes > 0) {
+			aSB.append(" - ").append(DepthModel.gb(aBytes)).append(" GB");
+		}
+		return aSB.toString();
+	}
+
+	/** Size of the files under a folder (0 when missing / unreadable) */
+	static long dirSize(File aDir) {
+		if(!aDir.isDirectory()) {
+			return 0;
+		}
+		final long[] aSum = {0};
+		try {
+			Files.walkFileTree(aDir.toPath(), new java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
+				@Override
+				public java.nio.file.FileVisitResult visitFile(java.nio.file.Path aF, java.nio.file.attribute.BasicFileAttributes aA) {
+					aSum[0] += aA.size();
+					return java.nio.file.FileVisitResult.CONTINUE;
+				}
+				@Override
+				public java.nio.file.FileVisitResult visitFileFailed(java.nio.file.Path aF, java.io.IOException aE) {
+					return java.nio.file.FileVisitResult.CONTINUE;
+				}
+			});
+		}
+		catch(Throwable t) {
+			//Partial size
+		}
+		return aSum[0];
 	}
 
 	/**

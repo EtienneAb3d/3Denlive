@@ -67,6 +67,8 @@ public class AssistantGUI {
 	//Model for this machine: null while it is chosen
 	volatile Assistant.Choice choice = null;
 	Assistant model = null;
+	//State machine of the small models (macro mode)
+	final AssistantPlanner planner = new AssistantPlanner(this);
 	boolean downloadConfirmed = false;
 	//Conversation for the model: {role, text}
 	//Conversation of the discussion shown, given to the model (that of the discussion: replaced when another is shown)
@@ -119,6 +121,12 @@ public class AssistantGUI {
 			}
 			overlay.hide();
 		});
+		//While the assistant works, the interface is its own: the mouse and the keyboard of the user are refused
+		//(a change of the user in the middle of its steps made them act on another state)
+		for(int aT : new int[] {SWT.MouseDown, SWT.MouseUp, SWT.MouseDoubleClick, SWT.KeyDown, SWT.KeyUp,
+				SWT.MouseVerticalWheel, SWT.MouseHorizontalWheel, SWT.MenuDetect, SWT.DragDetect}) {
+			org.eclipse.swt.widgets.Display.getCurrent().addFilter(aT, this::blockUser);
+		}
 		overlay.nav = new AssistantOverlay.Nav() {
 			public boolean busy() {
 				return busy;
@@ -244,7 +252,9 @@ public class AssistantGUI {
 		bar = new Composite(aParent, SWT.NONE);
 		//Not among the controls the assistant drives
 		bar.setData(AssistantDriver.OWN, Boolean.TRUE);
-		GridData aGD = new GridData(GridData.FILL_HORIZONTAL);
+		//A third of the width of the window (set again by the row at each resize, TDeGUI.createContents())
+		GridData aGD = new GridData(GridData.HORIZONTAL_ALIGN_END);
+		aGD.widthHint = Math.max(240, aParent.getShell().getClientArea().width/3);
 		bar.setLayoutData(aGD);
 		g.applyColorFont(bar);
 		GridLayout aGL = new GridLayout(3, false);
@@ -274,6 +284,13 @@ public class AssistantGUI {
 		text.addListener(SWT.FocusIn, e -> {
 			showOverlay();
 			overlay.redraw();
+		});
+		//A click in the field shows the discussion again, also when the field kept the focus (hidden by a click on a
+		//control that takes no focus: no FocusIn then)
+		text.addListener(SWT.MouseDown, e -> {
+			if(!overlay.isShown()) {
+				showOverlay();
+			}
 		});
 		text.addListener(SWT.FocusOut, e -> {
 			overlay.redraw();
@@ -410,6 +427,7 @@ public class AssistantGUI {
 		Thread aT = new Thread(() -> {
 			Assistant.Choice aC;
 			try {
+				Assistant.maxGpus = tde.config.aiAssistantGpus;
 				aC = Assistant.choose(tde.tdeDir, tde.config.aiAssistantModel);
 			}
 			catch(Throwable t) {
@@ -435,6 +453,7 @@ public class AssistantGUI {
 	 */
 	public void modelChanged() {
 		Assistant.reset();
+		quantSaid = false;
 		choice = null;
 		downloadConfirmed = false;
 		if(!busy && model != null) {
@@ -475,16 +494,16 @@ public class AssistantGUI {
 		}
 		else if(aC.model == null) {
 			text.setEnabled(false);
-			text.setMessage(l.get("Assistant.Unavailable"));
-			text.setToolTipText(Assistant.NO_PYTHON.equals(aC.reason) ? l.get("Assistant.NoPython")
+			//No tooltip on the field (it showed at any time, anywhere): the reason in its hint
+			text.setToolTipText(null);
+			text.setMessage(l.get("Assistant.Unavailable")+" "+(Assistant.NO_PYTHON.equals(aC.reason) ? l.get("Assistant.NoPython")
 					: l.get("Assistant.NoMemory").replace("%GPU%", DepthModel.gb(Assistant.MODELS[Assistant.MODELS.length-1].gpuMemory()))
-						.replace("%RAM%", DepthModel.gb(12L*1024*1024*1024)));
+						.replace("%RAM%", DepthModel.gb(12L*1024*1024*1024))));
 		}
 		else {
 			text.setEnabled(true);
 			text.setMessage(l.get("Assistant.Hint"));
-			String aModel = aC.model.repo.replaceAll("^.*/", "");
-			text.setToolTipText((aC.onGpu() ? l.get("Assistant.ModelGpu") : l.get("Assistant.ModelCpu")).replace("%MODEL%", aModel));
+			text.setToolTipText(null);
 		}
 		stop.setImage(tde.gui.imgsSwt.getIcon(busy ? "assistantStop.png" : "assistantStopOff.png"));
 		overlay.redraw();
@@ -787,6 +806,9 @@ public class AssistantGUI {
 		inputCur = 0;
 		overlay.add(AssistantOverlay.USER, aPrompt);
 		busy = true;
+		//While it works: the discussion reduced to its last lines at the bottom of the window (the monitor seen)
+		overlay.setCompact(true);
+		userBlockedSaid = false;
 		stopRequested = false;
 		updateState();
 		Thread aT = new Thread(() -> run(aPrompt), "Assistant");
@@ -807,6 +829,41 @@ public class AssistantGUI {
 		}
 		cursor.hide();
 		overlay.setStatus(tde.gui.lngs.get("Assistant.Stopping"));
+	}
+
+	//The refusal said once per request
+	boolean userBlockedSaid = false;
+
+	/**
+	 * Display filter: while the assistant works, a mouse or keyboard event that it did not send (AssistantDriver.SENT)
+	 * is refused, except on the assistant itself (its row, its discussion and its Stop) and on a question left to the
+	 * user (AppDialog.FOR_USER, TDeGUI.userDeciding)
+	 */
+	void blockUser(org.eclipse.swt.widgets.Event aE) {
+		if(!busy || aE.data == AssistantDriver.SENT || !(aE.widget instanceof org.eclipse.swt.widgets.Control)) {
+			return;
+		}
+		org.eclipse.swt.widgets.Control aC = (org.eclipse.swt.widgets.Control)aE.widget;
+		if(aC.isDisposed() || tde.gui.userDeciding) {
+			return;
+		}
+		for(org.eclipse.swt.widgets.Shell aS = aC.getShell();aS != null;
+				aS = aS.getParent() instanceof org.eclipse.swt.widgets.Shell ? (org.eclipse.swt.widgets.Shell)aS.getParent() : null) {
+			if(aS.getData(AssistantDriver.OWN) != null || aS.getData(AppDialog.FOR_USER) != null) {
+				return;
+			}
+		}
+		for(org.eclipse.swt.widgets.Control aP = aC;aP != null;aP = aP.getParent()) {
+			if(aP == bar) {
+				return;
+			}
+		}
+		aE.doit = false;
+		aE.type = SWT.None;
+		if(!userBlockedSaid) {
+			userBlockedSaid = true;
+			sayKey(AssistantOverlay.INFO, "Assistant.UserBlocked");
+		}
 	}
 
 	void ui(Runnable aR) {
@@ -888,10 +945,15 @@ public class AssistantGUI {
 	//ended), said with the result of the step
 	final List<String> idleMessages = new ArrayList<String>();
 
+	//The wait cursor (or the rendering shown) alone, with nothing else running, is a loading only for that long: after
+	//it the wait cursor is considered stuck (a loading that failed before giving it back), given back, the plan goes on
+	static final long LOADING_MAX_MS = 120000;
+
 	String waitIdle() throws Exception {
 		idleMessages.clear();
 		String aWaited = null;
 		long aIdleSince = -1;
+		long aLoadingSince = -1;
 		long aStart = System.currentTimeMillis();
 		while(!stopRequested) {
 			//A message of the application with only OK (it blocks the loading in progress): read and closed; a
@@ -900,6 +962,12 @@ public class AssistantGUI {
 			if(!aShown.isEmpty()) {
 				idleMessages.addAll(aShown);
 				Assistant.log("MESSAGE CLOSED (while waiting)", String.join("\n", aShown));
+			}
+			//A question with a default answer opened meanwhile (the copy of a file...): answered, the wait goes on
+			List<String> aDefs = driver.answerDefaults();
+			if(!aDefs.isEmpty()) {
+				idleMessages.add("question answered by default: "+String.join("; ", aDefs));
+				Assistant.log("QUESTION ANSWERED BY DEFAULT (while waiting)", String.join("\n", aDefs));
 			}
 			driver.waitUserDecision();
 			String[] aB = busyWork();
@@ -918,6 +986,19 @@ public class AssistantGUI {
 			}
 			else {
 				aIdleSince = -1;
+				if("Assistant.WaitLoading".equals(aB[0])) {
+					aLoadingSince = aLoadingSince < 0 ? aNow : aLoadingSince;
+					if(aNow-aLoadingSince >= LOADING_MAX_MS) {
+						String aMsg = "the application kept its wait cursor for "+((aNow-aLoadingSince)/1000)+" s with nothing running: released";
+						Assistant.log("WAIT CURSOR STUCK", aMsg);
+						idleMessages.add(aMsg);
+						ui(() -> tde.gui.setWaitCursor(false));
+						break;
+					}
+				}
+				else {
+					aLoadingSince = -1;
+				}
 				String aName = com.cubaix.TDenlive.res.Lngs.text("EN", aB[0]);
 				if(aWaited == null) {
 					aWaited = aName;
@@ -955,7 +1036,8 @@ public class AssistantGUI {
 		@Override
 		public void status(String aKey,String aDetail,long aDone,long aTotal) {
 			String aS = "Assistant.Thinking".equals(aKey) && vlmCalls > 0 ? thinking() : tde.gui.lngs.get(aKey);
-			if(aKey.startsWith("Assistant.Downloading") && aDetail != null) {
+			//Installation of Python / PyTorch: last line of uv, elapsed time, size installed (silent for minutes)
+			if((aKey.startsWith("Assistant.Downloading") || aKey.startsWith("AI.Installing")) && aDetail != null) {
 				aS += " "+aDetail;
 			}
 			//Tokens generated: no percentage (the answer ends before the maximum)
@@ -975,6 +1057,9 @@ public class AssistantGUI {
 	 * The model downloaded (asked) and loaded (worker thread)
 	 * @return false if refused / stopped
 	 */
+	//The 4-bit version loaded instead of the model chosen, said once (again after a change of the settings)
+	boolean quantSaid = false;
+
 	boolean ensureModel() throws Exception {
 		Assistant.Choice aC = choice;
 		if(aC == null || aC.model == null) {
@@ -989,6 +1074,12 @@ public class AssistantGUI {
 			model = new Assistant(tde.tdeDir, aC, progress);
 		}
 		model.setProgress(progress);
+		if(aC.asked != null && !quantSaid) {
+			//The model chosen does not fit: its 4-bit version, said once
+			quantSaid = true;
+			say(AssistantOverlay.INFO, tde.gui.lngs.get("Assistant.Quantized").replace("%MODEL%", aC.asked.label())
+					.replace("%USED%", aC.model.label()));
+		}
 		long aBytes = model.bytesToInstall();
 		if(aBytes > 0 && !downloadConfirmed) {
 			boolean[] aYes = {false};
@@ -1031,10 +1122,247 @@ public class AssistantGUI {
 		return EXAMPLE_SENTENCES[0][1];
 	}
 
+	/**
+	 * Macro mode (the small models, MACRO_MODELS): the model chooses among a closed list of macros (gestures of the
+	 * driver, each animated as a user gesture: cursor, frames, clicks, typing) with their parameters, learns from
+	 * complete examples (MACRO_EXAMPLES) instead of rules, and gets the controls of the windows (and the screenshot)
+	 * only when a secondary window is open or a step failed; no step 2 (tools): the macros compute their goals
+	 * themselves (edit_3d_clip fill=...). The answer is constrained while it is generated (STEP_NAMES): no invented
+	 * action.
+	 */
+	static final java.util.Set<String> MACRO_MODELS = java.util.Set.of("2B");
+
+	boolean macroMode() {
+		Assistant aM = model;
+		return aM != null && MACRO_MODELS.contains(aM.getModel().family());
+	}
+
+	/**
+	 * Models run by the state machine (AssistantPlanner), by family (Model.family(): their 4-bit versions too; by id, the
+	 * 4B 4 bits went to the generative rounds alone, which said "clip moved" without moving it): all of them, as the
+	 * regression bench measures them (the 8B: 77 / 96)
+	 */
+	static final java.util.Set<String> PLAN_MODELS = java.util.Set.of("2B", "4B", "8B");
+
+	boolean planMode() {
+		Assistant aM = model;
+		return aM != null && PLAN_MODELS.contains(aM.getModel().family());
+	}
+
+	/** Every action name a step line may start with (the grammar of the answers, all the models) */
+	static final List<String> STEP_NAMES = List.of(
+			//Macros on the parts drawn by the application
+			"add_media", "select_media", "add_to_timeline", "select_clip", "add_processor", "go_to", "set_time",
+			"select_line", "add_line", "move_line", "save_project", "save_project_as", "open_project", "add_color_clip",
+			"add_background", "build_3d_model", "object", "edit_3d_model", "edit_3d_clip", "delete_clip", "undo", "redo",
+			//Gestures on the controls (by help key, or by id when the controls are listed)
+			"click", "double_click", "type", "select", "open_item", "check", "set_value", "key", "close_window", "wait",
+			//Not gestures
+			"capture", "read_doc", "list_folder", "find_files", "file_info", "read_text", "view_folder", "view_file",
+			"sample_video", "measure", "try_3d", "project", "describe");
+
+	/** The catalogue of the macros: one line each, its parameters and what the user sees it do */
+	static final String MACRO_CATALOGUE = ""
+			+"PROJECT\n"
+			+"- save_project_as name=X : Save button, name typed, Save -> ~/3Denlive/X/X.3De (create a project = this)\n"
+			+"- save_project : Save button\n"
+			+"- open_project name=X : Open button, project typed, Open\n"
+			+"- undo count=1 / redo count=1 : Undo / Redo buttons\n"
+			+"MEDIAS\n"
+			+"- add_media layout=2d|parallel|crossed|left_right|anaglyph|sound path=<file> : \"+\" of the media list, layout, path typed\n"
+			+"  (layout: side by side / SBS = parallel; flat / 2D / not said = 2d; red-cyan = anaglyph; music, voice = sound)\n"
+			+"- add_background color=black : color clip made and put on V1 under everything\n"
+			+"- add_color_clip color=red : color clip in the media list\n"
+			+"- select_media name=<media> : click on the media\n"
+			+"- add_to_timeline name=<media> : double click: clip after the selected clip\n"
+			+"TIME LINES\n"
+			+"- select_clip name=<media> line=V1 : click on the clip (its panel shown)\n"
+			+"- delete_clip clip=<media> line=V1 : clip selected, Delete\n"
+			+"- select_line line=V1 / add_line kind=video|audio / move_line line=V2 direction=up|down\n"
+			+"- go_to clip=<media> at=start|middle|end|25% (or of=montage) : time cursor there\n"
+			+"- set_time time=00:00:12:00 : clock typed (exact time asked by the user only)\n"
+			+"PROCESSORS (effects of a clip)\n"
+			+"- add_processor name=<Class> clip=<media> : double click in the library (Depthmap, BrightnessContrast, Placer, Speed...)\n"
+			+"- set_value key=<help key> value=N : slider dragged (keys and scales in the documentation)\n"
+			+"- type key=<help key> text=... : field typed (clip panel: ClipStartTime, ClipDuration, ClipFadeIn, ClipFadeOut, SpeedPercent)\n"
+			+"- click key=<help key> : button clicked (CutAtPos, TrashClip, Render, Glasses...)\n"
+			+"- check key=<help key> value=true|false / select key=<help key> item=<text>\n"
+			+"3D OBJECTS\n"
+			+"- build_3d_model name=X (then one line per object: object shape=cube|sphere|cylinder|cone|torus|pyramid|plane|tube|text text=... size=x,y,z position=x,y,z texture=<name> or color=<name>) : 3D modeler, saved, clip added\n"
+			+"- edit_3d_model name=<media> spin=72|width=0.75|scale=0.5|texture=<name> target=<object> : modeler of the model\n"
+			+"- edit_3d_clip clip=<media> at=start|middle|end key=true|fill=0.9 by=forward|forward=0.3|scale=0.9 : panel \"3D objects\" of the clip\n"
+			+"LOOK BEFORE DECIDING (read only, result at the next turn)\n"
+			+"- find_files name=... kind=project|video|image|sound / list_folder path=... / project name=X / describe name=<media>\n"
+			+"- view_folder path=... / view_file path=... / sample_video path=... count=4 / measure clip=<media> at=start,middle,end\n"
+			+"- capture what=monitor|window : an image for you at the next turn\n";
+
+	/** Complete examples: request, then the answer; the sentences for the user in the 6 languages (EN FR DE ES IT PT) */
+	static final Object[][] MACRO_EXAMPLES = {
+		{"Create a new project Holidays and add a black background", new String[] {
+			"I add a black background, then I save the project as Holidays.",
+			"J'ajoute un fond noir, puis j'enregistre le projet sous le nom Holidays.",
+			"Ich füge einen schwarzen Hintergrund hinzu und speichere das Projekt als Holidays.",
+			"Añado un fondo negro y guardo el proyecto como Holidays.",
+			"Aggiungo uno sfondo nero, poi salvo il progetto come Holidays.",
+			"Adiciono um fundo preto e guardo o projeto como Holidays."},
+			"add_background color=black\nsave_project_as name=Holidays\nDONE"},
+		{"Add the video ~/Videos/Beach.mp4 and convert it to 3D", new String[] {
+			"I add the video, put it on the time lines and convert it to 3D.",
+			"J'ajoute la vidéo, je la mets dans les lignes de temps et je la convertis en 3D.",
+			"Ich füge das Video hinzu, lege es auf die Zeitleisten und wandle es in 3D um.",
+			"Añado el vídeo, lo pongo en las líneas de tiempo y lo convierto a 3D.",
+			"Aggiungo il video, lo metto nelle linee temporali e lo converto in 3D.",
+			"Adiciono o vídeo, coloco-o nas linhas de tempo e converto-o em 3D."},
+			"add_media layout=2d path=~/Videos/Beach.mp4\nadd_to_timeline name=Beach.mp4\nadd_processor name=Depthmap clip=Beach.mp4\nLOOK"},
+		{"Add the side by side video ~/Videos/Lake_SBS.mp4 to the time lines", new String[] {
+			"I add the side by side video and put it on the time lines.",
+			"J'ajoute la vidéo côte à côte et je la mets dans les lignes de temps.",
+			"Ich füge das Side-by-Side-Video hinzu und lege es auf die Zeitleisten.",
+			"Añado el vídeo lado a lado y lo pongo en las líneas de tiempo.",
+			"Aggiungo il video affiancato e lo metto nelle linee temporali.",
+			"Adiciono o vídeo lado a lado e coloco-o nas linhas de tempo."},
+			"add_media layout=parallel path=~/Videos/Lake_SBS.mp4\nadd_to_timeline name=Lake_SBS.mp4\nDONE"},
+		{"Make the clip Beach.mp4 brighter and add a fade in of 1 second", new String[] {
+			"I raise the brightness of the clip and add a fade in of 1 second.",
+			"J'augmente la luminosité du clip et j'ajoute un fondu d'entrée d'une seconde.",
+			"Ich erhöhe die Helligkeit des Clips und füge eine Einblendung von 1 Sekunde hinzu.",
+			"Subo el brillo del clip y añado un fundido de entrada de 1 segundo.",
+			"Aumento la luminosità della clip e aggiungo una dissolvenza in entrata di 1 secondo.",
+			"Aumento o brilho do clip e adiciono um desvanecimento de entrada de 1 segundo."},
+			"add_processor name=BrightnessContrast clip=Beach.mp4\nset_value key=Brightness value=2000\ntype key=ClipFadeIn text=00:00:01:00\nDONE"},
+		{"Put a fade out of 2 seconds at the end of Beach.mp4", new String[] {
+			"I set a fade out of 2 seconds on the clip.",
+			"Je mets un fondu de sortie de 2 secondes sur le clip.",
+			"Ich setze eine Ausblendung von 2 Sekunden auf den Clip.",
+			"Pongo un fundido de salida de 2 segundos en el clip.",
+			"Metto una dissolvenza in uscita di 2 secondi sulla clip.",
+			"Coloco um desvanecimento de saída de 2 segundos no clip."},
+			"select_clip name=Beach.mp4\ntype key=ClipFadeOut text=00:00:02:00\nDONE"},
+		{"Cut Beach.mp4 at 12 seconds", new String[] {
+			"I cut the clip at 12 seconds.",
+			"Je coupe le clip à 12 secondes.",
+			"Ich schneide den Clip bei 12 Sekunden.",
+			"Corto el clip a los 12 segundos.",
+			"Taglio la clip a 12 secondi.",
+			"Corto o clip aos 12 segundos."},
+			"set_time time=00:00:12:00\nselect_clip name=Beach.mp4\nclick key=CutAtPos\nDONE"},
+		{"Open my project Mountain", new String[] {
+			"I open the project Mountain.",
+			"J'ouvre le projet Mountain.",
+			"Ich öffne das Projekt Mountain.",
+			"Abro el proyecto Mountain.",
+			"Apro il progetto Mountain.",
+			"Abro o projeto Mountain."},
+			"open_project name=Mountain\nDONE"},
+		{"Make a 3D title Hello in gold", new String[] {
+			"I build the 3D title in the 3D modeler.",
+			"Je construis le titre 3D dans le modeleur 3D.",
+			"Ich baue den 3D-Titel im 3D-Modellierer.",
+			"Construyo el título 3D en el modelador 3D.",
+			"Costruisco il titolo 3D nel modellatore 3D.",
+			"Construo o título 3D no modelador 3D."},
+			"build_3d_model name=Hello\nobject shape=text text=Hello thickness=0.2 texture=Brushed gold\nDONE"},
+		{"Make the 3D model Hello turn once in 5 seconds", new String[] {
+			"I make the model turn: one turn in 5 seconds.",
+			"Je fais tourner le modèle : un tour en 5 secondes.",
+			"Ich lasse das Modell drehen: eine Umdrehung in 5 Sekunden.",
+			"Hago girar el modelo: una vuelta en 5 segundos.",
+			"Faccio girare il modello: un giro in 5 secondi.",
+			"Faço o modelo rodar: uma volta em 5 segundos."},
+			"edit_3d_model name=Hello spin=72\nDONE"},
+		{"Delete the clip Forest.mp4", new String[] {
+			"I delete the clip Forest.mp4.",
+			"Je supprime le clip Forest.mp4.",
+			"Ich lösche den Clip Forest.mp4.",
+			"Elimino el clip Forest.mp4.",
+			"Elimino la clip Forest.mp4.",
+			"Elimino o clip Forest.mp4."},
+			"delete_clip clip=Forest.mp4 line=V1\nDONE"},
+	};
+
+	//Answer and question of the examples, in the 6 languages
+	static final String[] EXAMPLE_ANSWER = {
+		"Click the red Render button of the main toolbar, choose the formats, then Start.",
+		"Cliquez sur le bouton rouge Rendu de la barre d'outils, choisissez les formats, puis Démarrer.",
+		"Klicken Sie auf die rote Schaltfläche Rendern der Werkzeugleiste, wählen Sie die Formate, dann Starten.",
+		"Haga clic en el botón rojo Renderizar de la barra de herramientas, elija los formatos y luego Iniciar.",
+		"Fate clic sul pulsante rosso Rendering della barra degli strumenti, scegliete i formati, poi Avvia.",
+		"Clique no botão vermelho Renderizar da barra de ferramentas, escolha os formatos e depois Iniciar."};
+	static final String[] EXAMPLE_QUESTION = {
+		"Which video do you want to convert to 3D: Beach.mp4 or Forest.mp4?",
+		"Quelle vidéo voulez-vous convertir en 3D : Beach.mp4 ou Forest.mp4 ?",
+		"Welches Video möchten Sie in 3D umwandeln: Beach.mp4 oder Forest.mp4?",
+		"¿Qué vídeo quiere convertir a 3D: Beach.mp4 o Forest.mp4?",
+		"Quale video volete convertire in 3D: Beach.mp4 o Forest.mp4?",
+		"Que vídeo quer converter em 3D: Beach.mp4 ou Forest.mp4?"};
+
+	int languageIndex() {
+		for(int i = 0;i < LANGUAGE_NAMES.length;i++) {
+			if(LANGUAGE_NAMES[i][0].equalsIgnoreCase(tde.config.lng)) {
+				return i;
+			}
+		}
+		return 0;
+	}
+
+	String macroExamples() {
+		int aL = languageIndex();
+		StringBuilder aSB = new StringBuilder();
+		for(Object[] aE : MACRO_EXAMPLES) {
+			aSB.append("Request: ").append(aE[0]).append("\nACTIONS ").append(((String[])aE[1])[aL]).append("\n")
+				.append(aE[2]).append("\n\n");
+		}
+		aSB.append("Request: How do I render the montage?\nANSWER ").append(EXAMPLE_ANSWER[aL]).append("\n\n");
+		aSB.append("Request: Convert my video to 3D (two videos in the project)\nQUESTION ").append(EXAMPLE_QUESTION[aL]).append("\n");
+		return aSB.toString();
+	}
+
+	/**
+	 * System prompt of the macro mode: format, catalogue, examples, a few rules, the documentation read (without
+	 * the index of all the sections), the state, and the controls only when aControls is not null
+	 */
+	String macroPrompt(List<String> aDocs,String aState,String aControls) {
+		StringBuilder aSB = new StringBuilder();
+		aSB.append("You = assistant of 3Denlive (stereoscopic 3D photo / video editor). You act on its interface for the user.\n")
+			.append("\nANSWER FORMAT (one of the three, nothing else):\n")
+			.append("- ANSWER <text in ").append(language()).append(">: a question about the app.\n")
+			.append("- QUESTION <one question in ").append(language()).append(">: a choice only the user can make.\n")
+			.append("- ACTIONS <one sentence in ").append(language()).append(">, then one step per line, then DONE ")
+			.append("(all done) or LOOK (you need to see the result to go on).\n")
+			.append("- Steps: ONLY the macros below. One ACTIONS block. Nothing after DONE / LOOK.\n")
+			.append("\nMACROS (each one is shown to the user as gestures on the interface):\n").append(MACRO_CATALOGUE)
+			.append("\nEXAMPLES:\n").append(macroExamples())
+			.append("\nRULES:\n")
+			.append("- Cut the request into parts; one macro (or a few) per part; all parts in the same ACTIONS.\n")
+			.append("- Names of medias and clips: as in the state of the project below.\n")
+			.append("- A new project is already open at the start: create project X = the other parts, then save_project_as name=X.\n")
+			.append("- Create something (3D object, title, background) = macros, never a file.\n")
+			.append("- \"forward\", \"out of the screen\" = depth (edit_3d_clip forward / fill by=forward), never a rotation.\n")
+			.append("- Value not given: typical value of the documentation.\n")
+			.append("- [Result of your actions] = what your steps did: go on with the parts not done, or DONE.\n")
+			.append("- A step failed: never the same again; another macro, or ANSWER why.\n")
+			.append("- Never ask what the state or the documentation tells.\n")
+			.append("- Do ONLY what is asked: no key, clip, processor, check or change the user did not ask for.\n");
+		if(aControls != null) {
+			aSB.append("- A window is open: its controls are listed below; act in it with click / type / select / check ")
+				.append("and their ids (cN) or help keys, then close it.\n");
+		}
+		List<AssistantDocs.Section> aSecs = AssistantDocs.sections();
+		if(aDocs != null && !aDocs.isEmpty()) {
+			aSB.append("\n=== Documentation read ===\n").append(sectionTexts(aSecs, aDocs));
+		}
+		aSB.append("\n=== State of the project now ===\n").append(aState);
+		if(aControls != null) {
+			aSB.append("\n=== Controls of the windows now (id kind \"text\" key=help key) ===").append(aControls).append("\n");
+		}
+		aSB.append("\n").append(languageRule()).append("\n");
+		return aSB.toString();
+	}
+
 	/** The reminder of the language, at the end of the prompt and of each result (the documentation is in English) */
 	String languageRule() {
-		return "LANGUAGE: every text for the user (the line ANSWER, QUESTION, the sentence after ACTIONS) is in "+language()
-				+", ALWAYS, even though the documentation and these instructions are in English: never write them in "
+		return "LANGUAGE: texts for the user (ANSWER, QUESTION, sentence after ACTIONS) ALWAYS in "+language()
+				+" (documentation in English: translate); never in "
 				+("English".equals(language()) ? "another language" : "English")+".";
 	}
 
@@ -1180,10 +1508,10 @@ public class AssistantGUI {
 		}
 		String aUser = (aPrev != null ? "Previous request: "+aPrev+"\n" : "")+"Request: "+aPrompt
 				+"\n\nState of the project now:\n"+aState;
-		String aIntro = "You prepare the answer to a request of a user of 3Denlive, a stereoscopic (3D) photo and "
-				+"video editing application, by reading only the parts of its documentation that this request needs. "
-				+"Target them: what the request changes (a 3D object, a clip, colors, sound...) and how; nothing about "
-				+"other functions (a 3D object made bigger needs nothing about depth maps, alignment or colors).\n";
+		String aIntro = "You prepare the answer to a request of a 3Denlive user (stereoscopic 3D photo / video editor).\n"
+				+"- Read only the documentation this request needs.\n"
+				+"- Target: what it changes (3D object, clip, colors, sound...) and how.\n"
+				+"- Nothing about other functions (a bigger 3D object needs no depth maps, alignment, colors).\n";
 		//Turn 1: the topic(s) only, a short list (the index of all the sections lost the model: it read the stereo
 		//processors for a 3D object)
 		List<AssistantDocs.Topic> aTopics = AssistantDocs.topics(aAll);
@@ -1192,10 +1520,9 @@ public class AssistantGUI {
 			for(AssistantDocs.Topic aT : aTopics) {
 				aTL.append(aT.id).append(" ").append(aT.name).append("\n");
 			}
-			String aSystem = aIntro+"Step 1: choose the TOPIC of the request in the list: the kind of thing it changes. "
-					+"Answer ONLY with one line: TOPICS followed by the number of one topic (T and its number), or of two "
-					+"when the request really touches two kinds of things; or READY for a greeting or a question that needs "
-					+"no documentation.\n\n=== Topics ===\n"+aTL;
+			String aSystem = aIntro+"Step 1: choose the TOPIC (kind of thing changed).\n"
+					+"- Answer ONE line only: TOPICS T<n> (two topics only if really two kinds of things).\n"
+					+"- READY: greeting, or question needing no documentation.\n\n=== Topics ===\n"+aTL;
 			List<String[]> aMsgs = new ArrayList<String[]>();
 			aMsgs.add(new String[] {"user", aUser});
 			vlmCalls++;
@@ -1234,11 +1561,10 @@ public class AssistantGUI {
 				}
 				aOthers.append(aS.id).append(" ").append(aS.heading).append("\n");
 			}
-			String aSystem = aIntro+"Step 2: the sections already read are below. Is something the request needs still "
-					+"missing (a gesture, a window, a setting it names)? Answer ONLY with one line: MORE followed by the "
-					+"ids of at most "+READ_PER_ROUND+" other sections (S and their number) whose heading names exactly "
-					+"that; or READY when the sections read are enough (most of the time). Never a section about another "
-					+"function than the one of the request.\n"
+			String aSystem = aIntro+"Step 2: sections read below. Still missing a gesture, window or setting the request names?\n"
+					+"- Answer ONE line only: MORE S<n> ... (at most "+READ_PER_ROUND+", heading naming exactly that).\n"
+					+"- READY: enough (most of the time).\n"
+					+"- Never a section of another function.\n"
 					+"\n=== Sections read ===\n"+sectionTexts(aAll, aRead)
 					+"\n=== Other sections (headings only) ===\n"+aOthers;
 			List<String[]> aMsgs = new ArrayList<String[]>();
@@ -1284,21 +1610,17 @@ public class AssistantGUI {
 		inquiry.images.clear();
 		status(tde.gui.lngs.get("Assistant.Computing"));
 		for(int aRound = 0;aRound < DECIDE_ROUNDS && !stopRequested;aRound++) {
-			String aSystem = "You prepare the answer to a request of a user of 3Denlive, a stereoscopic (3D) photo and video "
-					+"editing application. The application is a server of TOOLS for you (as an MCP server): they compute "
-					+"what a setting would give (a size, the edges touched, a depth, the light of an image), without "
-					+"images and without changing anything. Step 2: BEFORE any gesture, decide the values by computing "
-					+"them with the tools: the goal of the request (\"fill the screen without touching the edges\", "
-					+"\"brighter\", \"half of the screen\") is reached by the value the tools give, not by trying on the "
-					+"interface. A goal of size or of edges (\"without touching the edges\", \"fill the screen\", \"half of the "
-					+"screen\", \"as big as possible\") is computed by the tool fit of the processor (Objects3D.fit, "
-					+"Placer.fit): it gives the value directly, never guess it (its value may be negative: farther back). "
-					+"Answer ONLY with lines, either the calls, or the decision, never both in one answer (you decide "
-					+"once you have read the results):\n"
-					+"CALL <tool> key=value ... (one line per call, all the calls you need now, at most "+DECIDE_CALLS+")\n"
-					+"DECIDED <in English: the values you will set and how (the gestures), taken from the results>\n"
-					+"NONE (nothing to compute: a question, a gesture without a value to choose)\n"
-					+"The results of your calls come back below; call again only for what is still missing.\n"
+			String aSystem = "You prepare the answer to a request of a 3Denlive user (stereoscopic 3D photo / video editor).\n"
+					+"Step 2: compute the values with the TOOLS of the app BEFORE any gesture.\n"
+					+"- Tools (MCP-like): compute what a setting gives (size, edges, depth, light); no image, nothing changed.\n"
+					+"- Goal of the request (\"fill without touching the edges\", \"brighter\", \"half\") = value from the "
+					+"tools, never tried on the interface.\n"
+					+"- Size / edges goal: tool fit (Objects3D.fit, Placer.fit); never guessed (may be negative = farther).\n"
+					+"- Answer with lines only: the calls OR the decision, never both (decide after reading the results):\n"
+					+"CALL <tool> key=value ... (one per line, max "+DECIDE_CALLS+")\n"
+					+"DECIDED <in English: values and gestures, from the results>\n"
+					+"NONE (nothing to compute: question, gesture without a value)\n"
+					+"- Results come back below; call again only for what is missing.\n"
 					+"\n=== Tools (tool arguments -> result) ===\n"+aCat[0]
 					+"\n=== Documentation read ===\n"+sectionTexts(aSecs, aDocs)
 					+"\n=== State of the project now ===\n"+aCat[1]
@@ -1367,109 +1689,80 @@ public class AssistantGUI {
 
 	String systemPrompt(List<String> aDocs,String aState,String aControls) {
 		StringBuilder aSB = new StringBuilder();
-		aSB.append("You are the assistant built into 3Denlive, a stereoscopic (3D) photo and video editing application. ")
-			.append("The user writes in ").append(language()).append(": every text you write for the user is in ")
-			.append(language()).append(", short and friendly.\n")
-			.append("Answer in the compact line format below, nothing else (no JSON, no markdown, no comment). Be brief: ")
-			.append("every token you write costs time.\n")
-			.append("- A question about the application (help, how to...): a line ANSWER <text> (the text may go on over ")
-			.append("the next lines). ")
-			.append("Answer from the documentation below: concrete steps naming the buttons and fields as the user sees them ")
-			.append("(their help texts in the language of the user). Do not invent functions.\n")
-			.append("- A request to DO something in the application, that is not clear enough (which file, which clip, which value, ")
-			.append("which choice...): a line QUESTION <one precise question>.\n")
-			.append("- A request to DO something that is clear: a line ACTIONS <what you do, one short sentence>, then one ")
-			.append("step per line: the action, the id of its control when it acts on one, then its parameters key=value (a ")
-			.append("value may hold spaces), e.g. \"click c12\", \"type c20 text=3Denlive\", \"select c31 item=Walnut\", ")
-			.append("\"set_value c40 value=5000\", \"add_background color=black\", \"add_processor name=Placer\"; then a last line ")
-			.append("LOOK (you need to see the windows again to go on: a window or a panel opens, the controls change) or ")
-			.append("DONE (the request is complete after them). The steps are carried out in order (see the action ")
-			.append("reference). Example:\nACTIONS ").append(exampleSentence()).append("\nadd_to_timeline name=Beach.mp4\n")
+		aSB.append("You = assistant built into 3Denlive (stereoscopic 3D photo / video editor).\n")
+			.append("- Texts for the user: in ").append(language()).append(", short, friendly.\n")
+			.append("\nFORMAT (compact lines only; no JSON, no markdown, no comment; be brief):\n")
+			.append("- Question about the app: ANSWER <text> (more lines allowed). From the documentation: concrete steps, ")
+			.append("buttons / fields as the user sees them. No invented function.\n")
+			.append("- Action request, detail missing (which file, clip, value, choice): QUESTION <one precise question>.\n")
+			.append("- Action request, clear: ACTIONS <one short sentence>, then one step per line, then LOOK or DONE.\n")
+			.append("  - step = action, control id if any, key=value parameters (a value may hold spaces)\n")
+			.append("  - e.g. click c12 | type c20 text=3Denlive | select c31 item=Walnut | set_value c40 value=5000 | ")
+			.append("add_background color=black | add_processor name=Placer\n")
+			.append("  - LOOK = need to see again (window / panel opens, controls change). DONE = request complete.\n")
+			.append("  - ONE ACTIONS block per answer; nothing after LOOK / DONE (the next turn comes after LOOK).\n")
+			.append("  - max 12 steps; only actions of the action reference.\n")
+			.append("Example:\nACTIONS ").append(exampleSentence()).append("\nadd_to_timeline name=Beach.mp4\n")
 			.append("add_processor name=Depthmap\nLOOK\n")
-			.append("PRINCIPLE: you drive the interface in place of the user. You have no other power: every step is a gesture ")
-			.append("of a user on the controls of the windows (click, type, select, drag a slider...), shown to the user by your ")
-			.append("cursor. The gestures add_media, select_media, add_to_timeline, select_clip, add_processor, set_time, open_project, ")
-			.append("save_project(_as) are sequences of such gestures on the parts drawn by the application. Do it as a user ")
-			.append("would: open the windows and panels, fill their fields, click their buttons; after a gesture that opens a ")
-			.append("window or changes the panels, end your steps with LOOK to see the new controls. The file ")
-			.append("choosers of the system are answered by the user (say so in your text). The windows of the application ")
-			.append("(save window, settings, rendering, AI...) are filled field by field: type their texts (the name of the ")
-			.append("project in the save window...), select in their combos, check their boxes, then click their buttons; ")
-			.append("You see the windows as the list of their controls (their ids) and, at each turn, as a screenshot of the ")
-			.append("window of the application with the last message: look at it to know where you are (which window is ")
-			.append("open, what the panels show, what the last steps did). To see the image of the monitor in detail (an ")
-			.append("effect, colors, depth, alignment), add the step \"capture what=monitor\"; add several to compare ")
-			.append("(\"capture what=monitor time=00:00:01:00\", then time=00:00:03:00: an animation at several times; at ")
-			.append("most 4): the images come with the next message, numbered in their order, instead of the screenshot. ")
-			.append("CHECK WHAT YOU DID: after you add or set a processor, you receive an image of the monitor WITHOUT ")
-			.append("it (left) and WITH it (right): compare it with the request (the direction: smaller / larger, ")
-			.append("brighter / darker; the amount) and correct the settings when it is not what was asked; capture ")
-			.append("again whenever you need to verify a result. ")
-			.append("CHECK AND RECOVER: after a change, check it: measure clip=<media> at=start,middle,end (where the clip ")
-			.append("is in the frame, its size, whether it goes out of the frame or is NOT VISIBLE, its depth, compared ")
-			.append("with the first time) and / or capture what=monitor clip=<media> at=start,middle,end. Judge the numbers ")
-			.append("against EACH part of the request (trust them more than small images): all parts met = DONE, do not ")
-			.append("touch a good result. A SIZE GOAL for a 3D object (\"fill the screen without touching the edges\", ")
-			.append("\"half of the screen\", \"as big as possible\"): give the goal, not a value: edit_3d_clip clip=<media> ")
-			.append("at=middle fill=0.9 (the part of the frame it takes, over a whole turn when it turns; by=forward ")
-			.append("when it must come toward the viewer, else by the scale): the application computes the value. The ")
-			.append("values scale and forward at a time (at=...) are ABSOLUTE, counted from the START of the clip, as the ")
-			.append("fields of the panel: forward=0.3 = 30 % nearer than at the start, forward=0.1 then = less near, the ")
-			.append("same value again changes nothing, forward=0 = as at the start; scale=1.2 = 1.2 times its size at the ")
-			.append("start. Without a time, scale multiplies the size of every key. Each change of a 3D object says what it ")
-			.append("gives (NOW: the part of the frame, touches an edge or not): read it. A part not met (too much, touches an edge, lost): undo only the change that made ")
-			.append("it (undo count=1 = the last change; earlier ones such as the keys stay), then that change another way ")
-			.append("or with another value; never repeat the same change. ")
-			.append("KEY RULES (details in the documentation): everything is stereoscopic: \"forward\", \"out of the ")
-			.append("screen\" = the depth, never the rotation or the spin (section Stereoscopy). Change only the part the ")
-			.append("user names, one step per part, keep the rest (a correction: give back what you changed by mistake). ")
-			.append("The user speaks with everyday words: read them against the screen and translate them yourself ")
-			.append("(section Understand the user). Try first the processors already on the clip, then add one, last ")
-			.append("change the thing itself (section Order of the ways); \"N % smaller\" = than now: compute it from the values of now. ")
-			.append("Delete a clip: delete_clip clip=<media> line=V1 (it selects it, then presses Delete). An action without ")
-			.append("a button is done by its keyboard shortcut (section Keyboard shortcuts). Name the fields and buttons of a panel by their ")
-			.append("help key (type key=ClipFadeIn text=00:00:01:00, click key=TrashClip): their ids change when the panel ")
-			.append("is made again. ")
-			.append("DOCUMENTATION: the sections read are below, with the index of all the sections: when something is ")
-			.append("missing, the step read_doc ids=S12 S40 adds sections for the next turn. ")
-			.append("INQUIRIES: to find out before deciding (where a file or a project is, what a folder holds, what a ")
-			.append("video is), you may use the steps list_folder path=..., find_files name=... (folder=..., kind=...), ")
-			.append("file_info path=..., read_text path=..., view_folder path=<folder> (all its images as numbered thumbnails: to find the one that shows something), view_file path=<image> and sample_video path=<video> count=4 (the image, or images of the video, given to you to SEE them), project name=<project> (what another project holds: its videos, images, sounds and their files, to find \"the video of the project X\"), and describe name=<media> (EVERY characteristic of a media ")
-			.append("and of its clips: settings, objects, textures, colors, camera, spin, the processors with their keys; ")
-			.append("use it before changing a thing you do not know): they read, change nothing, are not seen by the user ")
-			.append("as gestures, and their result comes at the next turn. Once you know, every action is a gesture on the ")
-			.append("interface, so that the user can do it again by himself (open_project, add_media, save_project_as...). ")
-			.append("The gestures on a control need its id from the list below. ")
-			.append("A plan stops at the gesture that opens or closes a window: never plan steps inside a window that is not ")
-			.append("open yet, nor with ids you do not see in the list now (the ids of the examples of the documentation are not ")
-			.append("real); end with LOOK and plan the rest at the next turn. Never answer that you will try ")
-			.append("again or that you are going to do something: do it now with actions. An answer ends the request: give it ")
-			.append("only when the request is done, or impossible (then say why). ")
-			.append("To CREATE something (a 3D object or 3D text, shapes, a title, a background, a color...), use the tools ")
-			.append("of the application (3D modeler AddModel3D, shapes AddShapes, add_background, AI generators AddAI): never ")
-			.append("look for a file and never use add_media, which only adds files of the disk that the user names. ")
-			.append("Never repeat a step that failed or did not give the expected result: the assistant refuses it; ")
-			.append("find another way (look at the controls, capture) or tell the user what blocks. ")
-			.append("label= gives the text written before a field.\n")
-			.append("HOW TO FIND WHAT TO DO: cut the request into its parts; for each part, follow its recipe of the ")
-			.append("documentation read, with the names of the medias of the state; a value not given: the typical value ")
-			.append("of the recipe; the sliders of a processor by their help key (set_value key=PlaceS value=-2930). ")
-			.append("The start, the end, the middle or a part (25%) of a clip or of the montage: go_to clip=<media> at=end ")
-			.append("(the buttons of the clip, the ruler), never a clock time computed by you. ")
-			.append("Ask a short question proposing your reading only when two readings give different results. ")
-			.append("NEVER ASK WHAT YOU CAN SEE OR WHAT STEP 2 GAVE: the results of your computations (a path, a file, a ")
-			.append("value) are in the request: use them. The screenshot, the state of the project and the list of the controls show ")
-			.append("the interface, the medias, the clips and what is on the screen (\"too big\" = it goes out of the image ")
-			.append("on the screenshot). Ask a QUESTION only for a choice that belongs to the user and that you cannot ")
-			.append("decide (which of two files, delete or not). A message of the application after a step is reported ")
-			.append("to you (closed with OK): it tells what was missing, fix it (e.g. select the clip) and go on.\n")
-			.append("Rules: use only the ids of the controls listed below (they change at each turn: never reuse an id of a ")
-			.append("previous turn); when the user names no folder for a project, ")
-			.append("it goes into the folder of the projects (~/3Denlive, see the state: save_project_as with the name only, ")
-			.append("never ask where); at most 12 steps per answer; for something ")
-			.append("that deletes the work of the user or overwrites files, ask first with a question. ")
-			.append("A message starting with [Result of your actions] reports the steps you asked: go on from there, ")
-			.append("or ANSWER to tell the user that it is done or why it failed.\n");
+			.append("\nPRINCIPLE:\n")
+			.append("- You drive the interface in place of the user; no other power.\n")
+			.append("- Every step = a user gesture (click, type, select, slider), shown by your cursor.\n")
+			.append("- add_media, select_media, add_to_timeline, select_clip, add_processor, set_time, open_project, ")
+			.append("save_project(_as) = gesture sequences on the drawn parts.\n")
+			.append("- Work as a user: open windows / panels, fill fields, click buttons.\n")
+			.append("- File, folder, color choosers and questions = windows of the application: fill them yourself.\n")
+			.append("- A plan stops at the gesture opening / closing a window: end with LOOK, plan the rest next turn.\n")
+			.append("- Only ids listed now (they change every turn; ids of the documentation examples are not real).\n")
+			.append("- Panel fields / buttons by help key: type key=ClipFadeIn text=00:00:01:00, click key=TrashClip.\n")
+			.append("- label= = text written before a field.\n")
+			.append("\nSEE:\n")
+			.append("- Each turn: controls list + screenshot of the window (where you are, what the last steps did).\n")
+			.append("- Monitor in detail: step capture what=monitor (several: time=00:00:01:00, time=00:00:03:00; max 4).\n")
+			.append("- After a processor is added / set: image WITHOUT (left) / WITH (right): compare with the request ")
+			.append("(direction, amount), correct if wrong.\n")
+			.append("\nCHECK AND RECOVER:\n")
+			.append("- After a change: measure clip=<media> at=start,middle,end (place, size, edges, NOT VISIBLE, depth) ")
+			.append("and / or capture what=monitor clip=<media> at=start,middle,end.\n")
+			.append("- Judge EACH part of the request (numbers before small images). All met = DONE; keep a good result.\n")
+			.append("- Size goal of a 3D object (\"fill without touching the edges\", \"half\"): edit_3d_clip clip=<media> ")
+			.append("at=middle fill=0.9 (by=forward = toward the viewer, else scale); value computed by the app.\n")
+			.append("- At a time, scale / forward = ABSOLUTE from the clip START: forward=0.3 = 30 % nearer than at start; ")
+			.append("same value again = no change; forward=0 = as at start; scale=1.2 = 1.2 x size at start.\n")
+			.append("- No time: scale multiplies every key. Read the \"NOW:\" report of each 3D change.\n")
+			.append("- Part not met: undo only that change (undo count=1 = last; earlier keys stay), redo it another ")
+			.append("way / value. Never repeat the same change.\n")
+			.append("\nKEY RULES (details in the documentation):\n")
+			.append("- Stereoscopic: \"forward\", \"out of the screen\" = depth; never rotation or spin (Stereoscopy).\n")
+			.append("- Change only the part named, one step per part, keep the rest; correction = give back what you ")
+			.append("changed by mistake.\n")
+			.append("- Do ONLY what is asked: no key, clip, processor, check or change the user did not ask for.\n")
+			.append("- Everyday words: read them against the screen, translate yourself (Understand the user).\n")
+			.append("- Order: processors already on the clip, then add one, last the thing itself (Order of the ways).\n")
+			.append("- \"N % smaller\" = than now.\n")
+			.append("- Delete a clip: delete_clip clip=<media> line=V1. No button = keyboard shortcut (Keyboard shortcuts).\n")
+			.append("- Start / end / middle / 25% of a clip or montage: go_to clip=<media> at=end; never a computed clock time.\n")
+			.append("- CREATE (3D object, 3D text, shapes, title, background, color): tools of the app (AddModel3D, ")
+			.append("AddShapes, add_background, AddAI); never a file, never add_media (only files named by the user).\n")
+			.append("- Project folder not named: ~/3Denlive (save_project_as name=X only; never ask where).\n")
+			.append("- Deleting work / overwriting files: QUESTION first.\n")
+			.append("- Failed step or wrong result: never repeat it (refused); another way, or tell the user.\n")
+			.append("\nHOW TO FIND WHAT TO DO:\n")
+			.append("- Cut the request into parts; each part: its recipe, media names of the state.\n")
+			.append("- Value not given: typical value of the recipe. Sliders by help key: set_value key=PlaceS value=-2930.\n")
+			.append("- NEVER ASK what the screenshot, state, controls or step 2 results show (a path above = type it as is).\n")
+			.append("- QUESTION only for a user's choice you cannot make (which of two files, delete or not); ")
+			.append("short, proposing your reading.\n")
+			.append("- Message of the app after a step (closed with OK): it tells what is missing; fix it, go on.\n")
+			.append("- Never answer that you will do something: do it now with ACTIONS.\n")
+			.append("- ANSWER ends the request: only when done or impossible (say why).\n")
+			.append("- [Result of your actions] = report of your steps: go on, or ANSWER done / why it failed.\n")
+			.append("\nDOCUMENTATION: sections read below + index; missing: step read_doc ids=S12 S40.\n")
+			.append("INQUIRIES (read only, result next turn, not seen as gestures): list_folder path=..., ")
+			.append("find_files name=... folder=... kind=..., file_info path=..., read_text path=..., ")
+			.append("view_folder path=<folder> (numbered thumbnails), view_file path=<image>, ")
+			.append("sample_video path=<video> count=4, project name=<project> (its medias and files), ")
+			.append("describe name=<media> (every characteristic; use before changing an unknown thing). ")
+			.append("Once decided: gestures (the user can redo them).\n");
 		List<AssistantDocs.Section> aSecs = AssistantDocs.sections();
 		List<String> aIds = new ArrayList<String>(alwaysSections(aSecs));
 		for(String aD : aDocs) {
@@ -1527,7 +1820,7 @@ public class AssistantGUI {
 			Map.entry("add_color_clip", "color"), Map.entry("select_line", "line"), Map.entry("move_line", "line"),
 			Map.entry("add_line", "kind"), Map.entry("capture", "what"), Map.entry("list_folder", "path"),
 			Map.entry("file_info", "path"), Map.entry("read_text", "path"), Map.entry("describe", "name"), Map.entry("read_doc", "ids"), Map.entry("measure", "clip"), Map.entry("project", "name"), Map.entry("view_file", "path"), Map.entry("view_folder", "path"), Map.entry("sample_video", "path"), Map.entry("try_3d", "clip"), Map.entry("undo", "count"), Map.entry("go_to", "at"), Map.entry("delete_clip", "clip"), Map.entry("redo", "count"), Map.entry("find_files", "name"),
-			Map.entry("add_media", "layout"), Map.entry("save_project_as", "name"), Map.entry("build_3d_model", "name"),
+			Map.entry("add_media", "path"), Map.entry("save_project_as", "name"), Map.entry("build_3d_model", "name"),
 			Map.entry("edit_3d_model", "name"),
 			Map.entry("edit_3d_clip", "clip"),
 			Map.entry("wait", "ms"), Map.entry("key", "key"));
@@ -1817,6 +2110,42 @@ public class AssistantGUI {
 			+"brightest parts near white without clipping, the scale compressed; judge the brightness relatively, "
 			+"not as absolute values: a white area is not necessarily overexposed)";
 
+	//The window as the user sees it, for the model: every decision of the orchestrator and every turn of the executor
+	//get it (-Dtde.assistantScreen=off|decide|exec|all, default all), with the sentence telling it to look at it
+	static boolean screenFor(String aWho) {
+		String aMode = System.getProperty("tde.assistantScreen", "all");
+		return "all".equals(aMode) || aWho.equals(aMode);
+	}
+
+	int screenSeq = 0;
+
+	/**
+	 * The application window as the user sees it right now (any thread): the PNG file, null when it cannot be taken. The
+	 * discussion is hidden for the copy (its place kept)
+	 */
+	String screenshot() {
+		try {
+			File aOut = new File(System.getProperty("java.io.tmpdir"), "3De_assistant_screen_"+(screenSeq++ % 4)+".png");
+			org.eclipse.swt.graphics.Rectangle[] aR = {null};
+			tde.gui.display.syncExec(() -> {
+				overlay.conceal(true);
+				aR[0] = tde.gui.shell.getBounds();
+			});
+			Thread.sleep(200);
+			try {
+				ScreenCopyGUI.windowPng(tde, aR[0], aOut);
+			}
+			finally {
+				tde.gui.display.syncExec(() -> overlay.conceal(false));
+			}
+			return aOut.getAbsolutePath();
+		}
+		catch(Throwable t) {
+			Assistant.log("SCREENSHOT FAILED", String.valueOf(t));
+			return null;
+		}
+	}
+
 	String capture(Map<String,Object> aStep) throws Exception {
 		if(pendingImages.size() >= MAX_IMAGES) {
 			throw new AssistantDriver.StepException("at most "+MAX_IMAGES+" images per turn: look at them first");
@@ -1891,6 +2220,565 @@ public class AssistantGUI {
 	 * A request of the user (worker thread)
 	 */
 	@SuppressWarnings("unchecked")
+	/**
+	 * One step of the state machine (AssistantPlanner), shown and done as in the rounds: the gesture of the driver
+	 * (or a capture, an inquiry; "simulate" = the values of a setting simulated, then its slider dragged), then the
+	 * question of the application waited for, the messages with only OK read and closed, the long computations
+	 * waited for, a window opened brought to the front
+	 * @return its result, null when it failed or was blocked (said in the discussion)
+	 */
+	//Why the last step failed (doStep() returns null), and what it changed in the windows, for the executor
+	volatile String lastError = null;
+	volatile String lastWindowNote = "";
+	//The task a question of the executor was about (the next message of the user answers it)
+	volatile String carryQuestionedTask = null;
+
+	/**
+	 * A step for the executor: its result, or AssistantExecutor.StepFailed with what went wrong; a stop of the user ends
+	 * the request
+	 */
+	String runStep(Map<String,Object> aStep) throws Exception {
+		String aR = doStep(aStep);
+		if(aR == null) {
+			if(stopRequested) {
+				throw new Assistant.StoppedException();
+			}
+			throw new AssistantExecutor.StepFailed(lastError == null ? "the step failed" : lastError);
+		}
+		return aR+lastWindowNote;
+	}
+
+	/** The texts of the sections of the documentation aIds (the ids given by AssistantPlanner.docsFor()) */
+	String docTexts(List<String> aIds) {
+		return sectionTexts(AssistantDocs.sections(), aIds);
+	}
+
+	String doStep(Map<String,Object> aStep) throws Exception {
+		lastError = null;
+		lastWindowNote = "";
+		if("simulate".equals(aStep.get("do"))) {
+			status(tde.gui.lngs.get("Assistant.Computing"));
+			aStep = planner.simulate(aStep);
+		}
+		String aDesc = describe(aStep);
+		say(AssistantOverlay.STEP, "▸ "+aDesc);
+		java.util.Set<org.eclipse.swt.widgets.Shell> aBefore = driver.ui(driver::windows);
+		try {
+			String aR;
+			if(AssistantInquiry.STEPS.contains(String.valueOf(aStep.get("do")))) {
+				aR = inquiry.run(aStep);
+				//Its images (an image or a video of the disk) are seen with the next model turn
+				for(String aImg : inquiry.images) {
+					if(pendingImages.size() < MAX_IMAGES) {
+						pendingImages.add(aImg);
+					}
+				}
+				inquiry.images.clear();
+			}
+			else {
+				aR = "capture".equals(aStep.get("do")) ? capture(aStep) : driver.execute(aStep);
+			}
+			ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✓ "+aDesc));
+			Thread.sleep(300);
+			if(driver.waitUserDecision()) {
+				aR += " (then the user answered a question of the application)";
+			}
+			List<String> aMsgsShown = driver.closeInfoMessages();
+			if(!aMsgsShown.isEmpty()) {
+				aR += " (then a message of the application was closed with OK: \""+String.join("\"; \"", aMsgsShown)+"\")";
+				Assistant.log("MESSAGE CLOSED", String.join("\n", aMsgsShown));
+			}
+			List<String> aDefaults = driver.answerDefaults();
+			if(!aDefaults.isEmpty()) {
+				aR += " (then a question of the application was answered by default: "+String.join("; ", aDefaults)+")";
+				Assistant.log("QUESTION ANSWERED BY DEFAULT", String.join("\n", aDefaults));
+			}
+			String aWaited = waitIdle();
+			if(aWaited != null) {
+				aR += " (then waited for: "+aWaited+")";
+			}
+			java.util.Set<org.eclipse.swt.widgets.Shell> aAfter = driver.ui(driver::windows);
+			if(!aAfter.equals(aBefore)) {
+				ui(() -> {
+					for(org.eclipse.swt.widgets.Shell aS : aAfter) {
+						if(!aBefore.contains(aS) && !aS.isDisposed()) {
+							aS.moveAbove(null);
+							aS.forceActive();
+						}
+					}
+				});
+				lastWindowNote = aAfter.size() > aBefore.size() ? " (a window opened: its controls are listed next turn)" : " (a window closed)";
+			}
+			Assistant.log("STEP OK: "+aDesc, aR);
+			Thread.sleep(STEP_PAUSE_MS);
+			return aR;
+		}
+		catch(AssistantDriver.StoppedStep e) {
+			ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✗ "+aDesc));
+			lastError = "stopped";
+			return null;
+		}
+		catch(AssistantDriver.BlockedException e) {
+			ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✗ "+aDesc));
+			sayKey(AssistantOverlay.INFO, "Assistant.Blocked");
+			lastError = "blocked (the user did not answer)";
+			return null;
+		}
+		catch(AssistantDriver.StepException e) {
+			ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✗ "+aDesc+" : "+e.getMessage()));
+			Assistant.log("STEP FAILED: "+aDesc, e.getMessage());
+			lastError = e.getMessage();
+			return null;
+		}
+	}
+
+	/**
+	 * The generative rounds of a request (the model plans the steps, they are done, the results given back, until
+	 * DONE): the whole request (the larger models), or a part the state machine gives them (AssistantPlanner)
+	 */
+	@SuppressWarnings("unchecked")
+	/**
+	 * @param aPart a part of a request of the state machine (AssistantPlanner): no message of the end ("Done", "could not
+	 * finish"), the planner says it
+	 * @return true when the request (the part) is done
+	 */
+	/**
+	 * An answer (ANSWER / QUESTION) holding step lines is a plan of actions written with the wrong word: read as ACTIONS
+	 * ("ANSWER I adjust the rotation...\nedit_3d_clip ... rotate=360\nLOOK" was shown as text, nothing done, and the
+	 * task counted as done)
+	 */
+	static String stepsAsActions(String aAns) {
+		if(aAns == null) {
+			return null;
+		}
+		String[] aLines = aAns.trim().split("\n");
+		if(aLines.length < 2 || !aLines[0].matches("(?s)\\s*(ANSWER|QUESTION)\\b.*")) {
+			return aAns;
+		}
+		List<String> aSteps = new ArrayList<String>();
+		boolean aLook = false;
+		for(int i = 1;i < aLines.length;i++) {
+			String aT = aLines[i].trim();
+			String aW = aT.split("\\s+", 2)[0];
+			if(STEP_NAMES.contains(aW)) {
+				aSteps.add(aT);
+			}
+			aLook |= aT.equals("LOOK");
+		}
+		if(aSteps.isEmpty()) {
+			return aAns;
+		}
+		String aFirst = aLines[0].trim().replaceFirst("^(ANSWER|QUESTION)\\s*", "");
+		System.out.println("AI assistant: an answer holding steps read as ACTIONS");
+		return "ACTIONS "+aFirst+"\n"+String.join("\n", aSteps)+"\n"+(aLook ? "LOOK" : "DONE");
+	}
+
+	//Gestures done by the last rounds() (a part given to them that did nothing is not done)
+	int lastGestures = 0;
+	//The results of the steps of the last rounds()
+	String lastResults = "";
+
+	//Steps already done for the request by the state machine, given to the next rounds() (step -> its result)
+	final java.util.LinkedHashMap<Map<String,Object>,String> preDone = new java.util.LinkedHashMap<Map<String,Object>,String>();
+
+	boolean rounds(String aPrompt,String aCarried,String aDecided,List<String> aDocs,boolean aAnswersQuestion,long aReqT0,boolean aLogEnd,boolean aPart) throws Exception {
+		history.add(new String[] {"user", aPrompt+aCarried+aDecided});
+		//The gestures done: an inquiry made again with no gesture since gives the same result, it is not made again
+		int aGestures = 0;
+		java.util.Map<String,Integer> aInquiredAt = new java.util.HashMap<String,Integer>();
+		//The results of the steps of the request: the success judged on them (AssistantPlanner.partDone())
+		StringBuilder aResults = new StringBuilder();
+		boolean aFinished = false;
+		boolean aRetried = false;
+		int aPromises = 0;
+		int aQuestionsBack = 0;
+		int aChecks = 0;
+		driver.touchedProcessor = null;
+		//Steps done in this request (said at each round: the model, looking at the controls again, planned
+		//them again from the start)
+		List<String> aDoneList = new ArrayList<String>(aAnswersQuestion ? carryDone : List.of());
+		List<String> aFailedList = new ArrayList<String>(aAnswersQuestion ? carryFailedText : List.of());
+		//Steps of this request that failed, and the gestures done (by their description) -> their round: a
+		//failed step is never done again, a gesture of the parts drawn by the application not in a later round
+		java.util.Set<String> aFailedSteps = new java.util.HashSet<String>(aAnswersQuestion ? carryFailed : java.util.Set.of());
+		carryDone = new ArrayList<String>();
+		carryFailed = new java.util.HashSet<String>();
+		carryFailedText = new ArrayList<String>();
+		java.util.Map<String,Integer> aDoneSteps = new java.util.HashMap<String,Integer>();
+		//Their results (a step done successfully and asked again: skipped, its result said again)
+		java.util.Map<String,String> aDoneResults = new java.util.HashMap<String,String>();
+		//The steps the state machine did for this request before giving it to the rounds (preDone): done at a previous
+		//turn for them, so a gesture of them asked again is skipped with its result (the turn of a 3D clip done by the
+		//code was done again, the same, by the rounds told it was done)
+		for(Map.Entry<Map<String,Object>,String> aE : preDone.entrySet()) {
+			String aSig = signature(aE.getKey());
+			aDoneSteps.put(aSig, -1);
+			aDoneResults.put(aSig, aE.getValue().length() > 300 ? aE.getValue().substring(0, 300)+"…" : aE.getValue());
+			aDoneList.add(describe(aE.getKey()));
+		}
+		preDone.clear();
+		//Macro mode: the controls (and the screenshot) only when a secondary window is open or a step failed
+		boolean aShowControls = false;
+		for(int aRound = 0;aRound < MAX_ROUNDS && !stopRequested;aRound++) {
+			status(tde.gui.lngs.get("Assistant.Looking"));
+			String[] aSnap = driver.ui(() -> new String[] {driver.state(), driver.snapshot()});
+			boolean aMacro = macroMode();
+			boolean aControls = !aMacro || aShowControls || driver.ui(() -> driver.windows().size() > 1);
+			//A capture asked by the model at the previous round (the monitor): seen with this request (once);
+			//else a screenshot of the window, at every round (the model sees where it is; its reading is fast,
+			//the rules and the documentation before it come from the prefix cache)
+			if(pendingImages.isEmpty() && aControls) {
+				try {
+					Map<String,Object> aCap = new java.util.HashMap<String,Object>();
+					aCap.put("what", "window");
+					capture(aCap);
+				}
+				catch(Throwable t) {
+					System.err.println("AI assistant: no screenshot of the window ("+t.getMessage()+")");
+				}
+			}
+			List<String> aImages = new ArrayList<String>(pendingImages);
+			pendingImages.clear();
+			vlmCalls++;
+			status(thinking());
+			String aAns = model.chat(aMacro ? macroPrompt(aDocs, aSnap[0], aControls ? aSnap[1] : null)
+					: systemPrompt(aDocs, aSnap[0], aSnap[1]), recentHistory(), aImages, Assistant.MAX_TOKENS, STEP_NAMES);
+			if(aAns == null || stopRequested) {
+				break;
+			}
+			aAns = stepsAsActions(aAns);
+			Map<String,Object> aJ = parse(aAns);
+			Assistant.log("ROUND "+(aRound+1)+": ANSWER READ", String.valueOf(aJ));
+			if(aJ == null && aAns.trim().startsWith("{") && !aRetried) {
+				//Unreadable: the model asked once more (never shown raw to the user)
+				aRetried = true;
+				history.add(new String[] {"assistant", aAns.trim()});
+				history.add(new String[] {"user", "[Your answer is not readable: answer again in the line format (ANSWER, "
+						+"QUESTION or ACTIONS + step lines + LOOK / DONE), no JSON.]"});
+				continue;
+			}
+			if(aJ == null && aAns.trim().startsWith("{")) {
+				aAns = "{\"type\": \"answer\", \"text\": \"\"}";
+				aJ = parse(aAns);
+				aJ.put("text", tde.gui.lngs.get("Assistant.Unreadable"));
+			}
+			String aType = aJ != null && aJ.get("type") != null ? aJ.get("type").toString() : "answer";
+			String aText = aJ != null && aJ.get("text") != null ? aJ.get("text").toString() : aAns;
+			Object aStepsO = aJ != null ? aJ.get("steps") : null;
+			//The same step repeated (a small model looping until its maximum of tokens): the repeats dropped,
+			//at most MAX_STEPS, and the conversation keeps the cleaned answer (a looping answer in it makes the
+			//next ones loop)
+			int aDropped = 0;
+			if(aStepsO instanceof List) {
+				List<Object> aClean = cleanSteps((List<Object>)aStepsO);
+				aDropped = ((List<Object>)aStepsO).size()-aClean.size();
+				aStepsO = aClean;
+			}
+			//The conversation keeps the answers in the line format (the model writes as it reads)
+			history.add(new String[] {"assistant", aJ == null || !"actions".equals(aType) ? aType.toUpperCase()+" "+aText
+					: compactText(aJ, (List<Object>)aStepsO)});
+			if("question".equals(aType) && aQuestionsBack < 1 && aRound > 0) {
+				//A question in the middle of a request: most often about what the screenshot or the controls
+				//show (the size on the screen, where a control is): sent back once to decide by itself
+				aQuestionsBack++;
+				System.out.println("AI assistant: question in the middle of the request, sent back once: "+aText);
+				history.add(new String[] {"user", "[Do not ask the user what you can see or decide: look at the "
+						+"screenshot, the state and the controls, take the recipe and its typical values, and do it with "
+						+"ACTIONS. Ask only when it is a choice of the user that you cannot make (which file...); then "
+						+"ask the same question again. The request of the user: "+aPrompt+"]"});
+				Assistant.log("QUESTION SENT BACK", aText);
+				continue;
+			}
+			if(!"actions".equals(aType) && aPromises < 1 && aRound > 0 && isPromise(aText)) {
+				//An answer that says what it is going to do ends the request with nothing done: the model asked
+				//once to do it now (it was in the middle of a request: a window opened, a step failed...)
+				aPromises++;
+				System.out.println("AI assistant: the answer announces actions without doing them, asked again");
+				history.add(new String[] {"user", "[Your answer says what you are going to do, but an answer ENDS the "
+						+"request: nothing would be done. Do it now: answer with ACTIONS and the step lines on "
+						+"the controls listed now. The request of the user: "+aPrompt+"]"});
+				continue;
+			}
+			if(!"actions".equals(aType) || !(aStepsO instanceof List) || ((List<Object>)aStepsO).isEmpty()) {
+				status(null);
+				if(aText.trim().matches("(?i)(done|look|end|ok)[.!]?")) {
+					//"ANSWER DONE" / a line DONE alone: the request is done, said in the language of the user
+					if(!aPart) {
+						sayKey(AssistantOverlay.INFO, "Assistant.Done");
+					}
+					aFinished = true;
+					break;
+				}
+				say(AssistantOverlay.ASSISTANT, aText);
+				if("question".equals(aType)) {
+					carryDone = new ArrayList<String>(aDoneList);
+					carryFailed = new java.util.HashSet<String>(aFailedSteps);
+					carryFailedText = new ArrayList<String>(aFailedList);
+				}
+				aFinished = true;
+				break;
+			}
+			status(null);
+			if(!aText.trim().isEmpty()) {
+				say(AssistantOverlay.ASSISTANT, aText);
+			}
+			StringBuilder aReport = new StringBuilder();
+			if(aDropped > 0) {
+				aReport.append("(your answer repeated steps or had more than "+MAX_STEPS+": "+aDropped
+						+" dropped; never repeat a step to wait or to insist) ");
+			}
+			boolean aFailed = false;
+			boolean aBlocked = false;
+			boolean aWindowChanged = false;
+			//An inquiry (a folder of the disk...): its result is read at another round
+			boolean aInquired = false;
+			//Something new done by this round (a gesture, an inquiry not made before): a round that only repeats
+			//what is done means that the model has nothing left to do
+			boolean aNew = false;
+			int aN = 0;
+			for(Object aSO : (List<Object>)aStepsO) {
+				if(stopRequested) {
+					break;
+				}
+				if(!(aSO instanceof Map)) {
+					continue;
+				}
+				Map<String,Object> aStep = (Map<String,Object>)aSO;
+				String aDesc = describe(aStep);
+				aN++;
+				String aSig = signature(aStep);
+				Integer aDoneIn = aDoneSteps.get(aSig);
+				if(aFailedSteps.contains(aSig) || (aDoneIn != null && aDoneIn != aRound && MACROS.contains(String.valueOf(aStep.get("do"))))) {
+					//Not repeated: the same step failed, or did not give what was expected, before
+					boolean aWasFailed = aFailedSteps.contains(aSig);
+					if(!aWasFailed && aDoneResults.containsKey(aSig)) {
+						//Done successfully at a previous turn: skipped, not a failure (said as failed, the model
+						//thought the part was not done and asked the user what to do)
+						ui(() -> overlay.add(AssistantOverlay.STEP, "✓ "+aDesc+" : "+tde.gui.lngs.get("Assistant.AlreadyDone")));
+						aReport.append("step ").append(aN).append(" SKIPPED: it was already DONE successfully at a previous turn (")
+							.append(aDoneResults.get(aSig)).append("): that part of the request is done, never do it again. ")
+							.append("When every part of the request is done, answer DONE. ");
+						continue;
+					}
+					ui(() -> overlay.add(AssistantOverlay.STEP, "✗ "+aDesc+" : "+tde.gui.lngs.get("Assistant.NotRepeated")));
+					aReport.append("step ").append(aN).append(" NOT DONE: it was already ")
+						.append(aWasFailed ? "tried and it failed" : "done at a previous turn without reaching the goal")
+						.append(". Never repeat it: when its result is wrong, undo it (undo count=1), then choose another way (another gesture, another control, look at the ")
+						.append("windows or capture), or tell the user what blocks. ");
+					aFailed = true;
+					break;
+				}
+				aDoneSteps.putIfAbsent(aSig, aRound);
+				say(AssistantOverlay.STEP, "▸ "+aDesc);
+				java.util.Set<org.eclipse.swt.widgets.Shell> aBefore = driver.ui(driver::windows);
+				try {
+					if("read_doc".equals(aStep.get("do"))) {
+						//More documentation: the sections added to the prompt of the next turn
+						List<String> aAdded = addSections(AssistantDocs.sections(), aDocs, String.valueOf(aStep), READ_PER_ROUND);
+						aNew |= !aAdded.isEmpty();
+						ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✓ "+aDesc));
+						aReport.append("step ").append(aN).append(" (documentation) ").append(aAdded.isEmpty()
+								? "nothing added (already read, unknown ids, or too much read: use what you have)"
+								: "sections "+aAdded+" added below the documentation read").append(". ");
+						Assistant.log("DOCUMENTATION ADDED", String.valueOf(aAdded));
+						aInquired = true;
+						continue;
+					}
+					if(AssistantInquiry.STEPS.contains(String.valueOf(aStep.get("do")))) {
+						Integer aAt = aInquiredAt.get(aSig);
+						if(aAt != null && aAt == aGestures && aDoneResults.containsKey(aSig)) {
+							//The same inquiry, nothing changed since: the same result, said again
+							ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✓ "+aDesc+" : "+tde.gui.lngs.get("Assistant.AlreadyDone")));
+							aReport.append("step ").append(aN).append(" SKIPPED: the same inquiry was made before and nothing changed since, ")
+								.append("its result is the same (").append(aDoneResults.get(aSig)).append("). Decide with it: DONE when the ")
+								.append("request is met, else change something. ");
+							continue;
+						}
+						String aR = inquiry.run(aStep);
+						aInquiredAt.put(aSig, aGestures);
+						aDoneResults.put(aSig, aR.length() > 600 ? aR.substring(0, 600)+"…" : aR);
+						aResults.append(aDesc).append(": ").append(aR).append("\n");
+						aNew = true;
+						//Its images (an image or a video of the disk) given with the next request
+						for(String aImg : inquiry.images) {
+							if(pendingImages.size() < MAX_IMAGES) {
+								pendingImages.add(aImg);
+							}
+						}
+						inquiry.images.clear();
+						ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✓ "+aDesc));
+						aReport.append("step ").append(aN).append(" (inquiry) ").append(aR).append(". ");
+						aInquired = true;
+						continue;
+					}
+					String aR = "capture".equals(aStep.get("do")) ? capture(aStep) : driver.execute(aStep);
+					ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✓ "+aDesc));
+					//A long computation started by the step (work copies, depth maps...): waited for, so that
+					//the next steps do not load the application meanwhile
+					Thread.sleep(300);
+					//A question for the user opened by the step (save before...): its answer waited for
+					if(driver.waitUserDecision()) {
+						aR += " (then the user answered a question of the application)";
+					}
+					//A message with only OK opened by the step (information, error): read and closed
+					List<String> aMsgsShown = driver.closeInfoMessages();
+					if(!aMsgsShown.isEmpty()) {
+						aR += " (then a message of the application appeared and was closed with OK: \""
+								+String.join("\"; \"", aMsgsShown)+"\")";
+						Assistant.log("MESSAGE CLOSED", String.join("\n", aMsgsShown));
+					}
+					String aWaited = waitIdle();
+					if(aWaited != null) {
+						aR += " (then waited for: "+aWaited+")";
+					}
+					if(!idleMessages.isEmpty()) {
+						aR += " (meanwhile a message of the application was closed with OK: \""
+								+String.join("\"; \"", idleMessages)+"\")";
+					}
+					aReport.append("step ").append(aN).append(" ok: ").append(aR).append(". ");
+					aDoneList.add(aDesc);
+					aDoneResults.put(aSig, aR.length() > 300 ? aR.substring(0, 300)+"…" : aR);
+					aResults.append(aDesc).append(": ").append(aR).append("\n");
+					aGestures++;
+					aNew = true;
+					Assistant.log("STEP OK: "+aDesc, aR);
+					if(!aMsgsShown.isEmpty()) {
+						//A message after a step says that something is missing or went wrong: the next steps,
+						//planned without it, are not done
+						int aLeft = ((List<Object>)aStepsO).size()-aN;
+						aReport.append("Read that message: it tells what is missing or wrong; fix it first")
+							.append(aLeft > 0 ? " (the "+aLeft+" next step(s) were NOT done). " : ". ");
+						aFailed = true;
+						break;
+					}
+					//A window opened or closed: the next steps were planned without its controls, they are not
+					//done; the model looks at the windows again
+					java.util.Set<org.eclipse.swt.widgets.Shell> aAfter = driver.ui(driver::windows);
+					if(!aAfter.equals(aBefore)) {
+						aWindowChanged = true;
+						//A window opened: in front, so that the user sees it (a window without parent may open
+						//behind the main one)
+						ui(() -> {
+							for(org.eclipse.swt.widgets.Shell aS : aAfter) {
+								if(!aBefore.contains(aS) && !aS.isDisposed()) {
+									aS.moveAbove(null);
+									aS.forceActive();
+								}
+							}
+						});
+						int aLeft = ((List<Object>)aStepsO).size()-aN;
+						aReport.append(aAfter.size() > aBefore.size() || !aBefore.containsAll(aAfter) ? "A window opened" : "A window closed")
+							.append(aLeft > 0 ? ": the "+aLeft+" next step(s) were NOT done. Plan them again with the controls now. " : ". ");
+						break;
+					}
+				}
+				catch(AssistantDriver.StoppedStep e) {
+					ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✗ "+aDesc));
+					break;
+				}
+				catch(AssistantDriver.BlockedException e) {
+					ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✗ "+aDesc));
+					aBlocked = true;
+					break;
+				}
+				catch(AssistantDriver.StepException e) {
+					ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✗ "+aDesc+" : "+e.getMessage()));
+					aReport.append("step ").append(aN).append(" FAILED: ").append(e.getMessage()).append(". ");
+					Assistant.log("STEP FAILED: "+aDesc, e.getMessage());
+					aFailedSteps.add(aSig);
+					aFailedList.add(aDesc+" ("+e.getMessage()+")");
+					aFailed = true;
+					break;
+				}
+				Thread.sleep(STEP_PAUSE_MS);
+			}
+			if(stopRequested) {
+				break;
+			}
+			if(aBlocked) {
+				sayKey(AssistantOverlay.INFO, "Assistant.Blocked");
+				aFinished = true;
+				break;
+			}
+			//A processor added or set by this round: its effect checked by an image without / with it, looked at by
+			//the model at another round (at most CHECKS per request)
+			com.cubaix.TDenlive.processors.Processor aTouched = driver.touchedProcessor;
+			driver.touchedProcessor = null;
+			if(!aFailed && !aWindowChanged && !stopRequested && aTouched != null && aChecks < CHECKS
+					&& pendingImages.size() < MAX_IMAGES) {
+				try {
+					status(tde.gui.lngs.get("Assistant.Checking"));
+					File aOut = new File(System.getProperty("java.io.tmpdir"), "3De_assistant_check_"+aChecks+".png");
+					String aCheck = driver.verifyProcessor(aTouched, aOut);
+					if(aCheck != null) {
+						aChecks++;
+						pendingImages.add(aOut.getAbsolutePath());
+						aReport.append("Image ").append(pendingImages.size()).append(" of the next message: ").append(aCheck).append(" ");
+						Assistant.log("CHECK OF THE PROCESSOR", aCheck);
+					}
+				}
+				catch(Throwable t) {
+					System.err.println("AI assistant: check of the processor failed ("+t.getMessage()+")");
+				}
+			}
+			String aThen = aJ.get("then") != null ? aJ.get("then").toString() : "done";
+			aShowControls = aFailed;
+			if(!aFailed && !aNew && !aWindowChanged && pendingImages.isEmpty()) {
+				//Only steps already done: the model has nothing left to do, but does not say DONE (a small model
+				//repeats its last step, or measures again with nothing changed): the code ends it
+				Assistant.log("NOTHING NEW IN THE ROUND: the request is taken as done", null);
+				history.add(new String[] {"user", "[Result of your actions] "+aReport.toString().trim()});
+				history.add(new String[] {"assistant", "ANSWER Done."});
+				if(!aPart) {
+					sayKey(AssistantOverlay.INFO, "Assistant.Done");
+				}
+				aFinished = true;
+				break;
+			}
+			if(!aFailed && !aWindowChanged && aNew && planMode() && !stopRequested && aResults.length() > 0
+					&& planner.partDone(aPrompt, aResults.length() > 4000 ? aResults.substring(aResults.length()-4000) : aResults.toString())) {
+				//The success judged by a yes and its contrary on the results (the model measured again and again
+				//without saying DONE); never a "done" for a work not done in the measures: at worst it goes on
+				history.add(new String[] {"user", "[Result of your actions] "+aReport.toString().trim()});
+				history.add(new String[] {"assistant", "ANSWER Done."});
+				if(!aPart) {
+					sayKey(AssistantOverlay.INFO, "Assistant.Done");
+				}
+				aFinished = true;
+				break;
+			}
+			//A capture is looked at: always another round
+			if(!aFailed && !aWindowChanged && !aInquired && !"look".equalsIgnoreCase(aThen) && pendingImages.isEmpty()) {
+				history.add(new String[] {"user", "[Result of your actions] "+aReport.toString().trim()});
+				history.add(new String[] {"assistant", "ANSWER Done."});
+				if(!aPart) {
+					sayKey(AssistantOverlay.INFO, "Assistant.Done");
+				}
+				aFinished = true;
+				break;
+			}
+			history.add(new String[] {"user", "[Result of your actions] "+aReport.toString().trim()
+					+(aDoneList.isEmpty() ? "" : " Already done in this request (never do them again, go on from there): "
+							+String.join("; ", aDoneList)+".")
+					+(aFailed ? " A step failed: correct the plan with the controls now, or ask the user."
+							: " Go on with the controls now, with actions, until the request is done: "+aPrompt)
+					+" (Your texts for the user in "+language()+".)"});
+			//The interface settles (a window opens) before it is looked at again
+			Thread.sleep(400);
+		}
+		if(stopRequested) {
+			sayKey(AssistantOverlay.INFO, "Assistant.Stopped");
+		}
+		else if(!aFinished && !aPart) {
+			sayKey(AssistantOverlay.INFO, "Assistant.TooManyRounds");
+		}
+		if(aLogEnd) Assistant.log("REQUEST END in "+String.format("%.1f", (System.currentTimeMillis()-aReqT0)/1000.0)+" s: "
+				+(stopRequested ? "stopped" : aFinished ? "finished" : "too many rounds"), null);
+		lastGestures = aGestures;
+		lastResults = aResults.toString();
+		return aFinished && !stopRequested;
+	}
+
 	void run(String aPrompt) {
 		System.out.println("AI assistant: request \""+aPrompt.replace('\n', ' ')+"\"");
 		try {
@@ -1904,7 +2792,23 @@ public class AssistantGUI {
 			long aReqT0 = System.currentTimeMillis();
 			vlmCalls = 0;
 			Assistant.log("USER REQUEST", aPrompt);
-			List<String> aDocs = readDocs(aPrompt, driver.ui(driver::state));
+			boolean aAnswersQuestion0 = !history.isEmpty() && "assistant".equals(history.get(history.size()-1)[0])
+					&& history.get(history.size()-1)[1].startsWith("QUESTION");
+			//Small models: the state machine (closed decisions chained by the code); it gives the request to the
+			//generative rounds when it has nothing to do by itself (a question...)
+			if(planMode()) {
+				//The message answers a question of the executor: the request goes on with it (what was done is said);
+				//a new request otherwise
+				String aReq = aAnswersQuestion0 ? planner.requestAfterQuestion(aPrompt) : aPrompt;
+				history.add(new String[] {"user", aPrompt});
+				if(planner.run(aReq)) {
+					Assistant.log("REQUEST END in "+String.format("%.1f", (System.currentTimeMillis()-aReqT0)/1000.0)+" s: "
+							+(stopRequested ? "stopped" : "state machine"), null);
+					return;
+				}
+				history.remove(history.size()-1);
+			}
+			List<String> aDocs = planMode() ? planner.docsFor(aPrompt) : readDocs(aPrompt, driver.ui(driver::state));
 			Assistant.log("DOCUMENTATION CHOSEN", String.valueOf(aDocs));
 			//The answer to a question of the assistant: the request goes on, with what was done and what failed
 			//before the question (else the same plan was done again, failed again, and the same question asked)
@@ -1930,329 +2834,9 @@ public class AssistantGUI {
 						+". If it asks something else, it is a NEW request: the previous one is closed, do ONLY this message.]";
 			}
 			//Phase 2: the values decided by computation, with the tools of the application (no image, nothing changed)
-			String aDecided = stopRequested ? "" : decide(aPrompt, aDocs);
-			history.add(new String[] {"user", aPrompt+aCarried+aDecided});
-			boolean aFinished = false;
-			boolean aRetried = false;
-			int aPromises = 0;
-			int aQuestionsBack = 0;
-			int aChecks = 0;
-			driver.touchedProcessor = null;
-			//Steps done in this request (said at each round: the model, looking at the controls again, planned
-			//them again from the start)
-			List<String> aDoneList = new ArrayList<String>(aAnswersQuestion ? carryDone : List.of());
-			List<String> aFailedList = new ArrayList<String>(aAnswersQuestion ? carryFailedText : List.of());
-			//Steps of this request that failed, and the gestures done (by their description) -> their round: a
-			//failed step is never done again, a gesture of the parts drawn by the application not in a later round
-			java.util.Set<String> aFailedSteps = new java.util.HashSet<String>(aAnswersQuestion ? carryFailed : java.util.Set.of());
-			carryDone = new ArrayList<String>();
-			carryFailed = new java.util.HashSet<String>();
-			carryFailedText = new ArrayList<String>();
-			java.util.Map<String,Integer> aDoneSteps = new java.util.HashMap<String,Integer>();
-			//Their results (a step done successfully and asked again: skipped, its result said again)
-			java.util.Map<String,String> aDoneResults = new java.util.HashMap<String,String>();
-			for(int aRound = 0;aRound < MAX_ROUNDS && !stopRequested;aRound++) {
-				status(tde.gui.lngs.get("Assistant.Looking"));
-				String[] aSnap = driver.ui(() -> new String[] {driver.state(), driver.snapshot()});
-				//A capture asked by the model at the previous round (the monitor): seen with this request (once);
-				//else a screenshot of the window, at every round (the model sees where it is; its reading is fast,
-				//the rules and the documentation before it come from the prefix cache)
-				if(pendingImages.isEmpty()) {
-					try {
-						Map<String,Object> aCap = new java.util.HashMap<String,Object>();
-						aCap.put("what", "window");
-						capture(aCap);
-					}
-					catch(Throwable t) {
-						System.err.println("AI assistant: no screenshot of the window ("+t.getMessage()+")");
-					}
-				}
-				List<String> aImages = new ArrayList<String>(pendingImages);
-				pendingImages.clear();
-				vlmCalls++;
-				status(thinking());
-				String aAns = model.chat(systemPrompt(aDocs, aSnap[0], aSnap[1]), recentHistory(), aImages, Assistant.MAX_TOKENS);
-				if(aAns == null || stopRequested) {
-					break;
-				}
-				Map<String,Object> aJ = parse(aAns);
-				Assistant.log("ROUND "+(aRound+1)+": ANSWER READ", String.valueOf(aJ));
-				if(aJ == null && aAns.trim().startsWith("{") && !aRetried) {
-					//Unreadable: the model asked once more (never shown raw to the user)
-					aRetried = true;
-					history.add(new String[] {"assistant", aAns.trim()});
-					history.add(new String[] {"user", "[Your answer is not readable: answer again in the line format (ANSWER, "
-							+"QUESTION or ACTIONS + step lines + LOOK / DONE), no JSON.]"});
-					continue;
-				}
-				if(aJ == null && aAns.trim().startsWith("{")) {
-					aAns = "{\"type\": \"answer\", \"text\": \"\"}";
-					aJ = parse(aAns);
-					aJ.put("text", tde.gui.lngs.get("Assistant.Unreadable"));
-				}
-				String aType = aJ != null && aJ.get("type") != null ? aJ.get("type").toString() : "answer";
-				String aText = aJ != null && aJ.get("text") != null ? aJ.get("text").toString() : aAns;
-				Object aStepsO = aJ != null ? aJ.get("steps") : null;
-				//The same step repeated (a small model looping until its maximum of tokens): the repeats dropped,
-				//at most MAX_STEPS, and the conversation keeps the cleaned answer (a looping answer in it makes the
-				//next ones loop)
-				int aDropped = 0;
-				if(aStepsO instanceof List) {
-					List<Object> aClean = cleanSteps((List<Object>)aStepsO);
-					aDropped = ((List<Object>)aStepsO).size()-aClean.size();
-					aStepsO = aClean;
-				}
-				//The conversation keeps the answers in the line format (the model writes as it reads)
-				history.add(new String[] {"assistant", aJ == null || !"actions".equals(aType) ? aType.toUpperCase()+" "+aText
-						: compactText(aJ, (List<Object>)aStepsO)});
-				if("question".equals(aType) && aQuestionsBack < 1 && aRound > 0) {
-					//A question in the middle of a request: most often about what the screenshot or the controls
-					//show (the size on the screen, where a control is): sent back once to decide by itself
-					aQuestionsBack++;
-					System.out.println("AI assistant: question in the middle of the request, sent back once: "+aText);
-					history.add(new String[] {"user", "[Do not ask the user what you can see or decide: look at the "
-							+"screenshot, the state and the controls, take the recipe and its typical values, and do it with "
-							+"ACTIONS. Ask only when it is a choice of the user that you cannot make (which file...); then "
-							+"ask the same question again. The request of the user: "+aPrompt+"]"});
-					Assistant.log("QUESTION SENT BACK", aText);
-					continue;
-				}
-				if(!"actions".equals(aType) && aPromises < 1 && aRound > 0 && isPromise(aText)) {
-					//An answer that says what it is going to do ends the request with nothing done: the model asked
-					//once to do it now (it was in the middle of a request: a window opened, a step failed...)
-					aPromises++;
-					System.out.println("AI assistant: the answer announces actions without doing them, asked again");
-					history.add(new String[] {"user", "[Your answer says what you are going to do, but an answer ENDS the "
-							+"request: nothing would be done. Do it now: answer with ACTIONS and the step lines on "
-							+"the controls listed now. The request of the user: "+aPrompt+"]"});
-					continue;
-				}
-				if(!"actions".equals(aType) || !(aStepsO instanceof List) || ((List<Object>)aStepsO).isEmpty()) {
-					status(null);
-					if(aText.trim().matches("(?i)(done|look|end|ok)[.!]?")) {
-						//"ANSWER DONE" / a line DONE alone: the request is done, said in the language of the user
-						sayKey(AssistantOverlay.INFO, "Assistant.Done");
-						aFinished = true;
-						break;
-					}
-					say(AssistantOverlay.ASSISTANT, aText);
-					if("question".equals(aType)) {
-						carryDone = new ArrayList<String>(aDoneList);
-						carryFailed = new java.util.HashSet<String>(aFailedSteps);
-						carryFailedText = new ArrayList<String>(aFailedList);
-					}
-					aFinished = true;
-					break;
-				}
-				status(null);
-				if(!aText.trim().isEmpty()) {
-					say(AssistantOverlay.ASSISTANT, aText);
-				}
-				StringBuilder aReport = new StringBuilder();
-				if(aDropped > 0) {
-					aReport.append("(your answer repeated steps or had more than "+MAX_STEPS+": "+aDropped
-							+" dropped; never repeat a step to wait or to insist) ");
-				}
-				boolean aFailed = false;
-				boolean aBlocked = false;
-				boolean aWindowChanged = false;
-				//An inquiry (a folder of the disk...): its result is read at another round
-				boolean aInquired = false;
-				int aN = 0;
-				for(Object aSO : (List<Object>)aStepsO) {
-					if(stopRequested) {
-						break;
-					}
-					if(!(aSO instanceof Map)) {
-						continue;
-					}
-					Map<String,Object> aStep = (Map<String,Object>)aSO;
-					String aDesc = describe(aStep);
-					aN++;
-					String aSig = signature(aStep);
-					Integer aDoneIn = aDoneSteps.get(aSig);
-					if(aFailedSteps.contains(aSig) || (aDoneIn != null && aDoneIn != aRound && MACROS.contains(String.valueOf(aStep.get("do"))))) {
-						//Not repeated: the same step failed, or did not give what was expected, before
-						boolean aWasFailed = aFailedSteps.contains(aSig);
-						if(!aWasFailed && aDoneResults.containsKey(aSig)) {
-							//Done successfully at a previous turn: skipped, not a failure (said as failed, the model
-							//thought the part was not done and asked the user what to do)
-							ui(() -> overlay.add(AssistantOverlay.STEP, "✓ "+aDesc+" : "+tde.gui.lngs.get("Assistant.AlreadyDone")));
-							aReport.append("step ").append(aN).append(" SKIPPED: it was already DONE successfully at a previous turn (")
-								.append(aDoneResults.get(aSig)).append("): that part of the request is done, never do it again. ")
-								.append("When every part of the request is done, answer DONE. ");
-							continue;
-						}
-						ui(() -> overlay.add(AssistantOverlay.STEP, "✗ "+aDesc+" : "+tde.gui.lngs.get("Assistant.NotRepeated")));
-						aReport.append("step ").append(aN).append(" NOT DONE: it was already ")
-							.append(aWasFailed ? "tried and it failed" : "done at a previous turn without reaching the goal")
-							.append(". Never repeat it: when its result is wrong, undo it (undo count=1), then choose another way (another gesture, another control, look at the ")
-							.append("windows or capture), or tell the user what blocks. ");
-						aFailed = true;
-						break;
-					}
-					aDoneSteps.putIfAbsent(aSig, aRound);
-					say(AssistantOverlay.STEP, "▸ "+aDesc);
-					java.util.Set<org.eclipse.swt.widgets.Shell> aBefore = driver.ui(driver::windows);
-					try {
-						if("read_doc".equals(aStep.get("do"))) {
-							//More documentation: the sections added to the prompt of the next turn
-							List<String> aAdded = addSections(AssistantDocs.sections(), aDocs, String.valueOf(aStep), READ_PER_ROUND);
-							ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✓ "+aDesc));
-							aReport.append("step ").append(aN).append(" (documentation) ").append(aAdded.isEmpty()
-									? "nothing added (already read, unknown ids, or too much read: use what you have)"
-									: "sections "+aAdded+" added below the documentation read").append(". ");
-							Assistant.log("DOCUMENTATION ADDED", String.valueOf(aAdded));
-							aInquired = true;
-							continue;
-						}
-						if(AssistantInquiry.STEPS.contains(String.valueOf(aStep.get("do")))) {
-							String aR = inquiry.run(aStep);
-							//Its images (an image or a video of the disk) given with the next request
-							for(String aImg : inquiry.images) {
-								if(pendingImages.size() < MAX_IMAGES) {
-									pendingImages.add(aImg);
-								}
-							}
-							inquiry.images.clear();
-							ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✓ "+aDesc));
-							aReport.append("step ").append(aN).append(" (inquiry) ").append(aR).append(". ");
-							aInquired = true;
-							continue;
-						}
-						String aR = "capture".equals(aStep.get("do")) ? capture(aStep) : driver.execute(aStep);
-						ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✓ "+aDesc));
-						//A long computation started by the step (work copies, depth maps...): waited for, so that
-						//the next steps do not load the application meanwhile
-						Thread.sleep(300);
-						//A question for the user opened by the step (save before...): its answer waited for
-						if(driver.waitUserDecision()) {
-							aR += " (then the user answered a question of the application)";
-						}
-						//A message with only OK opened by the step (information, error): read and closed
-						List<String> aMsgsShown = driver.closeInfoMessages();
-						if(!aMsgsShown.isEmpty()) {
-							aR += " (then a message of the application appeared and was closed with OK: \""
-									+String.join("\"; \"", aMsgsShown)+"\")";
-							Assistant.log("MESSAGE CLOSED", String.join("\n", aMsgsShown));
-						}
-						String aWaited = waitIdle();
-						if(aWaited != null) {
-							aR += " (then waited for: "+aWaited+")";
-						}
-						if(!idleMessages.isEmpty()) {
-							aR += " (meanwhile a message of the application was closed with OK: \""
-									+String.join("\"; \"", idleMessages)+"\")";
-						}
-						aReport.append("step ").append(aN).append(" ok: ").append(aR).append(". ");
-						aDoneList.add(aDesc);
-						aDoneResults.put(aSig, aR.length() > 300 ? aR.substring(0, 300)+"…" : aR);
-						Assistant.log("STEP OK: "+aDesc, aR);
-						if(!aMsgsShown.isEmpty()) {
-							//A message after a step says that something is missing or went wrong: the next steps,
-							//planned without it, are not done
-							int aLeft = ((List<Object>)aStepsO).size()-aN;
-							aReport.append("Read that message: it tells what is missing or wrong; fix it first")
-								.append(aLeft > 0 ? " (the "+aLeft+" next step(s) were NOT done). " : ". ");
-							aFailed = true;
-							break;
-						}
-						//A window opened or closed: the next steps were planned without its controls, they are not
-						//done; the model looks at the windows again
-						java.util.Set<org.eclipse.swt.widgets.Shell> aAfter = driver.ui(driver::windows);
-						if(!aAfter.equals(aBefore)) {
-							aWindowChanged = true;
-							//A window opened: in front, so that the user sees it (a window without parent may open
-							//behind the main one)
-							ui(() -> {
-								for(org.eclipse.swt.widgets.Shell aS : aAfter) {
-									if(!aBefore.contains(aS) && !aS.isDisposed()) {
-										aS.moveAbove(null);
-										aS.forceActive();
-									}
-								}
-							});
-							int aLeft = ((List<Object>)aStepsO).size()-aN;
-							aReport.append(aAfter.size() > aBefore.size() || !aBefore.containsAll(aAfter) ? "A window opened" : "A window closed")
-								.append(aLeft > 0 ? ": the "+aLeft+" next step(s) were NOT done. Plan them again with the controls now. " : ". ");
-							break;
-						}
-					}
-					catch(AssistantDriver.StoppedStep e) {
-						ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✗ "+aDesc));
-						break;
-					}
-					catch(AssistantDriver.BlockedException e) {
-						ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✗ "+aDesc));
-						aBlocked = true;
-						break;
-					}
-					catch(AssistantDriver.StepException e) {
-						ui(() -> overlay.replaceLast(AssistantOverlay.STEP, "✗ "+aDesc+" : "+e.getMessage()));
-						aReport.append("step ").append(aN).append(" FAILED: ").append(e.getMessage()).append(". ");
-						Assistant.log("STEP FAILED: "+aDesc, e.getMessage());
-						aFailedSteps.add(aSig);
-						aFailedList.add(aDesc+" ("+e.getMessage()+")");
-						aFailed = true;
-						break;
-					}
-					Thread.sleep(STEP_PAUSE_MS);
-				}
-				if(stopRequested) {
-					break;
-				}
-				if(aBlocked) {
-					sayKey(AssistantOverlay.INFO, "Assistant.Blocked");
-					aFinished = true;
-					break;
-				}
-				//A processor added or set by this round: its effect checked by an image without / with it, looked at by
-				//the model at another round (at most CHECKS per request)
-				com.cubaix.TDenlive.processors.Processor aTouched = driver.touchedProcessor;
-				driver.touchedProcessor = null;
-				if(!aFailed && !aWindowChanged && !stopRequested && aTouched != null && aChecks < CHECKS
-						&& pendingImages.size() < MAX_IMAGES) {
-					try {
-						status(tde.gui.lngs.get("Assistant.Checking"));
-						File aOut = new File(System.getProperty("java.io.tmpdir"), "3De_assistant_check_"+aChecks+".png");
-						String aCheck = driver.verifyProcessor(aTouched, aOut);
-						if(aCheck != null) {
-							aChecks++;
-							pendingImages.add(aOut.getAbsolutePath());
-							aReport.append("Image ").append(pendingImages.size()).append(" of the next message: ").append(aCheck).append(" ");
-							Assistant.log("CHECK OF THE PROCESSOR", aCheck);
-						}
-					}
-					catch(Throwable t) {
-						System.err.println("AI assistant: check of the processor failed ("+t.getMessage()+")");
-					}
-				}
-				String aThen = aJ.get("then") != null ? aJ.get("then").toString() : "done";
-				//A capture is looked at: always another round
-				if(!aFailed && !aWindowChanged && !aInquired && !"look".equalsIgnoreCase(aThen) && pendingImages.isEmpty()) {
-					history.add(new String[] {"user", "[Result of your actions] "+aReport.toString().trim()});
-					history.add(new String[] {"assistant", "ANSWER Done."});
-					sayKey(AssistantOverlay.INFO, "Assistant.Done");
-					aFinished = true;
-					break;
-				}
-				history.add(new String[] {"user", "[Result of your actions] "+aReport.toString().trim()
-						+(aDoneList.isEmpty() ? "" : " Already done in this request (never do them again, go on from there): "
-								+String.join("; ", aDoneList)+".")
-						+(aFailed ? " A step failed: correct the plan with the controls now, or ask the user."
-								: " Go on with the controls now, with actions, until the request is done: "+aPrompt)
-						+" (Your texts for the user in "+language()+".)"});
-				//The interface settles (a window opens) before it is looked at again
-				Thread.sleep(400);
-			}
-			if(stopRequested) {
-				sayKey(AssistantOverlay.INFO, "Assistant.Stopped");
-			}
-			else if(!aFinished) {
-				sayKey(AssistantOverlay.INFO, "Assistant.TooManyRounds");
-			}
-			Assistant.log("REQUEST END in "+String.format("%.1f", (System.currentTimeMillis()-aReqT0)/1000.0)+" s: "
-					+(stopRequested ? "stopped" : aFinished ? "finished" : "too many rounds"), null);
+			//(not in macro mode: the small model mistook the macros for tools; the macros compute their goals)
+			String aDecided = stopRequested || macroMode() ? "" : decide(aPrompt, aDocs);
+			rounds(aPrompt, aCarried, aDecided, aDocs, aAnswersQuestion, aReqT0, true, false);
 		}
 		catch(Assistant.StoppedException e) {
 			sayKey(AssistantOverlay.INFO, "Assistant.Stopped");
@@ -2278,7 +2862,21 @@ public class AssistantGUI {
 			cursor.hide();
 			ui(() -> {
 				busy = false;
+				overlay.setCompact(false);
 				overlay.setStatus(null);
+				//What was decided by default (answers to questions of the application): said, so that the user can correct it
+				List<String> aDecided = driver.takeDecisions();
+				if(!aDecided.isEmpty()) {
+					overlay.add(AssistantOverlay.INFO, tde.gui.lngs.get("Assistant.Decided").replace("%DECISIONS%", String.join(" ; ", aDecided)));
+				}
+				//A window of the application left open by the request (a question the assistant did not answer): the user is told,
+				//the interface stays blocked by it until it is answered
+				for(org.eclipse.swt.widgets.Shell aS : driver.windows()) {
+					if(aS != tde.gui.shell && !aS.isDisposed() && aS.isVisible() && AssistantDriver.isModal(aS) && aS.getData(AssistantDriver.OWN) == null) {
+						overlay.add(AssistantOverlay.INFO, tde.gui.lngs.get("Assistant.ModalLeft"));
+						break;
+					}
+				}
 				updateState();
 				if(loadPending) {
 					loadPending = false;

@@ -442,6 +442,8 @@ public class AppFileDialog extends AppDialog {
 		aNGD.horizontalSpan = 3;
 		nameT.setLayoutData(aNGD);
 		nameT.setText(fileName);
+		//Found by the AI assistant (add_media path=...)
+		nameT.setData(AssistantDriver.TIP_KEY, "FileName");
 		nameT.addListener(SWT.Modify, e -> update());
 		nameT.addListener(SWT.DefaultSelection, e -> ok());
 		//Filter

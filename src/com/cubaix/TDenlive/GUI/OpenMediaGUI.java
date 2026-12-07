@@ -74,23 +74,11 @@ public class OpenMediaGUI {
 								else {
 									tde.mediaList.loadImageX(aPath,TDConfig.PROCESSING_MODE_RENDER,0);
 								}
-								tde.gui.display.syncExec(new Runnable() {
-									@Override
-									public void run() {
-										if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
-											AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
-										    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
-										    int rc = messageBox.open();
-										}
-										showPreview();
-										preview.layout(true);
-										tde.gui.mediaListGUI.redraw();
-										tde.gui.setWaitCursor(false,shell);
-									}
-								});
+								tde.gui.display.syncExec(() -> loadedDone(aPath));
 							}
 							catch(Throwable t) {
 								t.printStackTrace(System.err);
+								tde.gui.display.syncExec(() -> loadedDone(null));
 							}
 						}
 					});
@@ -120,23 +108,11 @@ public class OpenMediaGUI {
 								else {
 									tde.mediaList.loadImageP(aPath,TDConfig.PROCESSING_MODE_RENDER,0);
 								}
-								tde.gui.display.syncExec(new Runnable() {
-									@Override
-									public void run() {
-										if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
-											AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
-										    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
-										    int rc = messageBox.open();
-										}
-										showPreview();
-										preview.layout(true);
-										tde.gui.mediaListGUI.redraw();
-										tde.gui.setWaitCursor(false,shell);
-									}
-								});
+								tde.gui.display.syncExec(() -> loadedDone(aPath));
 							}
 							catch(Throwable t) {
 								t.printStackTrace(System.err);
+								tde.gui.display.syncExec(() -> loadedDone(null));
 							}
 						}
 					});
@@ -178,23 +154,11 @@ public class OpenMediaGUI {
 									else {
 										tde.mediaList.loadImageLR(aPaths[0],aPaths[1],TDConfig.PROCESSING_MODE_RENDER,0);
 									}
-									tde.gui.display.syncExec(new Runnable() {
-										@Override
-										public void run() {
-											if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPaths[0], tde.getWorkCacheDir()), "processing_").isEmpty()) {
-												AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
-											    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
-											    int rc = messageBox.open();
-											}
-											showPreview();
-											preview.layout(true);
-											tde.gui.mediaListGUI.redraw();
-											tde.gui.setWaitCursor(false,shell);
-										}
-									});
+									tde.gui.display.syncExec(() -> loadedDone(aPaths[0]));
 								}
 								catch(Throwable t) {
 									t.printStackTrace(System.err);
+									tde.gui.display.syncExec(() -> loadedDone(null));
 								}
 							}
 						});
@@ -226,23 +190,11 @@ public class OpenMediaGUI {
 								else {
 									tde.mediaList.loadImageLR(aPath,aPath,TDConfig.PROCESSING_MODE_RENDER,0);
 								}
-								tde.gui.display.syncExec(new Runnable() {
-									@Override
-									public void run() {
-										if(!StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
-											AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
-										    messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
-										    int rc = messageBox.open();
-										}
-										showPreview();
-										preview.layout(true);
-										tde.gui.mediaListGUI.redraw();
-										tde.gui.setWaitCursor(false,shell);
-									}
-								});
+								tde.gui.display.syncExec(() -> loadedDone(aPath));
 							}
 							catch(Throwable t) {
 								t.printStackTrace(System.err);
+								tde.gui.display.syncExec(() -> loadedDone(null));
 							}
 						}
 					});
@@ -276,15 +228,7 @@ public class OpenMediaGUI {
 						catch(Throwable t) {
 							t.printStackTrace(System.err);
 						}
-						tde.gui.display.syncExec(() -> {
-							if(shell.isDisposed()) {
-								return;
-							}
-							showPreview();
-							preview.layout(true);
-							tde.gui.mediaListGUI.redraw();
-							tde.gui.setWaitCursor(false,shell);
-						});
+						tde.gui.display.syncExec(() -> loadedDone(null));
 					});
 					aTh.start();
 				}
@@ -313,15 +257,7 @@ public class OpenMediaGUI {
 							catch(Throwable t) {
 								t.printStackTrace(System.err);
 							}
-							tde.gui.display.syncExec(new Runnable() {
-								@Override
-								public void run() {
-									showPreview();
-									preview.layout(true);
-									tde.gui.mediaListGUI.redraw();
-									tde.gui.setWaitCursor(false,shell);
-								}
-							});
+							tde.gui.display.syncExec(() -> loadedDone(null));
 						}
 					});
 					aTh.start();
@@ -377,7 +313,37 @@ public class OpenMediaGUI {
 		aLabels.put(SWT.YES, tde.gui.lngs.get("MediaOpen.CopyYes"));
 		aLabels.put(SWT.NO, tde.gui.lngs.get("MediaOpen.CopyNo"));
 		aMB.setButtonLabels(aLabels);
+		//The assistant acts alone: the file is copied into the project (the user says so when he wants it left in place)
+		aMB.setAssistantDefault(SWT.YES, "the file was copied into the project folder", SWT.NO, "the file was left where it is (not copied)");
 		return aMB.open() == SWT.YES;
+	}
+
+	/**
+	 * End of a loading (GUI thread; aPath = the file loaded, null: nothing to tell about it). The window may have been
+	 * closed meanwhile (the AI assistant clicks Done at once, the user too): then neither its message nor its preview;
+	 * the wait cursor is given back in any case (an exception here left it on: the assistant waited for the end of a
+	 * loading that was over).
+	 */
+	void loadedDone(String aPath) {
+		try {
+			if(aPath != null && !shell.isDisposed()
+					&& !StringUtils.copiesOf(StringUtils.path2workingcopy(aPath, tde.getWorkCacheDir()), "processing_").isEmpty()) {
+				AppMessageBox messageBox = new AppMessageBox(shell,SWT.ICON_INFORMATION|SWT.OK);
+				messageBox.setMessage(tde.gui.lngs.get("MediaOpen.WorkCopyProcessing"));
+				messageBox.open();
+			}
+			if(!shell.isDisposed()) {
+				showPreview();
+				preview.layout(true);
+			}
+			tde.gui.mediaListGUI.redraw();
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+		finally {
+			tde.gui.setWaitCursor(false,shell);
+		}
 	}
 
 	void showPreview() {

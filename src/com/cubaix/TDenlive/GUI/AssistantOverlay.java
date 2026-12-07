@@ -107,6 +107,13 @@ public class AssistantOverlay {
 	//panel and size; null = the default place / size. Session of the panel only: reset when it is hidden
 	Point userOff = null;
 	Point userSize = null;
+	//While the assistant works on a request: the discussion reduced to its last COMPACT_LINES lines (with the row of
+	//the field and its Stop, and the bar), at the bottom of the main window, so that the monitor and the panels it
+	//works on are seen; back to its place at the end of the request
+	boolean compact = false;
+	static final int COMPACT_LINES = 5;
+	//Part of the height of the main window taken while the user writes
+	static final double FULL_PART = 0.75;
 	//Drag in progress: DRAG_MOVE, or the edges resized (DRAG_LEFT...), 0 = none
 	static final int DRAG_MOVE = 1, DRAG_LEFT = 2, DRAG_RIGHT = 4, DRAG_TOP = 8, DRAG_BOTTOM = 16;
 	static final int EDGE = 6;
@@ -129,6 +136,25 @@ public class AssistantOverlay {
 	}
 
 	/** The last message replaced (a step done) */
+	/**
+	 * aOld replaced in place by a new message (a list updated while the assistant works: the tasks of the request),
+	 * added at the end when aOld is null or no longer shown
+	 * @return the new message
+	 */
+	public Msg update(Msg aOld,int aKind,String aText) {
+		Msg aNew = new Msg(aKind, aText == null ? "" : aText.trim());
+		int aI = aOld == null ? -1 : msgs.indexOf(aOld);
+		if(aI < 0) {
+			msgs.add(aNew);
+			scroll = 0;
+		}
+		else {
+			msgs.set(aI, aNew);
+		}
+		refresh();
+		return aNew;
+	}
+
 	public void replaceLast(int aKind,String aText) {
 		if(!msgs.isEmpty()) {
 			msgs.remove(msgs.size()-1);
@@ -253,6 +279,12 @@ public class AssistantOverlay {
 					watching = false;
 					return;
 				}
+				if(questionForUser()) {
+					//A question for the user (save before quitting...): the discussion does not cover it
+					hide();
+					watching = false;
+					return;
+				}
 				if(shell == null || shell.isDisposed() || shell.getParent() != owner()) {
 					show();
 				}
@@ -319,7 +351,8 @@ public class AssistantOverlay {
 			}
 			int aEdges = edgesAt(e.x, e.y);
 			if(aEdges != 0 || !onText(e.x, e.y)) {
-				//The edges: resize; the background: move
+				//The edges: resize (not in the compact mode: no edges there); the background: move (also while the
+				//assistant works: the cursor of the move was shown there and nothing happened)
 				drag = aEdges != 0 ? aEdges : DRAG_MOVE;
 				dragStart = canvas.toDisplay(e.x, e.y);
 				dragBounds = shell.getBounds();
@@ -413,8 +446,23 @@ public class AssistantOverlay {
 		return new Rectangle(aP.x, aP.y, aB.width, aB.height);
 	}
 
+	/**
+	 * A question for the user shown (AppDialog.FOR_USER, TDeGUI.userDeciding: save before quitting...) while the
+	 * assistant does not work: the discussion is not shown over it (it followed the modal window and covered it)
+	 */
+	boolean questionForUser() {
+		if(nav != null && nav.busy()) {
+			return false;
+		}
+		if(tde.gui.userDeciding) {
+			return true;
+		}
+		Shell aO = owner();
+		return aO != null && aO.getData(AppDialog.FOR_USER) != null;
+	}
+
 	public void show() {
-		if(tde.gui.shell == null || tde.gui.shell.isDisposed() || tde.gui.shell.getMinimized()) {
+		if(tde.gui.shell == null || tde.gui.shell.isDisposed() || tde.gui.shell.getMinimized() || questionForUser()) {
 			return;
 		}
 		wanted = true;
@@ -427,6 +475,24 @@ public class AssistantOverlay {
 		canvas.redraw();
 	}
 
+	/**
+	 * Hidden for a moment (a copy of the window without the discussion over it), then shown again by conceal(false): its
+	 * place and size are kept (UI thread)
+	 */
+	public void conceal(boolean aOn) {
+		if(shell == null || shell.isDisposed()) {
+			return;
+		}
+		if(aOn) {
+			if(shell.isVisible()) {
+				shell.setVisible(false);
+			}
+		}
+		else if(wanted && !shell.isVisible()) {
+			shell.setVisible(true);
+		}
+	}
+
 	public void hide() {
 		wanted = false;
 		//Closed: back to its default place and size at the next opening
@@ -436,6 +502,21 @@ public class AssistantOverlay {
 		if(shell != null && !shell.isDisposed() && shell.isVisible()) {
 			shell.setVisible(false);
 		}
+	}
+
+	/** The compact mode on / off (AssistantGUI: the start and the end of a request) */
+	public void setCompact(boolean aCompact) {
+		if(compact == aCompact) {
+			return;
+		}
+		compact = aCompact;
+		scroll = 0;
+		drag = 0;
+		//Another shape: its default place and size again (the place moved in the compact mode, taken as the top of the
+		//large one, put the large panel off its place)
+		userOff = null;
+		userSize = null;
+		refresh();
 	}
 
 	public void dispose() {
@@ -475,10 +556,51 @@ public class AssistantOverlay {
 			aGC.dispose();
 		}
 		contentH = aH;
-		int aMaxH = Math.max(MIN_H, aA.height*3/5);
-		aH = userSize != null ? userSize.y : Math.min(aH, aMaxH);
-		Rectangle aNew = userOff != null ? new Rectangle(aA.x+userOff.x, aA.y+userOff.y, aW, aH)
-				: new Rectangle(aA.x+(aA.width-aW)/2, aA.y+PAD, aW, aH);
+		//Always at the bottom of the right third of the main window (its width: the lines wrapped again at it):
+		//compact while the assistant works (its last COMPACT_LINES lines: the monitor and the panels it works on seen),
+		//else grown upward to FULL_PART of the height of the window, while the user writes
+		Rectangle aMain = tde.gui.shell.getClientArea();
+		Point aTL = tde.gui.shell.toDisplay(aMain.x, aMain.y);
+		//Just above the chat row of the bottom right corner (AssistantGUI.bar), at its width
+		Rectangle aBar = null;
+		AssistantGUI aAG = tde.gui.assistantGUI;
+		if(aAG != null && aAG.bar != null && !aAG.bar.isDisposed() && aAG.bar.isVisible()) {
+			Rectangle aB = aAG.bar.getBounds();
+			Point aP = aAG.bar.getParent().toDisplay(aB.x, aB.y);
+			aBar = new Rectangle(aP.x, aP.y, aB.width, aB.height);
+		}
+		int aCW = aBar != null ? Math.max(MIN_W, aBar.width) : Math.max(MIN_W, aMain.width/3-PAD);
+		int aRight = aBar != null ? aBar.x+aBar.width : aTL.x+aMain.width-PAD;
+		int aBottomY = aBar != null ? aBar.y-2 : aTL.y+aMain.height-PAD;
+		aGC = new GC(canvas);
+		try {
+			if(compact) {
+				aGC.setFont(tde.gui.display.getSystemFont());
+				int aLineH = aGC.getFontMetrics().getHeight();
+				aH = Math.min(measure(aGC, aCW), PAD+COMPACT_LINES*aLineH+PAD+BAR_H+inputH(aGC));
+			}
+			else {
+				contentH = measure(aGC, userSize != null ? userSize.x : aCW);
+				aH = Math.max(MIN_H, Math.min((int)(aMain.height*FULL_PART), aBottomY-aTL.y-PAD));
+			}
+		}
+		finally {
+			aGC.dispose();
+		}
+		Rectangle aNew;
+		if(compact && userOff != null) {
+			//Compact (the assistant works): its own size, at the place where the user moved it
+			aNew = new Rectangle(aA.x+userOff.x, aA.y+userOff.y, aCW, aH);
+		}
+		else if(!compact && (userOff != null || userSize != null)) {
+			//Moved / resized by the user (until it is hidden)
+			int aUW = userSize != null ? userSize.x : aCW, aUH = userSize != null ? userSize.y : aH;
+			aNew = userOff != null ? new Rectangle(aA.x+userOff.x, aA.y+userOff.y, aUW, aUH)
+					: new Rectangle(aRight-aUW, aBottomY-aUH, aUW, aUH);
+		}
+		else {
+			aNew = new Rectangle(aRight-aCW, aBottomY-aH, aCW, aH);
+		}
 		if(!aNew.equals(shell.getBounds())) {
 			shell.setBounds(aNew);
 		}
@@ -545,7 +667,8 @@ public class AssistantOverlay {
 	int inputH(GC aGC) {
 		int aN = nav == null || nav.inputLines() == null ? 0 : nav.inputLines().size();
 		if(aN == 0) {
-			return INPUT_H;
+			//The field of the chat is just below the discussion: its row drawn only for a message of several lines
+			return 0;
 		}
 		Font aOld = aGC.getFont();
 		aGC.setFont(tde.gui.display.getSystemFont());
@@ -557,6 +680,9 @@ public class AssistantOverlay {
 	void paintInput(GC aGC,Rectangle aR) {
 		ColorsSwt c = tde.gui.colorsSwt;
 		int aInH = inputH(aGC);
+		if(aInH == 0) {
+			return;
+		}
 		List<String> aLines = nav == null || nav.inputLines() == null ? new ArrayList<String>() : nav.inputLines();
 		//Above the bar of the discussions
 		int aY = aR.height-BAR_H-aInH;
@@ -698,6 +824,9 @@ public class AssistantOverlay {
 
 	/** The edges of the panel under the point of the canvas (DRAG_LEFT...), 0 = none */
 	int edgesAt(int aX,int aY) {
+		if(compact) {
+			return 0;
+		}
 		Rectangle aR = canvas.getClientArea();
 		int aE = 0;
 		aE |= aX < EDGE ? DRAG_LEFT : aX >= aR.width-EDGE ? DRAG_RIGHT : 0;

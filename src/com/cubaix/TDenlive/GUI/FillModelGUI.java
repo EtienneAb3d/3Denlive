@@ -83,7 +83,8 @@ public class FillModelGUI {
 			@Override
 			public void status(String aKey, String aDetail, long aDone, long aTotal) {
 				String aT = aTDe.gui.lngs.get(aKey)+(aKey.startsWith("AI.Downloading") && aTotal > 0
-						? " "+DepthModel.gb(aDone)+" / "+DepthModel.gb(aTotal)+" GB" : "");
+						? " "+DepthModel.gb(aDone)+" / "+DepthModel.gb(aTotal)+" GB" : "")
+						+(aKey.startsWith("AI.Installing") && aDetail != null ? " - "+aDetail : "");
 				int aV = aTotal > 0 ? (int)Math.min(1000, 1000*aDone/aTotal) : -1;
 				aTDe.gui.display.asyncExec(() -> {
 					if(aD.isDisposed()) {

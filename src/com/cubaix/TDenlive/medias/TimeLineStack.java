@@ -44,7 +44,6 @@ public class TimeLineStack extends Media {
 	public Rectangle addBounds = null;
 	public Rectangle soundBounds = null;
 	//Burger menu of the time lines (select after the cursor, rectangle selection, cut the selection)
-	public Rectangle menuBounds = null;
 	//Rectangle of a rectangle selection being dragged (panel coordinates), drawn; null if none
 	public volatile Rectangle selectionRect = null;
 	//Selected time range (burger menu): light blue on the time lines, the play starts and stops there; -1 if none
@@ -812,8 +811,7 @@ public class TimeLineStack extends Media {
 		addBounds = new Rectangle(10,8,16,16);
 		aGC.drawImage(tde.gui.imgsSwt.getIcon("sound.gif"), 36, 8);
 		soundBounds = new Rectangle(36,8,16,16);
-		aGC.drawImage(tde.gui.imgsSwt.getIcon("burger.png"), 62, 8);
-		menuBounds = new Rectangle(62,8,16,16);
+
 
 		aW += tde.config.lineHeadW();
 		
@@ -904,8 +902,7 @@ public class TimeLineStack extends Media {
 		addBounds = new Rectangle(10,8,16,16);
 		aGC.drawImage(tde.gui.imgsAwt.getIcon("sound.gif"), 36, 8,null);
 		soundBounds = new Rectangle(36,8,16,16);
-		aGC.drawImage(tde.gui.imgsAwt.getIcon("burger.png"), 62, 8,null);
-		menuBounds = new Rectangle(62,8,16,16);
+
 
 		aW += tde.config.lineHeadW();
 		
@@ -1043,12 +1040,6 @@ public class TimeLineStack extends Media {
 			clearTimeRange();
 			return true;
 		}
-		if(menuBounds != null && menuBounds.contains(aX,aY)) {
-			//After the mouse down (the menu takes the mouse)
-			Rectangle aMB = menuBounds;
-			tde.gui.display.asyncExec(() -> tde.gui.timeLinesGUI.showLinesMenu(aMB));
-			return true;
-		}
 		if(rulerBounds != null && rulerBounds.contains(aX,aY)) {
 			requestedTimePosMS = (long)((aX - rulerBounds.x)/(double)pixPerMS);
 			return true;
@@ -1092,9 +1083,6 @@ public class TimeLineStack extends Media {
 		}
 		if(soundBounds != null && soundBounds.contains(aX,aY)) {
 			return "AddAudioLine";
-		}
-		if(menuBounds != null && menuBounds.contains(aX,aY)) {
-			return "LinesMenu";
 		}
 		if(rangeEraseBounds != null && rangeEraseBounds.contains(aX,aY)) {
 			return "EraseTimeRange";

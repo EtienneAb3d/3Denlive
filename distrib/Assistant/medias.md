@@ -1,54 +1,75 @@
 # Media list
 
-The media list (left column, top) holds every media of the project: photos, videos, sounds, color backgrounds,
-shapes clips, 3D models, 3D scenes, renderings of montages.
+- Place: left column, top.
+- Holds every media: photos, videos, sounds, color backgrounds, shapes clips, 3D models, 3D scenes, montage
+  renderings.
 
 ## Add photos, videos and sounds
 
-The "+" button of the header (key `AddMedia`) opens a window with one button per layout of the file:
+- "+" of the header (key `AddMedia`) → window, one button per layout:
 
 | Button key | Layout | `add_media` layout |
 | --- | --- | --- |
-| `OpenP` | Parallel: left view on the left, right view on the right (side by side). MPO photos too. | `parallel` |
-| `OpenX` | Crossed: right view on the left. | `crossed` |
-| `OpenLR` | Two separate files: the left view, then the right view. | `left_right` |
-| `OpenFlat` | 2D image or video, the same for both eyes (to convert to 3D later). | `2d` |
-| `OpenAnaglyph` | An anaglyph (red / cyan...), with a combo of the colors. | `anaglyph` |
-| `OpenAudio` | A sound (music, voice). | `sound` |
+| `OpenP` | parallel: left view left, right view right; MPO too | `parallel` |
+| `OpenX` | crossed: right view left | `crossed` |
+| `OpenLR` | two files: left view, then right view | `left_right` |
+| `OpenFlat` | 2D image / video (convert later) | `2d` |
+| `OpenAnaglyph` | anaglyph, combo of the colors | `anaglyph` |
+| `OpenAudio` | sound (music, voice) | `sound` |
 
-Each button opens the file chooser of the application ("Places", "Folder", the files, "File name:"); the assistant
-types the path (relative to `~/3Denlive`, else absolute) into "File name:".
-When the project is saved and the file is outside its folder, the application proposes to copy it there.
+- Each button → file chooser of the application; type the path in "File name:" (relative to `~/3Denlive`, else
+  absolute).
+- Saved project + file outside its folder → copy proposed. Automatic mode (the assistant acts): always COPY, see
+  [import a file](medias.md#import-a-file-copied).
+- Formats:
+  - images: JPEG, PNG, TIFF, WebP, HEIC / HEIF, AVIF, MPO...
+  - videos: mp4, mov, mkv, webm, avi, mts...
+  - sounds: wav, mp3, m4a, flac, ogg...
+  - HDR (HLG / PQ) read in HDR.
+- Drag from the file manager onto the list: layout asked.
+- Videos: work copies (smaller, 15 fps) made in the background; progress at top left of the monitor.
 
-Supported: images (JPEG, PNG, TIFF, WebP, HEIC / HEIF, AVIF, MPO...), videos (mp4, mov, mkv, webm, avi, mts...),
-sounds (wav, mp3, m4a, flac, ogg...). HDR photos and videos (HLG / PQ) are read in HDR.
+## Import a file: copied into the project folder by default (automatic mode)
 
-Files can also be dragged from the file manager onto the media list: a window asks their layout.
-
-Videos get work copies (smaller, 15 images per second) made in the background for a fluid preview; the monitor
-shows their progress at its top left.
+- Question "File outside the project folder" (`Fichier hors du dossier du projet`), after the file is chosen, when:
+  - the project is saved, and
+  - the file is outside the project folder.
+- Two buttons:
+  - first: "Copy into the project folder" (`Copier dans le dossier du projet`);
+  - second: "Leave it in place" (`Laisser à son emplacement d'origine`).
+- Default in automatic mode (the assistant acts, the user did not say): COPY the file into the project = first button.
+  The driver clicks it by itself after `add_media` (`copy=no` = the other button, only when the user said so); the
+  end of the request says "Decisions taken by default: the file was copied into the project folder".
+  - The project stays complete and movable: the work copies, depth maps and sound caches follow the copy.
+  - Never ask the user which one.
+- Leave the file in place only when the user says so ("without copying", "leave it where it is").
+- Same rule for every import: `add_media`, a file dragged onto the list, a file of another project (`project`, then `add_media`).
+- Project never saved: no question, the file is used where it is.
+- Links: [add a media file](recipes.md#add-a-media-file-to-the-media-list), [add photos, videos and sounds](medias.md#add-photos-videos-and-sounds).
 
 ## Other medias made in the application
 
-- Color / texture background (key `AddColor`): a plain color, a procedural texture, a texture of the library or
-  an image, tiled.
-- Shapes clip (key `AddShapes`): rectangles, ellipses, arrows, texts, with a depth. See 3d-models-and-shapes.md.
-- 3D model (key `AddModel3D`): the mini 3D modeler. See 3d-models-and-shapes.md.
-- AI ("AI" button, key `AddAI`): AI generators. See ai-tools.md.
+- Color / texture background (key `AddColor`): plain color, procedural texture, library texture or image, tiled.
+- Shapes clip (key `AddShapes`): rectangles, ellipses, arrows, texts, with depth.
+  [Shapes](3d-models-and-shapes.md#shapes-clips).
+- 3D model (key `AddModel3D`): mini 3D modeler. [3D modeler](3d-models-and-shapes.md#3d-modeler).
+- AI (key `AddAI`): AI generators. [AI tools](ai-tools.md).
 
 ## Rows of the list
 
-- Thumbnail with badges: kind (image, video, sound, shapes, 3D model) and 2D / 3D.
-- A click selects the media: it is shown alone in the monitor (Play plays it alone) and its media panel is shown.
-  Action: `select_media`.
-- A double click adds it to the time lines after the selected clip. Action: `add_to_timeline`.
-- A drag onto a line of the time lines puts it there at the time of the mouse.
-- A drag within the list changes the order.
-- Pencil (shapes, 3D models): edit it again.
-- Trash: removes the media; when clips use it, a confirmation first, then its clips are removed too.
+- Thumbnail + badges: kind (image, video, sound, shapes, 3D model), 2D / 3D.
+- Click: select → shown alone in the monitor (Play plays it alone), media panel shown. Action `select_media`.
+- Double click: added to the time lines after the selected clip. Action `add_to_timeline`.
+- Drag onto a line: placed at the time of the mouse.
+- Drag within the list: order changed.
+- Pencil (shapes, 3D models): edit again.
+- Trash: remove the media; used by clips → confirmation, its clips removed too.
 
 ## Media panel
 
-Shown when a media is selected: width / rotation (turn a video shot sideways, anamorphosis), the name of the
-media (rename it: the name shown everywhere), where it is used in the time lines of all the montages (a click
-goes there), which processors and medias use it, and its metadata (EXIF, codecs, resolution, HDR...).
+- Shown when a media is selected.
+- Width / rotation (video shot sideways, anamorphosis).
+- Name of the media (rename = name shown everywhere).
+- Uses in the time lines of all montages (click = go there).
+- Processors and medias using it.
+- Metadata: EXIF, codecs, resolution, HDR...

@@ -432,6 +432,8 @@ public class InpaintGUI {
 			}
 		});
 		aShell.setDefaultButton(aOk);
+		//The AI assistant, acting alone, validates the hole filling settings as they are (AssistantDriver.answerDefaults())
+		aShell.setData(AppMessageBox.ASSISTANT_DEFAULT, new Object[] {aOk, "kept the hole filling settings as they were", null, null});
 		center(aShell);
 		aShell.open();
 		while(!aShell.isDisposed()) {

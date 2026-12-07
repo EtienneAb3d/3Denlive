@@ -26,6 +26,10 @@ public class AssistantCursor {
 	static final int GLIDE_MS = 550;
 	//Frame of the control worked on, ring of a click
 	Shell frame = null;
+	//The frame is shown long enough to be seen and no longer: it is hidden FRAME_SHOWN_MS after it appeared (a click that closes a
+	//window or changes the panel left it on the screen over what replaced the control), and at once when the click is made
+	static final int FRAME_SHOWN_MS = 700;
+	long frameStamp = 0;
 	Shell ring = null;
 	static final int FRAME_MS = 15;
 
@@ -38,7 +42,9 @@ public class AssistantCursor {
 		if(shell != null && !shell.isDisposed()) {
 			return;
 		}
-		image = tde.gui.imgsSwt.getIcon("assistantCursor.png");
+		//The arrow with the small 3De logo (the one of the chat) at its bottom right: the demo videos show whose cursor it is
+		image = new Image(tde.gui.display, withLogo(tde.gui.imgsSwt.getIcon("assistantCursor.png").getImageData(),
+				tde.gui.imgsSwt.getIcon("3Denlive32.png").getImageData()));
 		shell = new Shell(tde.gui.shell, SWT.NO_TRIM | SWT.ON_TOP | SWT.TOOL | SWT.NO_FOCUS);
 		shell.setData(AssistantDriver.OWN, Boolean.TRUE);
 		ImageData aD = image.getImageData();
@@ -63,7 +69,78 @@ public class AssistantCursor {
 			if(region != null && !region.isDisposed()) {
 				region.dispose();
 			}
+			if(image != null && !image.isDisposed()) {
+				image.dispose();
+			}
 		});
+	}
+
+	//The logo drawn at LOGO x LOGO pixels, its top left corner at (LOGO_X, LOGO_Y) of the image of the arrow
+	static final int LOGO = 18, LOGO_X = 15, LOGO_Y = 14;
+
+	/**
+	 * The arrow (its tip at 0, 0, as before) and, over its bottom right, the logo reduced by averaging its pixels (alpha
+	 * weighted), as one image with alpha
+	 */
+	static ImageData withLogo(ImageData aArrow,ImageData aLogo) {
+		int aW = Math.max(aArrow.width, LOGO_X+LOGO), aH = Math.max(aArrow.height, LOGO_Y+LOGO);
+		ImageData aOut = new ImageData(aW, aH, 32, new org.eclipse.swt.graphics.PaletteData(0xFF0000, 0xFF00, 0xFF));
+		aOut.alphaData = new byte[aW*aH];
+		//Premultiplied sums, then "over": the logo above the arrow
+		double[][] aPx = new double[aW*aH][4];
+		for(int y = 0;y < aArrow.height;y++) {
+			for(int x = 0;x < aArrow.width;x++) {
+				int aA = aArrow.getAlpha(x, y);
+				org.eclipse.swt.graphics.RGB aC = aArrow.palette.getRGB(aArrow.getPixel(x, y));
+				double[] aP = aPx[y*aW+x];
+				aP[0] = aC.red*aA/255.0;
+				aP[1] = aC.green*aA/255.0;
+				aP[2] = aC.blue*aA/255.0;
+				aP[3] = aA;
+			}
+		}
+		double aK = aLogo.width/(double)LOGO;
+		for(int y = 0;y < LOGO;y++) {
+			for(int x = 0;x < LOGO;x++) {
+				double aR = 0, aG = 0, aB = 0, aA = 0, aN = 0;
+				for(int sy = (int)Math.floor(y*aK);sy < Math.min(aLogo.height, (int)Math.ceil((y+1)*aK));sy++) {
+					for(int sx = (int)Math.floor(x*aK);sx < Math.min(aLogo.width, (int)Math.ceil((x+1)*aK));sx++) {
+						int aSA = aLogo.getAlpha(sx, sy);
+						org.eclipse.swt.graphics.RGB aC = aLogo.palette.getRGB(aLogo.getPixel(sx, sy));
+						aR += aC.red*aSA/255.0;
+						aG += aC.green*aSA/255.0;
+						aB += aC.blue*aSA/255.0;
+						aA += aSA;
+						aN++;
+					}
+				}
+				if(aN == 0) {
+					continue;
+				}
+				double aLA = aA/aN;
+				double[] aP = aPx[(LOGO_Y+y)*aW+LOGO_X+x];
+				double aInv = 1-aLA/255.0;
+				aP[0] = aR/aN+aP[0]*aInv;
+				aP[1] = aG/aN+aP[1]*aInv;
+				aP[2] = aB/aN+aP[2]*aInv;
+				aP[3] = aLA+aP[3]*aInv;
+			}
+		}
+		for(int y = 0;y < aH;y++) {
+			for(int x = 0;x < aW;x++) {
+				double[] aP = aPx[y*aW+x];
+				double aA = Math.min(255, aP[3]);
+				int aR = 0, aG = 0, aB = 0;
+				if(aA > 0) {
+					aR = (int)Math.min(255, Math.round(aP[0]*255/aA));
+					aG = (int)Math.min(255, Math.round(aP[1]*255/aA));
+					aB = (int)Math.min(255, Math.round(aP[2]*255/aA));
+				}
+				aOut.setPixel(x, y, (aR << 16)|(aG << 8)|aB);
+				aOut.alphaData[y*aW+x] = (byte)Math.round(aA);
+			}
+		}
+		return aOut;
 	}
 
 	void syncExec(Runnable aR) {
@@ -167,8 +244,18 @@ public class AssistantCursor {
 			if(ring != null && !ring.isDisposed()) {
 				ring.setVisible(false);
 			}
+			//The click is made (the events follow): the frame has done its job, it is gone before the interface changes
+			hideFrame();
 		});
 		sleep(60);
+	}
+
+	/** The frame hidden (UI thread) */
+	void hideFrame() {
+		frameStamp++;
+		if(frame != null && !frame.isDisposed()) {
+			frame.setVisible(false);
+		}
 	}
 
 	static void sleep(long aMS) {
@@ -232,9 +319,7 @@ public class AssistantCursor {
 				return;
 			}
 			if(aR == null) {
-				if(frame != null && !frame.isDisposed()) {
-					frame.setVisible(false);
-				}
+				hideFrame();
 				return;
 			}
 			if(frame == null || frame.isDisposed()) {
@@ -257,6 +342,13 @@ public class AssistantCursor {
 			if(shell != null && !shell.isDisposed() && shell.isVisible()) {
 				shell.moveAbove(frame);
 			}
+			//Hidden after FRAME_SHOWN_MS unless another frame took its place meanwhile
+			long aStamp = ++frameStamp;
+			tde.gui.display.timerExec(FRAME_SHOWN_MS, () -> {
+				if(aStamp == frameStamp) {
+					hideFrame();
+				}
+			});
 		});
 	}
 

@@ -2,32 +2,50 @@
 
 ## Settings window
 
-Main toolbar, key `Settings` (gear): interface language (EN, FR, DE, ES, IT, PT: the window is rebuilt in the new
-language), render folder, resolution and SDR / HDR processing of each mode (work = monitor, full screen, final
-rendering), output ratio, images per second, images prepared ahead per video (1 to 30: more is smoother, uses more
-memory).
+- Button: main toolbar, key `Settings` (gear).
+- Interface language: EN, FR, DE, ES, IT, PT (window rebuilt).
+- Render folder.
+- Per mode (work = monitor, full screen, final rendering): resolution, SDR / HDR processing.
+- Output ratio, images per second.
+- Images prepared ahead per video: 1 to 30 (more = smoother, more memory).
 
 ## Model of the AI assistant
 
-Settings window, combo "AI assistant model" (key `AssistantModel`): "Automatic" (default: the largest model that
-fits in the free memory of the graphics card, one already downloaded first), or a model chosen by the user:
-Qwen3-VL-8B (20-21 GB of GPU memory), 4B (10-11 GB) or 2B (6-7 GB, also on the CPU), each said installed or with
-its size to download (asked at the next request). A larger model understands better, but is slower. The change
-applies at the next request: the model loaded is unloaded. "Use a bigger / smaller / faster assistant" = this combo.
-See [the AI model of the assistant](chat-assistant.md#the-ai-model-of-the-assistant).
+- Settings window, combo "AI assistant model" (key `AssistantModel`).
+- "Automatic" (default): the model advised for this machine (marked "advised here" in the list).
+  - = best quality measured that fits in the free memory of the graphics card; else 2B on the CPU.
+- Choices (GPU memory NVIDIA / Apple Silicon):
+  - Qwen3-VL-8B: 24 / 21 GB
+  - 4B: 13.5 / 11 GB
+  - 2B: 7 / 7 GB, also on the CPU
+  - 8B 4 bits: 10.5 GB, 4B 4 bits: 7 GB, 2B 4 bits: 4.5 GB (NVIDIA only; same files as the full model)
+- A full model chosen that does not fit in the free GPU memory: its 4-bit version loaded instead (said in the discussion).
+- Quality measured (requests right of 100): 4B 82, 8B 80, 4B 4 bits 79, 8B 4 bits 75, 2B 4 bits 72, 2B 65.
+- NVIDIA: memory of several cards added up (model spread).
+- Several NVIDIA cards: combo "Graphics cards of the AI assistant" (key `AssistantGpus`), shown only then.
+  - "All the cards" (default): model spread when it does not fit in one.
+  - "One card": only the card with the most free memory (as on most machines; may then run on the CPU).
+  - Applied at the next request.
+- Each item: installed, or size to download (asked at next request).
+- Larger = understands better, slower.
+- Applied at the next request (loaded model unloaded).
+- "Use a bigger / smaller / faster assistant" = this combo.
+- See [the AI model of the assistant](chat-assistant.md#the-ai-model-of-the-assistant).
 
 ## HDR
 
-- HDR photos and videos (HLG, PQ / HDR10, gain map HEIF / AVIF) are read in HDR when the processing of the mode
-  is HDR (combo SDR / HDR of the monitor, key `WorkHdr`, and of the rendering window).
-- On an SDR output, HDR clips are tone mapped by a default curve; the `HdrCompression` processor (Colors folder)
-  adjusts it (contrast, middle, white) with graphs of the image.
-- The monitor shows HDR on an HDR screen (macOS XDR screens, Windows with HDR on).
-- HDR rendering: HLG or PQ output in the rendering window.
-- An HLG clip has a slider of the peak of its display in the clip panel.
+- HDR sources (HLG, PQ / HDR10, gain map HEIF / AVIF): read in HDR when the processing of the mode is HDR.
+  - Monitor combo SDR / HDR: key `WorkHdr`; same combo in the rendering window.
+- SDR output: HDR clips tone mapped by a default curve.
+  - `HdrCompression` processor (Colors folder): contrast, middle, white, with graphs.
+- Monitor in HDR: on an HDR screen (macOS XDR, Windows with HDR on).
+- HDR rendering: output HLG or PQ in the rendering window.
+- HLG clip: slider "peak of the display" in the clip panel.
 
 ## Evaluation of the machine
 
-Main toolbar, key `Machine`: the system, the graphics cards and their memory, then for each AI function and model
-whether it runs here on the GPU (green), on the CPU (red), not at all, and the HDR capabilities of the screens and
-of ffmpeg.
+- Button: main toolbar, key `Machine`.
+- Shows: system, graphics cards and memory.
+- Per AI function and model: GPU (green), CPU (red), not possible.
+  - First row: the AI assistant (its models 8B / 4B / 2B).
+- HDR capabilities of the screens and of ffmpeg.

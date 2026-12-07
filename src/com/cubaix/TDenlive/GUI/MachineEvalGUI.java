@@ -411,6 +411,13 @@ public class MachineEvalGUI {
 	Vector<Object[]> rows() {
 		Vector<Object[]> aRows = new Vector<Object[]>();
 		Vector<Object[]> aC = new Vector<Object[]>();
+		//The AI assistant first: the function of the application that uses the AI the most
+		for(com.cubaix.TDenlive.ai.Assistant.Model aM : com.cubaix.TDenlive.ai.Assistant.MODELS) {
+			//A quantized model: NVIDIA only (bitsandbytes), never on the CPU
+			aC.add(cellOf(aM.label(), aM.quant > 0 && mac ? NA : torch(aM.gpuMemory(), aM.quant > 0), aM.gpuMemory()));
+		}
+		aRows.add(new Object[] {l("Assistant"), aC.toArray(new Object[0][])});
+		aC.clear();
 		for(DepthModel aM : DepthModel.MODELS) {
 			aC.add(cellOf("Depth Anything V2 "+aM.id, onnx(aM.gpuMemory, false), aM.gpuMemory));
 		}

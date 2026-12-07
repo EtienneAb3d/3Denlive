@@ -408,6 +408,15 @@ public class AssistantDriver {
 	 * previous ones are forgotten)
 	 */
 	public String snapshot() {
+		return snapshot(false);
+	}
+
+	/**
+	 * Same, the windows other than the main one first when aOthersFirst: the list given to the executor is cut at a maximum of
+	 * characters and the main window alone is longer than it, so the window the executor has to answer (the import window with
+	 * its Done button, a question) was cut off and never seen: it ended the request with that window open
+	 */
+	public String snapshot(boolean aOthersFirst) {
 		ids.clear();
 		idOf.clear();
 		nextC = 1;
@@ -432,6 +441,10 @@ public class AssistantDriver {
 			aSB.append("ONLY the window \"").append(clip(aModalTop.getText(), 80)).append("\" can be used now (modal): the ")
 				.append("main window and the others are blocked below it and not listed. Do the request with its controls ")
 				.append("(or a gesture that works in it), then close it with its buttons.\n");
+		}
+		if(aOthersFirst) {
+			aShells.remove(tde.gui.shell);
+			aShells.add(tde.gui.shell);
 		}
 		for(Shell aS : aShells) {
 			if(aS.isDisposed() || !aS.isVisible()) {
@@ -948,8 +961,13 @@ public class AssistantDriver {
 		}
 	}
 
+	//Mark of the events sent by the assistant (Event.data): while it works, the other mouse / keyboard events (the
+	//user's) are refused by AssistantGUI.blockUser()
+	public static final Object SENT = new Object();
+
 	static Event event(Control aC,int aButton) {
 		Event aE = new Event();
+		aE.data = SENT;
 		Rectangle aB = aC.getBounds();
 		aE.x = aB.width/2;
 		aE.y = Math.min(aB.height/2, 12);
@@ -1234,6 +1252,7 @@ public class AssistantDriver {
 					((Slider)aBar).setSelection(v);
 				}
 				Event aE = new Event();
+				aE.data = SENT;
 				aE.detail = SWT.DRAG;
 				aBar.notifyListeners(SWT.Selection, aE);
 				return null;
@@ -1538,7 +1557,7 @@ public class AssistantDriver {
 			throw new StepException("not a text field: "+str(aStep, "id"));
 		}
 		typeInto((Control)aO, aText, bool(aStep, "enter", true));
-		return "typed \""+aText+"\" into "+str(aStep, "id");
+		return "typed \""+aText+"\" into "+(str(aStep, "id") != null ? str(aStep, "id") : str(aStep, "key"));
 	}
 
 	static TreeItem findItem(Tree aT,String aText) {
@@ -1633,6 +1652,7 @@ public class AssistantDriver {
 			ui(() -> {
 				aF.setExpanded(true);
 				Event aE = new Event();
+				aE.data = SENT;
 				aE.item = aF;
 				aT.notifyListeners(SWT.Expand, aE);
 				return null;
@@ -2101,7 +2121,81 @@ public class AssistantDriver {
 		if(aChooser == null) {
 			throw new StepException("the button of the layout was clicked but the file chooser did not open (look)");
 		}
-		return "clicked \"+\" of the media list then the button of the layout: the file chooser opened, fill it (look)";
+		String aPath = str(aStep, "path");
+		if(aPath == null || aPath.trim().isEmpty()) {
+			return "clicked \"+\" of the media list then the button of the layout: the file chooser opened, fill it (look)";
+		}
+		//The whole procedure as the user: the path typed into "File name:" of the chooser (Enter opens it), then
+		//"Done" of the window of the medias
+		File aFile = AppDialog.typedPath(aPath.trim());
+		if(!aFile.isFile()) {
+			throw new StepException("no file "+aPath+" (the file chooser is open: fill it, or find the file with find_files)");
+		}
+		Control aName = ui(() -> {
+			for(Text aT : controlsOf(aChooser, Text.class)) {
+				if("FileName".equals(aT.getData(TIP_KEY))) {
+					return aT;
+				}
+			}
+			return null;
+		});
+		if(aName == null) {
+			throw new StepException("no field \"File name:\" in the file chooser (look)");
+		}
+		typeInto(aName, AppDialog.shownPath(aFile), true);
+		if(waitFor(() -> aChooser.isDisposed() ? Boolean.TRUE : null, 4000) == null) {
+			throw new StepException("the file chooser is still open after the path was typed (look)");
+		}
+		sleep(500);
+		//A question of the application with a default answer (copy the file into the project folder): answered by default
+		//(copy=no: the other answer, the file stays where it is); another question: left to the executor, which has the controls
+		preferOther = "no".equalsIgnoreCase(str(aStep, "copy")) || "false".equalsIgnoreCase(str(aStep, "copy"));
+		//(the question comes when the file is outside the folder of a saved project: waited for, so that "Done" is not clicked under it)
+		boolean aWillAsk = !com.cubaix.TDenlive.utils.ProjectFiles.outside(tde, aFile.getPath()).isEmpty();
+		long aAskEnd = System.currentTimeMillis()+(aWillAsk ? 4000 : 0);
+		List<String> aDecided = new ArrayList<String>();
+		do {
+			aDecided.addAll(answerDefaults());
+			if(!aDecided.isEmpty() || System.currentTimeMillis() >= aAskEnd) {
+				break;
+			}
+			sleep(200);
+		} while(true);
+		preferOther = false;
+		//What is still open after a moment is a question for the executor: the question just answered closes a little later, and an
+		//information message (OK only: "preparing a working copy") is closed here. Before, either of them made the step return
+		//"a question is open" without clicking "Done" below: the window of the medias stayed open under a request said finished
+		//(the style of a window is read on the UI thread: "Invalid thread access" stopped the request with the question open)
+		List<String> aInfos = new ArrayList<String>();
+		boolean aQuestion;
+		long aSettle = System.currentTimeMillis()+3000;
+		do {
+			aInfos.addAll(closeInfoMessages());
+			aQuestion = ui(() -> {
+				for(Shell aS : windows()) {
+					if(!aBefore.contains(aS) && !aS.isDisposed() && isModal(aS)) {
+						return true;
+					}
+				}
+				return false;
+			});
+			if(!aQuestion || System.currentTimeMillis() >= aSettle) {
+				break;
+			}
+			sleep(250);
+			aDecided.addAll(answerDefaults());
+		} while(true);
+		if(aQuestion) {
+			return "file "+aFile.getName()+" chosen; a question of the application is open: answer it by clicking its button (the controls are given), "
+				+"then close the window of the medias with its Done button (key CloseWindow)";
+		}
+		Control aDone = ui(() -> findByKey("CloseWindow"));
+		if(aDone != null) {
+			clickControl(aDone, false);
+		}
+		return "media "+aFile.getName()+" added to the media list (its name in the list: "+aFile.getName()+"); the window of the medias closed"
+			+(aDecided.isEmpty() ? "" : " (the application asked a question, answered by default: "+String.join("; ", aDecided)+")")
+			+(aInfos.isEmpty() ? "" : " (a message closed with OK: \""+String.join("; ", aInfos).replace("\n", " ")+"\")");
 	}
 
 	/**
@@ -2155,6 +2249,46 @@ public class AssistantDriver {
 	}
 
 	/**
+	 * Why no clip was found, in the words of the organization of the application: the media list (the library) holds the
+	 * medias, the time lines hold the clips (a media placed on a line). A media only in the library has no clip: it
+	 * must be put on the time lines (add_to_timeline); a line named is the line a clip is on NOW, not a destination.
+	 */
+	String noClipMessage(String aName,String aLine) throws Exception {
+		return ui(() -> {
+			String aN = aName == null ? "" : aName.trim().toLowerCase();
+			java.util.TreeSet<String> aOn = new java.util.TreeSet<String>();
+			Vector<VideoTimeLine> aLines = new Vector<VideoTimeLine>(tde.timeLineStack.videoTimeLineStack);
+			aLines.addAll(tde.timeLineStack.audioTimeLineStack);
+			for(VideoTimeLine aTL : aLines) {
+				for(Clip aC : aTL.clipList) {
+					String aMN = aC.getMedia() != null ? aC.getMedia().displayName().toLowerCase() : "";
+					if(aN.isEmpty() || aMN.equals(aN) || aMN.contains(aN)) {
+						aOn.add(aTL.getName());
+					}
+				}
+			}
+			boolean aInLibrary = false;
+			for(Media aM : tde.mediaList.mediaList) {
+				String aMN = aM.displayName().toLowerCase();
+				aInLibrary |= aMN.equals(aN) || aMN.contains(aN);
+			}
+			String aWhat = aName != null ? " of \""+aName+"\"" : "";
+			if(aOn.isEmpty() && aInLibrary) {
+				return "no clip"+aWhat+" on the time lines: it is only in the media list (the library), not placed yet. Use add_to_timeline name="
+					+aName+" (select_line line=<the line it must go to> first): a line named in a request is a destination";
+			}
+			if(!aOn.isEmpty() && aLine != null) {
+				return "no clip"+aWhat+" on the line "+aLine+": its clips are on the line(s) "+String.join(", ", aOn)
+					+" (select_clip line= is the line the clip is on now, not a destination)";
+			}
+			if(aOn.isEmpty()) {
+				return "no media or clip"+aWhat+": it is neither in the media list nor on the time lines";
+			}
+			return "no clip"+aWhat+(aLine != null ? " on the line "+aLine : "");
+		});
+	}
+
+	/**
 	 * Click on a clip of the time lines (the time lines scrolled to it by their bars)
 	 */
 	String selectClip(Map<String,Object> aStep) throws Exception {
@@ -2183,7 +2317,7 @@ public class AssistantDriver {
 			return null;
 		});
 		if(aFound == null) {
-			throw new StepException("no clip"+(aName != null ? " of \""+aName+"\"" : "")+(aLine != null ? " on the line "+aLine : ""));
+			throw new StepException(noClipMessage(aName, aLine));
 		}
 		TimeLineStackGUI aG = tde.gui.timeLinesGUI;
 		Canvas aC = aG.canvas;
@@ -3006,8 +3140,9 @@ public class AssistantDriver {
 		//Given: a forward = 0 at a time is a value too (back to the distance of the start)
 		final boolean aHasFwd = aStep.get("forward") != null || (aFill > 0 && aFillFwd);
 		final boolean aHasScale = aStep.get("scale") != null || (aFill > 0 && !aFillFwd);
-		if(!aHasFwd && !aHasScale && !aKey) {
-			throw new StepException("nothing to do: give fill (part of the frame), scale (factor), forward (part of the distance) or key=true");
+		boolean aRotate = aStep.get("rotate") != null;
+		if(!aHasFwd && !aHasScale && !aKey && !aRotate) {
+			throw new StepException("nothing to do: give fill (part of the frame), scale (factor), forward (part of the distance), rotate (degrees over the clip) or key=true");
 		}
 		if(aFill > 0 && aStep.get("at") == null && aStep.get("time") == null) {
 			aAt = "middle";
@@ -3028,6 +3163,11 @@ public class AssistantDriver {
 		}
 		com.cubaix.TDenlive.GUI.processors.Objects3DGUI aG = openObjects3D(aOb);
 		StringBuilder aSB = new StringBuilder("in the panel of the processor \"3D objects\" of the clip:");
+		if(aRotate) {
+			aSB.append(rotate3DClip(aStep, aOb, aG));
+			touchedProcessor = aOb;
+			return aSB.toString();
+		}
 		if(aTimed) {
 			long aT;
 			if(aAt != null && !aAt.isEmpty()) {
@@ -3347,6 +3487,66 @@ public class AssistantDriver {
 			throw new StepException("the panel of the processor \"3D objects\" did not open");
 		}
 		return aG;
+	}
+
+	/**
+	 * "rotate" (degrees) over the whole clip around "axis" (x, y = vertical, default, z): keys at the start, at the end
+	 * and between them every 90 degrees at most (the rotations of the keys are interpolated by the shortest way:
+	 * 360 degrees in one step would not turn), each one added by the "+" of the K row, the Rotation field of each
+	 * object at the root typed there (its rotation in the model of the media + the part of the turn)
+	 */
+	String rotate3DClip(Map<String,Object> aStep,com.cubaix.TDenlive.processors.Objects3D aOb,com.cubaix.TDenlive.GUI.processors.Objects3DGUI aG) throws Exception {
+		double aDeg = num(aStep, "rotate");
+		String aAx = str(aStep, "axis");
+		int aC = aAx == null ? 1 : aAx.trim().toLowerCase().startsWith("x") ? 0 : aAx.trim().toLowerCase().startsWith("z") ? 2 : 1;
+		int aN = Math.max(1, (int)Math.ceil(Math.abs(aDeg)/90.0-1e-9));
+		List<Integer> aRoots = ui(() -> {
+			List<Integer> aL = new ArrayList<Integer>();
+			if(aG.model != null) {
+				for(com.cubaix.TDenlive.model3d.Object3D aO : aG.model.objects) {
+					if(aO.parent < 0) {
+						aL.add(aO.id);
+					}
+				}
+			}
+			return aL;
+		});
+		if(aRoots.isEmpty()) {
+			throw new StepException("the 3D model of the clip has no object");
+		}
+		com.cubaix.TDenlive.model3d.Model3D aBase = ui(() -> aOb.getBaseModel());
+		for(int i = 0;i <= aN;i++) {
+			Map<String,Object> aGo = new HashMap<String,Object>();
+			aGo.put("at", i == 0 ? "start" : i == aN ? "end" : Math.round(100.0*i/aN)+"%");
+			aGo.put("of", "clip");
+			goTo(aGo);
+			addKeyHere(aG);
+			for(Integer aId : aRoots) {
+				pointTo(aG.tree);
+				press();
+				uiFire(() -> {
+					aG.view.selection.clear();
+					aG.view.selection.add(aId);
+					aG.refreshPanel();
+					aG.view.redraw();
+				});
+				sleep(300);
+				com.cubaix.TDenlive.model3d.Object3D aBO = aBase == null ? null : aBase.findById(aId);
+				double aR0 = aBO == null ? 0 : aC == 0 ? aBO.rx : aC == 1 ? aBO.ry : aBO.rz;
+				double aV = aR0+aDeg*i/aN;
+				//The field holds -360..360: the same angle brought back into it
+				while(aV > 360) {
+					aV -= 360;
+				}
+				while(aV < -360) {
+					aV += 360;
+				}
+				typeInto(aG.spinners[1][aC], String.format(java.util.Locale.ROOT, "%.1f", aV), false);
+				sleep(150);
+			}
+		}
+		return String.format(java.util.Locale.ROOT, " %s %.0f degrees around the %s axis over the whole clip: %d keys (start, end and every %.0f degrees), the Rotation of the %d object(s) at the root typed in each;",
+				aDeg >= 0 ? "turned" : "turned back", Math.abs(aDeg), aC == 0 ? "X" : aC == 1 ? "vertical Y" : "Z", aN+1, Math.abs(aDeg)/aN, aRoots.size());
 	}
 
 	/** A key at the time cursor by the "+" of the K row, when there is none there */
@@ -3808,6 +4008,61 @@ public class AssistantDriver {
 		clickControl(aApply, false);
 		sleep(400);
 		return aName;
+	}
+
+	//The decisions taken by default since the start of the request (answers to questions of the application): said to the user
+	//at its end, so that he can correct them afterwards
+	final List<String> decisions = new ArrayList<String>();
+	//The step asks for the other answer of the questions that have a default (add_media copy=no: the file stays where it is)
+	public volatile boolean preferOther = false;
+
+	/** A decision the executor took where the task left a choice open */
+	public synchronized void addDecision(String aWhat) {
+		if(aWhat != null && !aWhat.isBlank() && !decisions.contains(aWhat.trim())) {
+			decisions.add(aWhat.trim());
+		}
+	}
+
+	/** The decisions taken by default since the last call (the list emptied) */
+	public synchronized List<String> takeDecisions() {
+		List<String> aL = new ArrayList<String>(decisions);
+		decisions.clear();
+		return aL;
+	}
+
+	/**
+	 * The questions of the application that have a default answer in automatic mode (AppMessageBox.setAssistantDefault()),
+	 * answered by clicking that button, as the user would; what was decided (English): a question for the user
+	 * (AppDialog.FOR_USER) is never answered. The assistant acts alone: it stops only when a choice has no default.
+	 */
+	public List<String> answerDefaults() throws Exception {
+		List<String> aDone = new ArrayList<String>();
+		for(int k = 0;k < 3;k++) {
+			Object[] aF = ui(() -> {
+				for(Shell aS : windows()) {
+					if(aS.isVisible() && aS.getData(AppMessageBox.ASSISTANT_DEFAULT) != null && aS.getData(AppDialog.FOR_USER) == null) {
+						return (Object[])aS.getData(AppMessageBox.ASSISTANT_DEFAULT);
+					}
+				}
+				return null;
+			});
+			if(aF == null) {
+				break;
+			}
+			boolean aOther = preferOther && aF[2] != null;
+			Button aB = (Button)(aOther ? aF[2] : aF[0]);
+			String aWhat = String.valueOf(aOther ? aF[3] : aF[1]);
+			sleep(600);
+			clickControl(aB, false);
+			sleep(300);
+			aDone.add(aWhat);
+			synchronized(this) {
+				if(!decisions.contains(aWhat)) {
+					decisions.add(aWhat);
+				}
+			}
+		}
+		return aDone;
 	}
 
 	/**

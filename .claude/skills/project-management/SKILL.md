@@ -44,7 +44,9 @@ Any change that alters what the user sees or can do:
 | A processor (new or changed) | its section in `processors-stereo.md`, `processors-colors-image.md` or `processors-composition-sound.md` (controls, help keys, slider scales, typical values, typical requests), plus its line in the table of `processors.md`, "The processors (name for `add_processor`)" |
 | A control or window of the main window | its part in `interface-overview.md` (map, help keys), plus the file of that function (`medias.md`, `timelines.md`, `monitor-and-playback.md`, `projects.md`...) |
 | A typical task done differently | its recipe in `recipes.md` (what the request means when the user says nothing more, the gestures in order) |
+| An operation that opens, asks or closes windows, or its sequence / default answers changed | its flow in `operation-flows.md` (windows opened, questions and their default answers, messages, END state: what is left open); and `flow:` in its card of `tool-cards.md` ONLY when the executor drives it by clicks (render, AI generators, save / open): a flow on every card made the 4B worse on the executor bench (add_media, add_processor: 11 / 19 against 13 / 19), the macros say what they did in their result instead |
 | A gesture or an inquiry of the assistant | `assistant-actions.md` ("Gestures on the controls", "Gestures on the parts drawn by the application", "Inquiries"): parameters, what it does, failures |
+| A tool or a gesture the executor may use (a case of `AssistantDriver.execute()`, an inquiry) | its card in `tool-cards.md` (groups, one line: tool, parameters, what it does; ONE CARD = ONE USE = ONE SET OF PARAMETERS; no example with a real value, the small model copies it; `AFTER <tool>` for a precondition; `then` / `when` / `only` for a continuation), then `run_exec_bench.sh` |
 | A principle of interpretation (stereo, depth, words of the user) | `stereoscopy.md`, or `recipes.md` "Understand the user" / "Order of the ways" |
 | A new file | its line in the "## Table of contents" of `README.md` |
 | A new kind of task | a topic in "## Topics" of `README.md`, or its sections added to the existing topic |
@@ -92,12 +94,22 @@ So:
 5. **The introduction of a file** (before its first `## `) is its general part. Every section of the file points
    to it automatically. Put there what is common to all the sections: the common steps, plus links to the
    general sections.
-6. **Write for the assistant: plain English, concrete.**
+6. **Write for the assistant: plain English, concrete, telegraphic.**
+   - The default model is small (Qwen3-VL-2B): minimal wording, telegraphic style, bullet lists everywhere
+     (tables for controls / keys / scales). No prose paragraphs, no "the user would...", no repetition.
+   - One fact per bullet; sub-bullets for details; `→` for consequences, `=` for meanings.
    - Name the gestures (`select_clip`, `add_processor name=...`, `set_value key=PlaceS value=...`), the help keys
      and the typical values.
    - Use the everyday words of the user next to the technical ones, e.g. "the board" = the cube.
    - Do not repeat the code internals: say what the user sees and does.
-7. **Keep the prompt of `AssistantGUI.systemPrompt()` short.**
+7. **Data given to the model costs tokens: compact formats.**
+   - What the model reads (state, controls, XML of a media, results) goes through `AssistantFormat`: the controls as TSV
+     (header line, merged duplicates, no help for a keyed control of the main window), the XML as `name{ key=value }`.
+     Never JSON (a JSON object per control cost 108 % of the old lines, TSV 42 %).
+   - Measure with the tokenizer, not in characters: `tools/assistant_bench/tokens.py` (`--log` = the parts of a real
+     request of the executor; `PromptDump` writes the real state / controls). A new listing or result: measure it.
+   - Budgets in characters cut at the end of a line (`AssistantFormat.cutLines()`), the open windows first.
+8. **Keep the prompt of `AssistantGUI.systemPrompt()` short.**
    - Rules of interpretation and know-how go into the documentation, in a section with an explicit heading.
    - The prompt only keeps a one-line reminder of a key rule, pointing to its section.
 
@@ -135,7 +147,14 @@ trying them on the interface.
    - each topic with its number of sections and characters.
 3. **The help keys and the action names in the docs exist in the code.** Grep the key in `src/`:
    `tip(..., "Key")`, or the case of `AssistantDriver.execute()`.
-4. **The usual rules of the project, in the same set of changes:**
+4. **A change of the AI assistant itself** (the orchestrator `GUI/AssistantPlanner`, its decisions, the executor
+   `GUI/AssistantExecutor`, the cards `tool-cards.md`, the prompts, the macros of the driver it plans): run the
+   regression benches before and after: `tools/assistant_bench/run_bench.sh 4B-4bit` (the plans of the requests) and
+   `tools/assistant_bench/run_exec_bench.sh 4B-4bit` (the executor alone on a simulated application: protocol, choice of
+   the tools, recovery, questions), and compare the counts. A measure on real data decides a formulation (a small
+   model judges badly the results or each tool, well a choice between concrete states of the request). Fix the general cause of a failure, never the one
+   request (add a case to `cases.json` for a new kind of request, several languages).
+5. **The usual rules of the project, in the same set of changes:**
    - CLAUDE.md updated;
    - the last number of `VERSION.txt` incremented once (read the file in the same command);
    - new language keys added to the 6 `res/lngs/<LNG>.xml` files.

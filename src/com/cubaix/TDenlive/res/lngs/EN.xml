@@ -70,6 +70,10 @@
 	<entry label="AssistantModel">AI assistant model</entry>
 	<entry label="AssistantAuto">Automatic (suited to this machine)</entry>
 	<entry label="AssistantModelItem">%MODEL% (GPU %GPU%, %STATE%)</entry>
+	<entry label="AssistantAdvised">(advised here)</entry>
+	<entry label="AssistantGpus">Graphics cards of the AI assistant</entry>
+	<entry label="AssistantGpusAll">All the cards (%N%)</entry>
+	<entry label="AssistantGpusOne">One card</entry>
 	<entry label="AssistantInstalled">installed</entry>
 	<entry label="AssistantToDownload">%SIZE% to download</entry>
 	<entry label="WorkMode">Work configuration</entry>
@@ -2145,7 +2149,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Settings">Settings: interface language, render folder, quality of the work, presentation and rendering modes</entry>
 	<entry label="Machine">Evaluation of the machine: what the AI can do here, on the GPU or on the CPU, model by model</entry>
 	<entry label="Render">Render the montage to a video file or an image sequence</entry>
-	<entry label="CopyImage">Copy an illustration to the clipboard: the image of the monitor at the resolution of its settings, the window of the application or the whole screen (shortcut Ctrl+Shift+C, Cmd+Shift+C on macOS: the whole screen, also from a modal window)</entry>
+	<entry label="CopyImage">Copy an illustration to the clipboard: the image of the monitor at the resolution of its settings, the window of the application or the whole screen (shortcut Ctrl+Shift+C, Cmd+Shift+C on macOS: the whole screen, also from a modal window) Menu: also records the application (window, mouse, assistant) into the Recorded folder, next to Rendered; shortcut Ctrl+Shift+R, a red dot on the icon while recording.</entry>
 	<entry label="LineTitle">Title of the line, shown in its head (empty: its name by position, V1, A1...)</entry>
 	<entry label="LineClips">Clips of the line by start: a click puts the time cursor at the start of the clip</entry>
 	<entry label="News">News of 3Denlive (web site)</entry>
@@ -2226,7 +2230,6 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 
 	<entry label="AddVideoLine">Add a video time line</entry>
 	<entry label="AddAudioLine">Add a sound time line</entry>
-	<entry label="LinesMenu">Time lines menu: select after the cursor, rectangle selection, time range, cut the selection</entry>
 	<entry label="EraseTimeRange">Remove the selected time range</entry>
 	<entry label="TimeRangeEdge">Drag to move this edge of the time range</entry>
 	<entry label="LineActive">Enable / disable this line (images and sound) in the preview and the rendering</entry>
@@ -2291,7 +2294,8 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 
 	<entry label="RenderDir">Folder where the rendered videos and the saved views are written</entry>
 	<entry label="VideoBuffer">Number of images of each video decoded ahead during the play; the clips about to start are prepared as long before (at 15 images per second). More: a steadier play on a fast machine. Fewer: less decoding competing with the computation of the montage on a slow one. 3 by default.</entry>
-	<entry label="AssistantModel">Model of the AI assistant (chat field below the toolbar). Automatic: the largest model that fits in the free memory of the graphics card, one already downloaded first. A larger model understands better and makes fewer mistakes, but is slower and needs more memory; a model chosen without enough GPU memory may be very slow or fail. Applied at the next request.</entry>
+	<entry label="AssistantModel">Model of the AI assistant (chat field at the bottom right of the window). Automatic: the model advised for this machine, the best measured that fits in the free memory of its graphics card (marked "advised here"; the 4-bit versions, NVIDIA only, fit in smaller cards for a small loss), else the 2B on the processor (slow). A larger model understands better and makes fewer mistakes, but is slower and needs more memory; a model chosen without enough GPU memory may be very slow or fail. Applied at the next request.</entry>
+	<entry label="AssistantGpus">Graphics cards used by the AI assistant when the machine has several NVIDIA cards. All: the model is spread over them when it does not fit in one. One: only the card with the most free memory (as on most machines; the model may then run on the processor if it does not fit). Applied at the next request.</entry>
 	<entry label="ModeRes">Processing resolution of this mode</entry>
 	<entry label="ModeHdr">Color depth of this mode (HDR is more precise but slower)</entry>
 	<entry label="CloseWindow">Close this window</entry>
@@ -2518,6 +2522,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="NoGpu">No GPU usable by the AI (NVIDIA or Apple Silicon): everything is computed on the CPU.</entry>
 	<entry label="Function">Function</entry>
 	<entry label="Models">Models (one column per model)</entry>
+	<entry label="Assistant">AI assistant</entry>
 	<entry label="Depth">Depth maps</entry>
 	<entry label="Fill">Filling of the holes</entry>
 	<entry label="Scene">3D scenes</entry>
@@ -2685,6 +2690,10 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="ScreenSdr">Copy the whole screen, SDR</entry>
 	<entry label="ScreenHdr">Copy the whole screen, HDR (AVIF image)</entry>
 	<entry label="Failed">The copy to the clipboard failed:</entry>
+	<entry label="Record">Record the application (%MOD%+Shift+R)</entry>
+	<entry label="RecordStop">Stop the recording (%MOD%+Shift+R)</entry>
+	<entry label="RecordNoDevice">This computer cannot film the screen with the ffmpeg of the application (screen capture device missing).</entry>
+	<entry label="RecordFailed">The recording stopped:</entry>
 	<entry label="MonitorEmpty">Nothing in the monitor to copy</entry>
 </EntrySet>
 <EntrySet label="Anaglyph">
@@ -2720,6 +2729,9 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Stopping">Stopping...</entry>
 	<entry label="Computing">Computing the values with the tools of the application...</entry>
 	<entry label="Checking">Checking the result on the monitor...</entry>
+	<entry label="Planning">Understanding the request...</entry>
+	<entry label="CheckDoubt">The result may not match the request: check it on the monitor, or undo it.</entry>
+	<entry label="PartFailed">Not done: "%PART%" (the change did not match the request: undone). Say it differently, or do it by hand.</entry>
 	<entry label="VlmStep">iteration %N%</entry>
 	<entry label="WaitDecision">A question of 3Denlive is for you: answer it, I wait for your decision before going on (Stop to give up).</entry>
 	<entry label="ChatsUnsavedToo">The discussions with the AI assistant are not saved either: they are saved with the project.</entry>
@@ -2746,6 +2758,16 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Error">The assistant failed:</entry>
 	<entry label="OOM">Not enough GPU memory for the assistant: close other applications or AI tools, then try again.</entry>
 	<entry label="TooManyRounds">I could not finish: tell me how to go on.</entry>
+	<entry label="UserBlocked">While I work, the interface is mine: click Stop (or Esc) to take it back.</entry>
+	<entry label="ModalLeft">A window of the application is waiting for your answer: answer it or close it.</entry>
+	<entry label="Decided">Decisions taken by default: %DECISIONS%. Tell me if you want it otherwise.</entry>
+	<entry label="Quantized">%MODEL% does not fit in the free memory of the graphics card with the long requests: %USED% is used instead (the same model, a little less precise).</entry>
+	<entry label="DoneExcept">Done, except: %PARTS%. Tell me how to go on, or do it by hand.</entry>
+	<entry label="Tasks">Tasks:</entry>
+	<entry label="Reason_nothing">nothing was changed</entry>
+	<entry label="Reason_unchecked">the result is not confirmed</entry>
+	<entry label="Reason_failed">a step failed</entry>
+	<entry label="Reason_long">too many steps</entry>
 	<entry label="NoDocs">The documentation of the assistant (Assistant folder) is missing next to the application:</entry>
 	<entry label="Busy">The assistant is busy: wait for it, or stop it.</entry>
 	<entry label="SystemDialog">A window of the system opens: choose there (I wait for you, Stop to give up).</entry>

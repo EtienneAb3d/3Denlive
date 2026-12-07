@@ -70,6 +70,10 @@
 	<entry label="AssistantModel">Modelo do assistente IA</entry>
 	<entry label="AssistantAuto">Automático (adequado a esta máquina)</entry>
 	<entry label="AssistantModelItem">%MODEL% (GPU %GPU%, %STATE%)</entry>
+	<entry label="AssistantAdvised">(aconselhado aqui)</entry>
+	<entry label="AssistantGpus">Placas gráficas do assistente IA</entry>
+	<entry label="AssistantGpusAll">Todas as placas (%N%)</entry>
+	<entry label="AssistantGpusOne">Uma só placa</entry>
 	<entry label="AssistantInstalled">instalado</entry>
 	<entry label="AssistantToDownload">%SIZE% para transferir</entry>
 	<entry label="WorkMode">Configuração de trabalho</entry>
@@ -2145,7 +2149,7 @@ Calcular os mapas de profundidade das duas vistas a partir do clipe (inteligênc
 	<entry label="Settings">Definições: idioma da interface, pasta de renderização, qualidade dos modos de trabalho, apresentação e renderização</entry>
 	<entry label="Machine">Avaliação da máquina: o que a IA pode fazer aqui, na GPU ou na CPU, modelo a modelo</entry>
 	<entry label="Render">Renderizar a montagem para um ficheiro de vídeo ou uma sequência de imagens</entry>
-	<entry label="CopyImage">Copiar uma ilustração para a área de transferência: a imagem do monitor na resolução das suas definições, a janela da aplicação ou o ecrã completo (atalho Ctrl+Shift+C, Cmd+Shift+C no macOS: o ecrã completo, também a partir de uma janela modal)</entry>
+	<entry label="CopyImage">Copiar uma ilustração para a área de transferência: a imagem do monitor na resolução das suas definições, a janela da aplicação ou o ecrã completo (atalho Ctrl+Shift+C, Cmd+Shift+C no macOS: o ecrã completo, também a partir de uma janela modal) O menu também grava a aplicação (janela, rato, assistente) na pasta Recorded, ao lado de Rendered; atalho Ctrl+Maiús+R, um ponto vermelho no ícone durante a gravação.</entry>
 	<entry label="LineTitle">Título da linha, mostrado no seu separador (vazio: o seu nome por posição, V1, A1...)</entry>
 	<entry label="LineClips">Clips da linha por início: um clique coloca o cursor de tempo no início do clip</entry>
 	<entry label="News">Novidades do 3Denlive (site web)</entry>
@@ -2226,7 +2230,6 @@ Calcular os mapas de profundidade das duas vistas a partir do clipe (inteligênc
 
 	<entry label="AddVideoLine">Adicionar uma linha de tempo de vídeo</entry>
 	<entry label="AddAudioLine">Adicionar uma linha de tempo de som</entry>
-	<entry label="LinesMenu">Menu das linhas de tempo: selecionar após o cursor, seleção retangular, intervalo de tempo, cortar a seleção</entry>
 	<entry label="EraseTimeRange">Remover o intervalo de tempo selecionado</entry>
 	<entry label="TimeRangeEdge">Arrastar para mover esta borda do intervalo de tempo</entry>
 	<entry label="LineActive">Ativar / desativar esta linha (imagens e som) na pré-visualização e na renderização</entry>
@@ -2291,7 +2294,8 @@ Calcular os mapas de profundidade das duas vistas a partir do clipe (inteligênc
 
 	<entry label="RenderDir">Pasta onde são gravados os vídeos renderizados e as vistas guardadas</entry>
 	<entry label="VideoBuffer">Número de imagens de cada vídeo descodificadas antecipadamente durante a reprodução; os clipes prestes a começar são preparados com essa antecedência (a 15 imagens por segundo). Mais: reprodução mais regular numa máquina rápida. Menos: menos descodificação em concorrência com o cálculo da montagem numa máquina lenta. 3 por predefinição.</entry>
-	<entry label="AssistantModel">Modelo do assistente IA (campo de conversa sob a barra de ferramentas). Automático: o maior modelo que cabe na memória livre da placa gráfica, primeiro um já transferido. Um modelo maior compreende melhor e erra menos, mas é mais lento e precisa de mais memória; um modelo escolhido sem memória GPU suficiente pode ser muito lento ou falhar. Aplicado no próximo pedido.</entry>
+	<entry label="AssistantModel">Modelo do assistente IA (campo de conversa em baixo à direita da janela). Automático: o modelo aconselhado para esta máquina, o melhor medido que cabe na memória livre da sua placa gráfica (marcado «aconselhado aqui»; as versões de 4 bits, só NVIDIA, cabem em placas mais pequenas com uma pequena perda), caso contrário o 2B no processador (lento). Um modelo maior compreende melhor e erra menos, mas é mais lento e precisa de mais memória; um modelo escolhido sem memória GPU suficiente pode ser muito lento ou falhar. Aplicado no próximo pedido.</entry>
+	<entry label="AssistantGpus">Placas gráficas usadas pelo assistente IA quando a máquina tem várias placas NVIDIA. Todas: o modelo é repartido por elas quando não cabe numa. Uma só: apenas a placa com mais memória livre (como na maioria das máquinas; o modelo pode então correr no processador se não couber). Aplicado no próximo pedido.</entry>
 	<entry label="ModeRes">Resolução de processamento deste modo</entry>
 	<entry label="ModeHdr">Profundidade de cor deste modo (HDR é mais preciso, mas mais lento)</entry>
 	<entry label="CloseWindow">Fechar esta janela</entry>
@@ -2518,6 +2522,7 @@ Calcular os mapas de profundidade das duas vistas a partir do clipe (inteligênc
 	<entry label="NoGpu">Nenhuma GPU utilizável pela IA (NVIDIA ou Apple Silicon): tudo é calculado na CPU.</entry>
 	<entry label="Function">Função</entry>
 	<entry label="Models">Modelos (uma coluna por modelo)</entry>
+	<entry label="Assistant">Assistente IA</entry>
 	<entry label="Depth">Mapas de profundidade</entry>
 	<entry label="Fill">Preenchimento dos buracos</entry>
 	<entry label="Scene">Cenas 3D</entry>
@@ -2685,6 +2690,10 @@ Calcular os mapas de profundidade das duas vistas a partir do clipe (inteligênc
 	<entry label="ScreenSdr">Copiar o ecrã completo, SDR</entry>
 	<entry label="ScreenHdr">Copiar o ecrã completo, HDR (imagem AVIF)</entry>
 	<entry label="Failed">A cópia para a área de transferência falhou:</entry>
+	<entry label="Record">Gravar a aplicação (%MOD%+Maiús+R)</entry>
+	<entry label="RecordStop">Parar a gravação (%MOD%+Maiús+R)</entry>
+	<entry label="RecordNoDevice">Este computador não consegue gravar o ecrã com o ffmpeg da aplicação (falta o dispositivo de captura de ecrã).</entry>
+	<entry label="RecordFailed">A gravação parou:</entry>
 	<entry label="MonitorEmpty">Nada para copiar no monitor</entry>
 </EntrySet>
 <EntrySet label="Anaglyph">
@@ -2720,6 +2729,9 @@ Calcular os mapas de profundidade das duas vistas a partir do clipe (inteligênc
 	<entry label="Stopping">A parar...</entry>
 	<entry label="Computing">Cálculo dos valores com as ferramentas da aplicação...</entry>
 	<entry label="Checking">A verificar o resultado no monitor...</entry>
+	<entry label="Planning">A compreender o pedido...</entry>
+	<entry label="CheckDoubt">O resultado pode não corresponder ao pedido: verifique-o no monitor ou anule-o.</entry>
+	<entry label="PartFailed">Não feito: «%PART%» (a alteração não correspondia ao pedido: anulada). Diga-o de outra forma ou faça-o à mão.</entry>
 	<entry label="VlmStep">iteração %N%</entry>
 	<entry label="WaitDecision">O 3Denlive faz-lhe uma pergunta: responda, aguardo a sua decisão antes de continuar (Stop para desistir).</entry>
 	<entry label="ChatsUnsavedToo">As conversas com o assistente IA também não estão guardadas: são guardadas com o projeto.</entry>
@@ -2746,6 +2758,16 @@ Calcular os mapas de profundidade das duas vistas a partir do clipe (inteligênc
 	<entry label="Error">O assistente falhou:</entry>
 	<entry label="OOM">Memória GPU insuficiente para o assistente: feche outras aplicações ou ferramentas de IA e tente de novo.</entry>
 	<entry label="TooManyRounds">Não consegui terminar: diga-me como continuar.</entry>
+	<entry label="UserBlocked">Enquanto trabalho, a interface é minha: clique em Parar (ou Esc) para a retomar.</entry>
+	<entry label="ModalLeft">Uma janela da aplicação aguarda a sua resposta: responda ou feche-a.</entry>
+	<entry label="Decided">Decisões tomadas por defeito: %DECISIONS%. Diga-me se o quer de outra forma.</entry>
+	<entry label="Quantized">%MODEL% não cabe na memória livre da placa gráfica com os pedidos longos: é usado %USED% em seu lugar (o mesmo modelo, um pouco menos preciso).</entry>
+	<entry label="DoneExcept">Concluído, exceto: %PARTS%. Diga-me como continuar, ou faça-o à mão.</entry>
+	<entry label="Tasks">Tarefas:</entry>
+	<entry label="Reason_nothing">nada foi alterado</entry>
+	<entry label="Reason_unchecked">o resultado não está confirmado</entry>
+	<entry label="Reason_failed">um passo falhou</entry>
+	<entry label="Reason_long">passos a mais</entry>
 	<entry label="NoDocs">Falta a documentação do assistente (pasta Assistant) junto da aplicação:</entry>
 	<entry label="Busy">O assistente está ocupado: aguarde ou pare-o.</entry>
 	<entry label="SystemDialog">Abre-se uma janela do sistema: escolha aí (eu espero, Stop para desistir).</entry>

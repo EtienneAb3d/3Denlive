@@ -419,6 +419,8 @@ public class DepthmapConvertGUI {
 			}
 		});
 		aShell.setDefaultButton(aOk);
+		//The AI assistant, acting alone, starts the computation with the model chosen by default (AssistantDriver.answerDefaults())
+		aShell.setData(AppMessageBox.ASSISTANT_DEFAULT, new Object[] {aOk, "computed the depth maps with Depth Anything V2 "+lastModel.id, null, null});
 
 		center(aShell);
 		aShell.open();

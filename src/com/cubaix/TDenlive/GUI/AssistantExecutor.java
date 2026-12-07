@@ -1,0 +1,545 @@
+package com.cubaix.TDenlive.GUI;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import com.cubaix.TDenlive.ai.Assistant;
+
+/**
+ * The executor of the AI assistant: a small model that carries out ONE task, one tool per turn, and nothing else.
+ * <p>
+ * The roles (the orchestrator, AssistantPlanner, plans, controls and reports; the executor only does):
+ * <ul>
+ * <li>input of a turn, built here: the protocol and the cards of the tools of the task (a few lines each, from
+ * AssistantCards), then the task, the goals the orchestrator added (a checklist ticked by the code), a short state of
+ * the project, the controls of the windows when the task needs them, and the steps done with their results (the last
+ * result in full, the older ones cut). No conversation, no other task, no documentation.</li>
+ * <li>output: ONE line, generated under a grammar and stopped at its end (assistant_chat.py ExecGrammar): STEP &lt;tool&gt;
+ * &lt;parameters&gt;, DONE, FAIL &lt;reason&gt;, ASK &lt;question for the user&gt; or ANSWER &lt;text&gt;. It cannot write a report.
+ * Which lines are allowed depends on the turn: a task must be tried before it can be given up (FAIL) or called done, a
+ * question may be asked after two steps (ASK), a task that only reads ends with ANSWER.</li>
+ * <li>each STEP is checked by the code (a tool of the task, its required parameters), run by the application as
+ * gestures of a user (Env.run), its result goes into the next turn; a step already done is not done again, a step that
+ * failed is not tried again as it is.</li>
+ * <li>DONE is refused by the code while a goal of the checklist is open.</li>
+ * <li>it stops at DONE, FAIL, ASK, ANSWER, after MAX_TURNS turns, after MAX_FAILS failed steps or when it repeats itself.</li>
+ * </ul>
+ */
+public class AssistantExecutor {
+	//Turns at most for a task (one tool each)
+	static final int MAX_TURNS = 10;
+	//Failed steps at most: the task fails
+	static final int MAX_FAILS = 3;
+	//Lines that are not a valid line at most
+	static final int MAX_INVALID = 2;
+	//Steps asked again although done (or failed), and DONE refused, at most
+	static final int MAX_REPEATS = 2;
+	//Tokens of a turn (one line)
+	static final int MAX_TOKENS = 120;
+	//Characters kept of a result: the last one, the older ones
+	static final int RESULT_LAST = 700;
+	static final int RESULT_OLD = 160;
+	//Characters of the state and of the controls given to a turn
+	static final int STATE_MAX = 2200;
+	static final int CONTROLS_MAX = 4500;
+	//Steps tried before the executor may ASK
+	static final int ASK_AFTER = 2;
+
+	/** What the executor needs of the application (the bench gives a simulated one) */
+	public interface Env {
+		/** The project in a few lines (medias, clips, lines) */
+		String state() throws Exception;
+		/** The controls of the windows (ids, help keys, texts), null: none */
+		String controls() throws Exception;
+		/** The step run as gestures; its result. Throws StepFailed with what went wrong */
+		String run(Map<String,Object> aStep) throws Exception;
+		/** The window as the user sees it now (a PNG file), seen with each turn: null = none */
+		default String screen() {
+			return null;
+		}
+		/** The images made by the last steps (captures, thumbnails), to be seen with the next turn; emptied */
+		List<String> takeImages();
+		/** The user asked to stop */
+		boolean stopped();
+		/** The language the questions for the user are written in */
+		String language();
+	}
+
+	/** The model: one turn, the line generated */
+	public interface Model {
+		String turn(String aSystem,String aUser,List<String> aImages,List<String> aTools,List<String> aHeads) throws Exception;
+	}
+
+	/** A step that could not be done */
+	public static class StepFailed extends Exception {
+		private static final long serialVersionUID = 1L;
+		public StepFailed(String aMessage) {
+			super(aMessage);
+		}
+	}
+
+	public enum End {
+		/** DONE said (to be controlled by the orchestrator) */
+		DONE,
+		/** FAIL said, or too many failed steps, or no valid line, or it repeats itself */
+		FAILED,
+		/** a value is missing after two steps: ASK, the question in text */
+		ASK,
+		/** the task asked for an information: ANSWER, the answer in text (nothing to control) */
+		ANSWER,
+		/** MAX_TURNS turns without DONE */
+		EXHAUSTED,
+		/** stopped by the user */
+		STOPPED
+	}
+
+	/** What the orchestrator gives the executor for one task */
+	public static class Spec {
+		/** The task, with the request it comes from when the request is that one task (the other tasks of a request are never given) */
+		public String task;
+		public List<AssistantCards.Card> cards = new ArrayList<AssistantCards.Card>();
+		/** What the orchestrator knows of a previous attempt (null: none) */
+		public String hint = null;
+		/** The task only reads: it ends with ANSWER (never DONE) */
+		public boolean readOnly = false;
+		/** The task is not one the tools describe (the action "other"): it may be given up (FAIL) at the first turn */
+		public boolean mayFailAtOnce = false;
+		/** Goals the orchestrator added, each {text, tool}: ticked by the code when the tool succeeded; DONE is refused
+		 * while one is open */
+		public List<String[]> goals = new ArrayList<String[]>();
+		/** What the task does NOT ask, decided by the orchestrator (a classification that was clear): shown to the executor */
+		public List<String> notAsked = new ArrayList<String>();
+		/** The documentation the orchestrator chose for this task by navigating the hierarchy (topic, sections, links): null / empty none */
+		public String knowledge = null;
+		/** What the prompt analyzer found: where the things of the task are, the destination (one fact per line) */
+		public String facts = null;
+		/** The plan written by the planner before the execution, one numbered step per line */
+		public String plan = null;
+		/** The steps done by the previous attempts (signature -> result): not done again */
+		public final Map<String,String> done = new HashMap<String,String>();
+		/**
+		 * The steps already done for this task before this attempt (by the code, by the attempt before), each {description,
+		 * result, "ok" | "failed"}: listed first in STEPS DONE, in the format of the steps of the executor. A small model copies
+		 * whatever looks like a step, so what was done is never said as a free hint ("Before: open_project ...": repeated)
+		 */
+		public final List<String[]> prior = new ArrayList<String[]>();
+		/** Steps tried by the attempts before: DONE and FAIL are allowed at the first turn (STEP only forced it to repeat a step) */
+		public int tried = 0;
+
+		/** The results of the prior steps that changed something, as the judges read them */
+		public String priorChanges() {
+			StringBuilder aSB = new StringBuilder();
+			for(String[] aL : prior) {
+				if("ok".equals(aL[2]) && !isRead(aL[0].split("\\s+")[0])) {
+					aSB.append(aL[0]).append(": ").append(oneLine(aL[1], RESULT_LAST)).append("\n");
+				}
+			}
+			return aSB.toString();
+		}
+	}
+
+	/** What the executor did */
+	public static class Result {
+		public End end = End.FAILED;
+		/** The reason (FAILED), the question (ASK), the answer (ANSWER) */
+		public String text = "";
+		/** Steps run that changed something (not the reads: inquiries, captures) */
+		public int gestures = 0;
+		public int turns = 0;
+		/** Each step: {description, result, "ok" | "failed" | "skipped"} */
+		public final List<String[]> log = new ArrayList<String[]>();
+
+		/** The steps and their results, for the control and for a new attempt */
+		public String observations() {
+			StringBuilder aSB = new StringBuilder();
+			for(String[] aL : log) {
+				if("skipped".equals(aL[2])) {
+					continue;
+				}
+				aSB.append(aL[0]).append(": ").append("failed".equals(aL[2]) ? "FAILED, " : "").append(oneLine(aL[1], RESULT_LAST)).append("\n");
+			}
+			return aSB.toString();
+		}
+
+		/** The results of the steps that changed something, as the orchestrator judges them */
+		public String changes() {
+			StringBuilder aSB = new StringBuilder();
+			for(String[] aL : log) {
+				if("ok".equals(aL[2]) && !isRead(aL[0].split("\\s+")[0])) {
+					aSB.append(aL[0]).append(": ").append(oneLine(aL[1], RESULT_LAST)).append("\n");
+				}
+			}
+			return aSB.toString();
+		}
+
+		boolean succeeded(String aTool) {
+			for(String[] aL : log) {
+				if("ok".equals(aL[2]) && aL[0].split("\\s+")[0].equals(aTool)) {
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
+	final Model model;
+	final Env env;
+
+	public AssistantExecutor(Model aModel,Env aEnv) {
+		model = aModel;
+		env = aEnv;
+	}
+
+	//The tools that only read (nothing changed)
+	static boolean isRead(String aTool) {
+		return AssistantInquiry.STEPS.contains(aTool) || aTool.equals("capture") || aTool.equals("read_doc") || aTool.equals("wait")
+				|| aTool.equals("measure") || aTool.equals("try_3d");
+	}
+
+	static String oneLine(String aText,int aMax) {
+		String aT = aText == null ? "" : aText.replace("\r", "").trim();
+		if(aT.length() > aMax) {
+			aT = aT.substring(0, aMax)+"…";
+		}
+		return aT;
+	}
+
+	/** The text of ASK / ANSWER / FAIL without the angle brackets the model writes around it */
+	static String text(String aT) {
+		String aR = aT.trim();
+		if(aR.startsWith("<") && aR.endsWith(">")) {
+			aR = aR.substring(1, aR.length()-1).trim();
+		}
+		return aR;
+	}
+
+	/**
+	 * The lines the executor may answer at a turn. Before a step is tried: STEP only (a task is tried before it is given
+	 * up or called done; FAIL at once only for a task no tool describes). A task that reads ends with ANSWER, never DONE.
+	 * ASK once ASK_AFTER steps were tried (a small model asked for everything otherwise).
+	 */
+	static List<String> heads(int aTried,Spec aSpec) {
+		List<String> aH = new ArrayList<String>(List.of("STEP"));
+		//(steps tried by an attempt before count: the first turn of the next one had only STEP, so it repeated a step done)
+		boolean aAttempted = aTried > 0 || aSpec.tried > 0 || aSpec.mayFailAtOnce;
+		if(!aSpec.readOnly && aAttempted) {
+			aH.add("DONE");
+		}
+		if(aAttempted) {
+			aH.add("FAIL");
+		}
+		if(aTried >= ASK_AFTER) {
+			aH.add("ASK");
+		}
+		if(aSpec.readOnly) {
+			aH.add("ANSWER");
+		}
+		return aH;
+	}
+
+	/** The protocol: what the executor is, the lines it may answer, its rules; then the cards */
+	static String system(String aCards,String aLanguage,List<String> aHeads) {
+		StringBuilder aSB = new StringBuilder("You carry out ONE task in the video editor 3Denlive by calling tools, one tool per turn.\n")
+			.append("Answer with ONE line and nothing else:\n")
+			.append("STEP <tool> key=value ...   (one tool call, with the parameters of ONE card below)\n");
+		if(aHeads.contains("DONE")) {
+			//(a "DONE decided: <what you chose>" asked here, and a rule to decide by default, made the 4B 4 bits stop after
+			//select_clip or invent a path: 11 / 19 against 14 / 19; the defaults are the driver's, see answerDefaults())
+			aSB.append("DONE   (the whole task is done)\n");
+		}
+		if(aHeads.contains("FAIL")) {
+			aSB.append("FAIL <reason in 10 words>   (impossible with these tools, even with every value known)\n");
+		}
+		if(aHeads.contains("ASK")) {
+			aSB.append("ASK <one precise question in ").append(aLanguage).append(">   (a value is missing: which file, which name; also when a search found nothing)\n");
+		}
+		if(aHeads.contains("ANSWER")) {
+			aSB.append("ANSWER <the answer in ").append(aLanguage).append(", one or two sentences>   (the task asks for an information: where a file is, what a project holds)\n");
+		}
+		aSB.append("Rules:\n")
+			.append("- Do only this task. No explanation, no comment.\n")
+						.append("- Use the tools to find what you need (a file, a project): never ask for what a tool can find.\n")
+			.append("- Read the results of the steps done. Never repeat a step that worked. A step that FAILED: try another way.\n")
+			.append("- Every GOAL of the list must be ticked [x] before DONE.\n")
+			.append("- A tool whose card says AFTER needs that tool first.\n")
+			.append("- Names, paths and values exactly as in the task or in a result; never invent a path.\n")
+			.append("THE APPLICATION (where things are):\n").append(AssistantCards.world())
+			.append("TOOLS:\n").append(aCards);
+		return aSB.toString();
+	}
+
+	/** The signature of a step (the same step asked again) */
+	static String signature(Map<String,Object> aStep) {
+		TreeMap<String,String> aM = new TreeMap<String,String>();
+		for(Map.Entry<String,Object> aE : aStep.entrySet()) {
+			aM.put(aE.getKey(), String.valueOf(aE.getValue()).trim().toLowerCase());
+		}
+		return aM.toString();
+	}
+
+	/** A tool succeeded in this attempt or in the previous ones */
+	static boolean toolDone(Spec aSpec,Result aR,String aTool) {
+		java.util.regex.Pattern aKey = java.util.regex.Pattern.compile("[{ ]do="+java.util.regex.Pattern.quote(aTool)+"[,}]");
+		return aR.succeeded(aTool) || aSpec.done.keySet().stream().anyMatch(k -> aKey.matcher(k).find());
+	}
+
+	/**
+	 * The goals in force: a continuation of a card (its `then`) only counts once the tool of that card was used, the third
+	 * element of the goal ("add the video X and put it on the time lines": after add_media). Asked for every card of the groups
+	 * from the start, "put the media on the time lines" stayed open for a task that never adds a media (a 2D to 3D conversion
+	 * of a clip already on the time lines: the executor was refused DONE, the task reported not done)
+	 */
+	static List<String[]> activeGoals(Spec aSpec,Result aR) {
+		List<String[]> aL = new ArrayList<String[]>();
+		for(String[] aG : aSpec.goals) {
+			if(aG.length < 3 || aG[2] == null || toolDone(aSpec, aR, aG[2])) {
+				aL.add(aG);
+			}
+		}
+		return aL;
+	}
+
+	/** The goals still open (no step of their tool succeeded yet, in this attempt or the previous ones) */
+	static List<String[]> openGoals(Spec aSpec,Result aR) {
+		List<String[]> aOpen = new ArrayList<String[]>();
+		for(String[] aG : activeGoals(aSpec, aR)) {
+			if(!toolDone(aSpec, aR, aG[1])) {
+				aOpen.add(aG);
+			}
+		}
+		return aOpen;
+	}
+
+	//The turn in preparation comes with the image of the window (image 1)
+	boolean screenGiven = false;
+
+	static final String SCREEN_NOTE = "SCREEN: image 1 is the application window right now (the media list at the left, the monitor in the middle, "
+			+"the time lines at the bottom with the lines V1, V2... and A1 and their clips, the panel of the selected clip at the right, any "
+			+"window open). Look at it with STATE to understand what the task asks and where things are; what the image shows is really there.\n";
+
+	String user(Spec aSpec,Result aR,List<String[]> aLog,boolean aControls) throws Exception {
+		StringBuilder aSB = new StringBuilder("TASK: ").append(aSpec.task).append("\n");
+		if(screenGiven) {
+			aSB.append(SCREEN_NOTE);
+		}
+		//Right after the task and before what changes at each turn: the same start of the prompt, read from the cache
+		if(aSpec.facts != null && !aSpec.facts.isBlank()) {
+			aSB.append("FACTS (where the things of the task are):\n").append(aSpec.facts.trim()).append("\n");
+		}
+		if(aSpec.knowledge != null && !aSpec.knowledge.isBlank()) {
+			aSB.append("KNOWLEDGE (how the application does it; use its tools and values):\n").append(aSpec.knowledge.trim()).append("\n");
+		}
+		if(aSpec.plan != null && !aSpec.plan.isBlank()) {
+			aSB.append("PLAN (the tools to use, in this order, found before from the facts and the knowledge; the values are yours; change it only when a step fails or a result shows another way):\n").append(aSpec.plan.trim()).append("\n");
+		}
+		if(!activeGoals(aSpec, aR).isEmpty()) {
+			aSB.append("GOALS (all required):\n");
+			List<String[]> aOpen = openGoals(aSpec, aR);
+			for(String[] aG : activeGoals(aSpec, aR)) {
+				aSB.append(aOpen.contains(aG) ? "[ ] " : "[x] ").append(aG[0]).append(" (tool ").append(aG[1]).append(")\n");
+			}
+		}
+		for(String aN : aSpec.notAsked) {
+			aSB.append("NOT ASKED (do not do it): ").append(aN).append("\n");
+		}
+		if(aSpec.hint != null && !aSpec.hint.isBlank()) {
+			aSB.append("HINT: ").append(oneLine(aSpec.hint, 900)).append("\n");
+		}
+		aSB.append("STATE:\n").append(oneLine(env.state(), STATE_MAX)).append("\n");
+		if(aControls) {
+			String aC = env.controls();
+			if(aC != null && !aC.isBlank()) {
+				aSB.append("CONTROLS:\n").append(AssistantFormat.cutLines(aC.trim(), CONTROLS_MAX)).append("\n");
+			}
+		}
+		if(aLog.isEmpty()) {
+			aSB.append("STEPS DONE: none\n");
+		}
+		else {
+			aSB.append("STEPS DONE:\n");
+			for(int i = 0;i < aLog.size();i++) {
+				String[] aL = aLog.get(i);
+				boolean aLast = i == aLog.size()-1;
+				String aRes = aL[1] == null ? "" : aL[1];
+				String aShown = aLast ? oneLine(aRes, RESULT_LAST) : oneLine(aRes.replace("\n", " | "), RESULT_OLD);
+				String aMark = "failed".equals(aL[2]) ? "FAILED: " : "skipped".equals(aL[2]) ? "NOT DONE AGAIN: " : "";
+				aSB.append(i+1).append(". ").append(aL[0]).append(" -> ").append(aMark).append(aShown).append("\n");
+			}
+		}
+		aSB.append("Your line?");
+		return aSB.toString();
+	}
+
+	/** Carries out the task of aSpec */
+	public Result run(Spec aSpec) throws Exception {
+		Result aR = new Result();
+		List<String> aTools = AssistantCards.toolsOf(aSpec.cards);
+		String aCardsText = AssistantCards.render(aSpec.cards);
+		boolean aControls = AssistantCards.needsControls(aSpec.cards);
+		//The cards of the group "controls" (click, type, close_window...): a window opened by a step needs them. Not "any card
+		//lists the controls" (select, check, set_value do): the executor then had no way to click "Calculer" of the window
+		//of the depth maps (it asked for the blocked select_clip, then a select of a key that does not exist, 8 turns)
+		boolean aControlsAdded = aSpec.cards.stream().anyMatch(c -> c.groups.contains("controls"));
+		Map<String,String> aFailed = new HashMap<String,String>();
+		List<String[]> aLog = new ArrayList<String[]>();
+		for(String[] aL : aSpec.prior) {
+			aLog.add(aL.clone());
+		}
+		int aFails = 0, aInvalid = 0, aRepeats = 0, aTried = 0;
+		boolean aWindowWarned = false;
+		for(int aTurn = 0;aTurn < MAX_TURNS;aTurn++) {
+			if(env.stopped()) {
+				aR.end = End.STOPPED;
+				return aR;
+			}
+			aR.turns++;
+			//A window opened by a step (a question of the application, a file chooser): the cards of the controls are given
+			//from now on (click, type, select, close), so that the executor can answer it (the task chose its groups before)
+			if(!aControlsAdded && !aSpec.readOnly) {
+				String aWin = env.controls();
+				if(aWin != null && !aWin.isBlank()) {
+					List<AssistantCards.Card> aMore = new ArrayList<AssistantCards.Card>(aSpec.cards);
+					for(AssistantCards.Card aC : AssistantCards.cardsOf(List.of("controls"))) {
+						if(!aMore.contains(aC)) {
+							aMore.add(aC);
+						}
+					}
+					aSpec.cards = aMore;
+					aTools = AssistantCards.toolsOf(aMore);
+					aCardsText = AssistantCards.render(aMore);
+					aControls = true;
+					aControlsAdded = true;
+					Assistant.log("EXECUTOR", "a window is open: the cards of the controls added");
+				}
+			}
+			String aLine;
+			List<String> aHeads = heads(aTried, aSpec);
+			try {
+				//The window as it is now (after the step before), first of the images of the turn
+				String aScreen = env.screen();
+				List<String> aImages = new ArrayList<String>();
+				if(aScreen != null) {
+					aImages.add(aScreen);
+				}
+				aImages.addAll(env.takeImages());
+				screenGiven = aScreen != null;
+				aLine = model.turn(system(aCardsText, env.language(), aHeads), user(aSpec, aR, aLog, aControls), aImages, aTools, aHeads);
+			}
+			catch(Assistant.StoppedException e) {
+				aR.end = End.STOPPED;
+				return aR;
+			}
+			aLine = aLine == null ? "" : aLine.trim();
+			Assistant.log("EXECUTOR TURN "+(aTurn+1), aLine);
+			if(aLine.equals("DONE") || aLine.startsWith("DONE ")) {
+				List<String[]> aOpen = openGoals(aSpec, aR);
+				if(!aOpen.isEmpty()) {
+					//DONE refused by the code: a goal is open
+					if(++aRepeats > MAX_REPEATS) {
+						aR.end = End.FAILED;
+						aR.text = "goal not done: "+aOpen.get(0)[0];
+						return aR;
+					}
+					aLog.add(new String[] {"DONE", "refused: the goal \""+aOpen.get(0)[0]+"\" is not done yet. Use the tool "+aOpen.get(0)[1]+".", "failed"});
+					continue;
+				}
+				//A window opened by its steps and still open (the window of the medias after an import, whose Done it never clicked: the
+				//request ended with it open): told once, before DONE is accepted; it may be what the task asked to leave open
+				if(!aWindowWarned && !aSpec.readOnly) {
+					String aWin = env.controls();
+					if(aWin != null && !aWin.isBlank()) {
+						aWindowWarned = true;
+						aLog.add(new String[] {"DONE", "refused once: a window of the application is still open (its controls are in CONTROLS). "
+							+"If the task is finished, close it with its own button (Done, Close, OK...) unless the task asks to leave it open; then DONE.", "failed"});
+						continue;
+					}
+				}
+				aR.end = End.DONE;
+				//What it decided where the task left a choice open ("DONE decided: ...")
+				aR.text = text(aLine.substring(4)).replaceFirst("(?i)^decided\\s*:\\s*", "");
+				return aR;
+			}
+			if(aLine.startsWith("FAIL")) {
+				aR.end = End.FAILED;
+				aR.text = text(aLine.substring(4));
+				return aR;
+			}
+			if(aLine.startsWith("ANSWER")) {
+				aR.end = End.ANSWER;
+				aR.text = text(aLine.substring(6));
+				return aR;
+			}
+			if(aLine.startsWith("ASK")) {
+				aR.end = End.ASK;
+				aR.text = text(aLine.substring(3));
+				return aR;
+			}
+			//What the model writes after the parameters (" -> a result it imagines") is not a parameter
+			Map<String,Object> aStep = aLine.startsWith("STEP ") ? AssistantGUI.stepLine(aLine.substring(5).split("\\s+(->|=>|→)\\s*")[0].trim()) : null;
+			if(aStep == null || !aTools.contains(String.valueOf(aStep.get("do")))) {
+				//Not a valid line (the grammar makes it rare)
+				if(++aInvalid > MAX_INVALID) {
+					aR.end = End.FAILED;
+					aR.text = "no valid step";
+					return aR;
+				}
+				aLog.add(new String[] {aLine.isEmpty() ? "(nothing)" : oneLine(aLine, 80), "not a valid line: answer STEP <tool> ...", "failed"});
+				continue;
+			}
+			String aDesc = AssistantGUI.describe(aStep);
+			aTried++;
+			//A value the tool always needs is missing: not run (refused by the code, so that the executor knows)
+			List<String> aMissingParams = AssistantCards.missing(aStep, aSpec.cards);
+			if(!aMissingParams.isEmpty()) {
+				String aMsg = "missing parameter "+String.join(", ", aMissingParams)+": give it, or find it with a tool";
+				aLog.add(new String[] {aDesc, aMsg, "failed"});
+				aR.log.add(new String[] {aDesc, aMsg, "failed"});
+				if(++aFails >= MAX_FAILS) {
+					aR.end = End.FAILED;
+					aR.text = aMsg;
+					return aR;
+				}
+				continue;
+			}
+			String aSig = signature(aStep);
+			if(aSpec.done.containsKey(aSig) || aFailed.containsKey(aSig)) {
+				//The same step again: not done again, its result said
+				if(++aRepeats > MAX_REPEATS) {
+					aR.end = End.FAILED;
+					aR.text = "it repeats itself";
+					return aR;
+				}
+				String aBefore = aSpec.done.containsKey(aSig) ? "already done, its result was: "+aSpec.done.get(aSig)+". Do the next part of the task, or DONE."
+						: "already failed: "+aFailed.get(aSig)+". Another way.";
+				aLog.add(new String[] {aDesc, aBefore, "skipped"});
+				aR.log.add(new String[] {aDesc, aBefore, "skipped"});
+				continue;
+			}
+			try {
+				String aResult = env.run(aStep);
+				aSpec.done.put(aSig, oneLine(aResult, 200));
+				aLog.add(new String[] {aDesc, aResult, "ok"});
+				aR.log.add(new String[] {aDesc, aResult, "ok"});
+				if(!isRead(String.valueOf(aStep.get("do")))) {
+					aR.gestures++;
+				}
+			}
+			catch(StepFailed e) {
+				aFailed.put(aSig, oneLine(e.getMessage(), 200));
+				aLog.add(new String[] {aDesc, e.getMessage(), "failed"});
+				aR.log.add(new String[] {aDesc, e.getMessage(), "failed"});
+				if(++aFails >= MAX_FAILS) {
+					aR.end = End.FAILED;
+					aR.text = oneLine(e.getMessage(), 120);
+					return aR;
+				}
+			}
+		}
+		aR.end = End.EXHAUSTED;
+		aR.text = "too many steps";
+		return aR;
+	}
+}

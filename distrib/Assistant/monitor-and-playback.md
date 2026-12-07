@@ -2,64 +2,59 @@
 
 ## What the monitor shows
 
-The montage at the time cursor, or a media of the media list selected alone (played alone by Play). It computes
-at the preview resolution (key `WorkRes`, 576 lines by default; lower is faster) in SDR or HDR (`WorkHdr`).
+- The montage at the time cursor, or a media selected alone in the media list (Play plays it alone).
+- Preview resolution: key `WorkRes` (576 lines default; lower = faster).
+- SDR / HDR: key `WorkHdr`.
 
 ## Stereo view modes
 
-Button key `Glasses` (glasses icon): how both views are shown:
-
-- Anaglyphs: red / cyan (simple, Dubois, Zhang-Allister), amber / blue, green / magenta: for colored glasses.
-- Side by side (parallel or crossed), above / below.
-- Interlaced (lines, columns), for 3D screens.
-- Left eye or right eye alone.
-- Wobble (alternates both views).
-
-Other buttons of the monitor toolbar: floor grid (`Grid`), edges (`EdgesOff`: Sobel edges to check the left /
-right alignment), preview resolution and color depth, snapshot (`Snapshot`: the image of the monitor in final
-quality, both views side by side, added to the media list), range clip (`RangeClip`: renders the time range, or
-the selected clips, to a video added to the media list), full screen (`FullScreen`: presentation on a screen,
-Esc to quit).
+- Button key `Glasses` (glasses icon) → how both views are shown:
+  - anaglyphs: red / cyan (simple, Dubois, Zhang-Allister), amber / blue, green / magenta
+  - side by side (parallel, crossed), above / below
+  - interlaced (lines, columns): 3D screens
+  - left eye or right eye alone
+  - wobble (views alternated)
+- Other buttons of the monitor toolbar:
+  - `Grid`: floor grid
+  - `EdgesOff`: edges (check the left / right alignment)
+  - preview resolution, color depth
+  - `Snapshot`: image in final quality → media list (both views side by side)
+  - `RangeClip`: time range or selected clips → video in media list
+  - `FullScreen`: presentation (Esc to quit)
 
 ## Play
 
-- Play (play.gif; becomes Stop while playing): plays the montage from the time cursor (or the media shown alone),
-  with the sound. Stop goes back to where Play was clicked.
-- Pause (pause.png): pauses; "Stop here" (`StopHere`) stops at the current position.
-- Start / end of the montage (`MontageStart`, `MontageEnd`), previous / next image (`PrevFrame`, `NextFrame`).
-- Clock (`Clock`): shows the time; type a time (hh:mm:ss:cc) and Enter to go there.
-- Double arrows step back / forward by the number of seconds of the step field.
-- Start / end of the selected clip (`ClipStart`, `ClipEnd`), clip clock (`ClipClock`).
-
-At most 15 images per second are computed while playing; heavy effects may play slower.
+- Play (play.gif, becomes Stop): plays from the time cursor, with sound. Stop = back to where Play was clicked.
+- Pause (pause.png). "Stop here" (`StopHere`): stop at the current position.
+- `MontageStart`, `MontageEnd`: start / end of the montage.
+- `PrevFrame`, `NextFrame`: previous / next image.
+- `Clock`: shows the time; type hh:mm:ss:cc + Enter = go there.
+- Double arrows: step back / forward by the seconds of the step field.
+- `ClipStart`, `ClipEnd`: start / end of the selected clip; `ClipClock`: clip clock.
+- Max 15 images / s while playing; heavy effects play slower.
 
 ## Move the time cursor: start / end of a clip, middle, a percentage (go_to)
 
-To reach the start or the end of a clip or of the montage, or a part of them, **never type a time into the
-clock**: a time computed by hand misses the last image or the clip, and a key put there is not at its end.
-Use the buttons, as the user does:
-
-- **Start / end of the selected clip**: buttons `ClipStart` / `ClipEnd` below the monitor (its first / last
-  image). Gesture: `go_to clip=<media> at=start` / `at=end`.
-- **Start / end of the montage**: `MontageStart` / `MontageEnd`. Gesture: `go_to of=montage at=start` / `at=end`.
-- **Middle, or a part of a clip or of the montage**: a click on the ruler of the monitor at that place. Gesture:
-  `go_to clip=<media> at=middle` or `at=25%`, `go_to of=montage at=75%`.
-- **From key to key** of a processor: the arrows of its K row (`KeyPrev` / `KeyNext`). Going right ends at the last
-  key; the last key of a change that comes back is at the end of the clip. See
+- **Never type a computed time into the clock** for a start / end: misses the last image.
+- Start / end of a clip: `go_to clip=<media> at=start` / `at=end` (buttons `ClipStart` / `ClipEnd`).
+- Start / end of the montage: `go_to of=montage at=start` / `at=end` (`MontageStart` / `MontageEnd`).
+- Middle or a part: `go_to clip=<media> at=middle`, `at=25%`; `go_to of=montage at=75%` (click on the ruler).
+- Key to key of a processor: arrows of its K row (`KeyPrev` / `KeyNext`).
   [Settings and key frames](processors.md#settings-and-key-frames).
-- An exact time asked by the user ("at 12 seconds"): `set_time time=00:00:12:00`.
-
-Then a key put "at the end" is on the last image of the clip, where the clip really ends.
+- Exact time asked by the user ("at 12 seconds"): `set_time time=00:00:12:00`.
 
 ## Zoom
 
-Zoom - / + / fit at the right of the player controls (`MonitorZoomOut`, `MonitorZoomIn`, `MonitorZoomFit`); the
-percentage (`MonitorZoomPercent`).
+- `MonitorZoomOut`, `MonitorZoomIn`, `MonitorZoomFit` (right of the player controls).
+- `MonitorZoomPercent`: percentage.
 
 ## Images of the monitor
 
-- `SaveView` (main toolbar): the current image in full quality, left / right / parallel / crossed PNG (AVIF in
-  HDR), in the render folder.
-- `Snapshot` (monitor toolbar): the image in final quality added to the media list (an anaglyph when the monitor
-  shows an anaglyph).
-- `CopyImage` (main toolbar): the monitor, the window or the screen copied to the clipboard.
+- `SaveView` (main toolbar): current image, full quality → left / right / parallel / crossed PNG (AVIF in HDR),
+  render folder.
+- `Snapshot` (monitor toolbar): final quality → media list (anaglyph if the monitor shows one).
+- `CopyImage` (main toolbar): monitor, window or screen → clipboard.
+  - Same menu: "Record the application" / "Stop the recording" = a video of the main window (all the panels, the mouse of the user,
+    the mouse of the assistant) at 10 images a second, into the folder `Recorded` (next to `Rendered`).
+  - Shortcut Ctrl+Shift+R (Cmd+Shift+R on macOS) starts and stops it, from any window and whatever control has the focus. A red dot on the icon = recording.
+  - The assistant does not need it; the user (or the tests) films a session to look at it afterwards.

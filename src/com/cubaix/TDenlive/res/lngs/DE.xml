@@ -70,6 +70,10 @@
 	<entry label="AssistantModel">Modell des KI-Assistenten</entry>
 	<entry label="AssistantAuto">Automatisch (an diesen Rechner angepasst)</entry>
 	<entry label="AssistantModelItem">%MODEL% (GPU %GPU%, %STATE%)</entry>
+	<entry label="AssistantAdvised">(hier empfohlen)</entry>
+	<entry label="AssistantGpus">Grafikkarten des KI-Assistenten</entry>
+	<entry label="AssistantGpusAll">Alle Karten (%N%)</entry>
+	<entry label="AssistantGpusOne">Eine Karte</entry>
 	<entry label="AssistantInstalled">installiert</entry>
 	<entry label="AssistantToDownload">%SIZE% herunterzuladen</entry>
 	<entry label="WorkMode">Arbeitskonfiguration</entry>
@@ -2145,7 +2149,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Settings">Einstellungen: Sprache der Oberfläche, Render-Ordner, Qualität der Arbeits-, Präsentations- und Rendermodi</entry>
 	<entry label="Machine">Bewertung des Rechners: was die KI hier kann, auf der GPU oder der CPU, Modell für Modell</entry>
 	<entry label="Render">Montage als Videodatei oder Bildsequenz rendern</entry>
-	<entry label="CopyImage">Eine Illustration in die Zwischenablage kopieren: das Bild des Monitors in der Auflösung seiner Einstellungen, das Fenster der Anwendung oder den ganzen Bildschirm (Kurzbefehl Strg+Umschalt+C, Cmd+Umschalt+C auf macOS: der ganze Bildschirm, auch aus einem modalen Fenster)</entry>
+	<entry label="CopyImage">Eine Illustration in die Zwischenablage kopieren: das Bild des Monitors in der Auflösung seiner Einstellungen, das Fenster der Anwendung oder den ganzen Bildschirm (Kurzbefehl Strg+Umschalt+C, Cmd+Umschalt+C auf macOS: der ganze Bildschirm, auch aus einem modalen Fenster) Das Menü nimmt auch die Anwendung auf (Fenster, Maus, Assistent) in den Ordner Recorded neben Rendered; Kürzel Strg+Umschalt+R, ein roter Punkt auf dem Symbol während der Aufnahme.</entry>
 	<entry label="LineTitle">Titel der Zeitleiste, in ihrem Reiter angezeigt (leer: ihr Name nach Position, V1, A1...)</entry>
 	<entry label="LineClips">Clips der Zeitleiste nach Beginn: ein Klick setzt den Zeitcursor an den Anfang des Clips</entry>
 	<entry label="News">Neuigkeiten zu 3Denlive (Website)</entry>
@@ -2226,7 +2230,6 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 
 	<entry label="AddVideoLine">Videospur hinzufügen</entry>
 	<entry label="AddAudioLine">Audiospur hinzufügen</entry>
-	<entry label="LinesMenu">Menü der Spuren: nach dem Cursor auswählen, Rechteckauswahl, Zeitbereich, Auswahl schneiden</entry>
 	<entry label="EraseTimeRange">Ausgewählten Zeitbereich entfernen</entry>
 	<entry label="TimeRangeEdge">Ziehen, um diesen Rand des Zeitbereichs zu verschieben</entry>
 	<entry label="LineActive">Diese Spur (Bilder und Ton) in Vorschau und Rendering aktivieren / deaktivieren</entry>
@@ -2291,7 +2294,8 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 
 	<entry label="RenderDir">Ordner, in den die gerenderten Videos und die gespeicherten Ansichten geschrieben werden</entry>
 	<entry label="VideoBuffer">Anzahl der Bilder jedes Videos, die während der Wiedergabe im Voraus dekodiert werden; bald beginnende Clips werden entsprechend früher vorbereitet (bei 15 Bildern pro Sekunde). Mehr: gleichmäßigere Wiedergabe auf einem schnellen Rechner. Weniger: weniger Dekodierung in Konkurrenz zur Berechnung der Montage auf einem langsamen. Standard: 3.</entry>
-	<entry label="AssistantModel">Modell des KI-Assistenten (Chatfeld unter der Werkzeugleiste). Automatisch: das größte Modell, das in den freien Speicher der Grafikkarte passt, ein bereits heruntergeladenes zuerst. Ein größeres Modell versteht besser und macht weniger Fehler, ist aber langsamer und braucht mehr Speicher; ein Modell ohne genug GPU-Speicher kann sehr langsam sein oder scheitern. Wird bei der nächsten Anfrage angewendet.</entry>
+	<entry label="AssistantModel">Modell des KI-Assistenten (Chatfeld unten rechts im Fenster). Automatisch: das für diesen Rechner empfohlene Modell, das beste gemessene, das in den freien Speicher seiner Grafikkarte passt (markiert „hier empfohlen“; die 4-Bit-Versionen, nur NVIDIA, passen auf kleinere Karten bei geringem Verlust), sonst das 2B auf dem Prozessor (langsam). Ein größeres Modell versteht besser und macht weniger Fehler, ist aber langsamer und braucht mehr Speicher; ein Modell ohne genug GPU-Speicher kann sehr langsam sein oder scheitern. Wird bei der nächsten Anfrage angewendet.</entry>
+	<entry label="AssistantGpus">Vom KI-Assistenten genutzte Grafikkarten, wenn der Rechner mehrere NVIDIA-Karten hat. Alle: Das Modell wird auf sie verteilt, wenn es nicht auf eine passt. Eine: nur die Karte mit dem meisten freien Speicher (wie auf den meisten Rechnern; das Modell läuft dann eventuell auf dem Prozessor, wenn es nicht passt). Wird bei der nächsten Anfrage angewendet.</entry>
 	<entry label="ModeRes">Verarbeitungsauflösung dieses Modus</entry>
 	<entry label="ModeHdr">Farbtiefe dieses Modus (HDR ist genauer, aber langsamer)</entry>
 	<entry label="CloseWindow">Dieses Fenster schließen</entry>
@@ -2518,6 +2522,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="NoGpu">Keine für die KI nutzbare GPU (NVIDIA oder Apple Silicon): Alles wird auf der CPU berechnet.</entry>
 	<entry label="Function">Funktion</entry>
 	<entry label="Models">Modelle (eine Spalte pro Modell)</entry>
+	<entry label="Assistant">KI-Assistent</entry>
 	<entry label="Depth">Tiefenkarten</entry>
 	<entry label="Fill">Füllen der Lücken</entry>
 	<entry label="Scene">3D-Szenen</entry>
@@ -2685,6 +2690,10 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="ScreenSdr">Ganzen Bildschirm kopieren, SDR</entry>
 	<entry label="ScreenHdr">Ganzen Bildschirm kopieren, HDR (AVIF-Bild)</entry>
 	<entry label="Failed">Das Kopieren in die Zwischenablage ist fehlgeschlagen:</entry>
+	<entry label="Record">Die Anwendung aufnehmen (%MOD%+Umschalt+R)</entry>
+	<entry label="RecordStop">Aufnahme beenden (%MOD%+Umschalt+R)</entry>
+	<entry label="RecordNoDevice">Dieser Computer kann den Bildschirm mit dem ffmpeg der Anwendung nicht aufnehmen (Gerät zur Bildschirmaufnahme fehlt).</entry>
+	<entry label="RecordFailed">Die Aufnahme wurde beendet:</entry>
 	<entry label="MonitorEmpty">Nichts im Monitor zu kopieren</entry>
 </EntrySet>
 <EntrySet label="Anaglyph">
@@ -2720,6 +2729,9 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Stopping">Wird angehalten...</entry>
 	<entry label="Computing">Berechnung der Werte mit den Werkzeugen der Anwendung...</entry>
 	<entry label="Checking">Prüfung des Ergebnisses im Monitor...</entry>
+	<entry label="Planning">Die Anfrage wird verstanden...</entry>
+	<entry label="CheckDoubt">Das Ergebnis entspricht vielleicht nicht der Anfrage: prüfen Sie es im Monitor oder machen Sie es rückgängig.</entry>
+	<entry label="PartFailed">Nicht ausgeführt: „%PART%“ (die Änderung entsprach nicht der Anfrage: rückgängig gemacht). Formulieren Sie es anders oder machen Sie es von Hand.</entry>
 	<entry label="VlmStep">Iteration %N%</entry>
 	<entry label="WaitDecision">3Denlive stellt Ihnen eine Frage: Beantworten Sie sie, ich warte auf Ihre Entscheidung, bevor ich fortfahre (Stopp zum Abbrechen).</entry>
 	<entry label="ChatsUnsavedToo">Die Unterhaltungen mit dem KI-Assistenten sind ebenfalls nicht gespeichert: Sie werden mit dem Projekt gespeichert.</entry>
@@ -2746,6 +2758,16 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Error">Der Assistent ist gescheitert:</entry>
 	<entry label="OOM">Nicht genug GPU-Speicher für den Assistenten: Schließen Sie andere Anwendungen oder KI-Werkzeuge und versuchen Sie es erneut.</entry>
 	<entry label="TooManyRounds">Ich konnte nicht abschließen: Sagen Sie mir, wie es weitergeht.</entry>
+	<entry label="UserBlocked">Während ich arbeite, gehört die Oberfläche mir: Klicken Sie auf Stopp (oder Esc), um sie zurückzunehmen.</entry>
+	<entry label="ModalLeft">Ein Fenster der Anwendung wartet auf Ihre Antwort: beantworten oder schließen Sie es.</entry>
+	<entry label="Decided">Standardmäßig getroffene Entscheidungen: %DECISIONS%. Sagen Sie mir, wenn Sie es anders möchten.</entry>
+	<entry label="Quantized">%MODEL% passt bei langen Anfragen nicht in den freien Speicher der Grafikkarte: Stattdessen wird %USED% verwendet (dasselbe Modell, etwas weniger genau).</entry>
+	<entry label="DoneExcept">Fertig, außer: %PARTS%. Sagen Sie mir, wie es weitergeht, oder machen Sie es von Hand.</entry>
+	<entry label="Tasks">Aufgaben:</entry>
+	<entry label="Reason_nothing">nichts wurde geändert</entry>
+	<entry label="Reason_unchecked">das Ergebnis ist nicht bestätigt</entry>
+	<entry label="Reason_failed">ein Schritt ist fehlgeschlagen</entry>
+	<entry label="Reason_long">zu viele Schritte</entry>
 	<entry label="NoDocs">Die Dokumentation des Assistenten (Ordner Assistant) fehlt neben der Anwendung:</entry>
 	<entry label="Busy">Der Assistent ist beschäftigt: Warten Sie oder halten Sie ihn an.</entry>
 	<entry label="SystemDialog">Ein Fenster des Systems öffnet sich: Treffen Sie dort Ihre Wahl (ich warte, Stop zum Abbrechen).</entry>

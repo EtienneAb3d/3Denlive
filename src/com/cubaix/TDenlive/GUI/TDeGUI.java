@@ -14,6 +14,8 @@ import org.eclipse.swt.events.MouseListener;
 import org.eclipse.swt.graphics.Cursor;
 import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.GC;
+import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.layout.GridData;
@@ -148,25 +150,30 @@ public class TDeGUI {
 			@Override
 			public void run() {
 				try {
-					tde.openProject(aPath);
+					try {
+						tde.openProject(aPath);
+					}
+					finally {
+						display.syncExec(() -> {
+							history.reset();
+							//The discussions with the AI assistant of this project
+							if(assistantGUI != null) {
+								assistantGUI.loadDiscussions();
+							}
+						});
+						display.asyncExec(() -> {
+							InpaintGUI.afterOpen(tde);
+							//The depth maps whose computation was interrupted
+							DepthmapConvertGUI.offerResume(tde);
+							//After its question (modal): the 3D scenes not computed here
+							SceneConvertGUI.offerMissing(tde);
+						});
+					}
 				}
 				finally {
-					display.syncExec(() -> {
-						history.reset();
-						//The discussions with the AI assistant of this project
-						if(assistantGUI != null) {
-							assistantGUI.loadDiscussions();
-						}
-					});
-					display.asyncExec(() -> {
-						InpaintGUI.afterOpen(tde);
-						//The depth maps whose computation was interrupted
-						DepthmapConvertGUI.offerResume(tde);
-						//After its question (modal): the 3D scenes not computed here
-						SceneConvertGUI.offerMissing(tde);
-					});
+					//Also when the opening failed: the wait cursor never stays on
+					setWaitCursor(false);
 				}
-				setWaitCursor(false);
 			}
 		});
 		aTh.start();
@@ -306,6 +313,8 @@ public class TDeGUI {
 		aLabels.put(SWT.NO, lngs.get("SaveProject.Copy"));
 		aLabels.put(SWT.CANCEL, lngs.get("SaveProject.Leave"));
 		aMB.setButtonLabels(aLabels);
+		//The assistant acts alone: the media files outside the project folder are copied into it (the originals stay)
+		aMB.setAssistantDefault(SWT.NO, "the media files outside the project folder were copied into it", SWT.CANCEL, "the media files outside the project folder were left where they are");
 		int aAnswer = aMB.open();
 		if(aAnswer != SWT.YES && aAnswer != SWT.NO) {
 			return;
@@ -383,6 +392,10 @@ public class TDeGUI {
 
 	public boolean confirmSave(String aMsgKey) {
 		userDeciding = true;
+		//The discussion of the AI assistant hidden at once while the user decides (it covered the question)
+		if(assistantGUI != null && !assistantGUI.busy) {
+			assistantGUI.overlay.hide();
+		}
 		try {
 			return confirmSaveAsked(aMsgKey);
 		}
@@ -449,6 +462,7 @@ public class TDeGUI {
 		installCopyShortcut();
 				
 		shell = new Shell(display,SWT.SHELL_TRIM);
+		com.cubaix.TDenlive.utils.GtkKeyHook.install(shell, this::gtkKey);
 		updateTitle();
 		shell.setSize (800, 600);
 		shell.setMaximized(true);
@@ -784,17 +798,22 @@ public class TDeGUI {
 		display.syncExec(new Runnable() {
 			@Override
 			public void run() {
+				//A window closed meanwhile (aShell disposed) must not keep the main window on the wait cursor
 				if(aWaitOn) {
-					if(aShell != shell) {
+					if(aShell != shell && aShell != null && !aShell.isDisposed()) {
 						aShell.setCursor(waitCursor);
 					}
-					shell.setCursor(waitCursor);
+					if(!shell.isDisposed()) {
+						shell.setCursor(waitCursor);
+					}
 				}
 				else {
-					if(aShell != shell) {
+					if(aShell != shell && aShell != null && !aShell.isDisposed()) {
 						aShell.setCursor(null);
 					}
-					shell.setCursor(null);
+					if(!shell.isDisposed()) {
+						shell.setCursor(null);
+					}
 				}
 			}
 		});
@@ -996,7 +1015,10 @@ public class TDeGUI {
 
 		//Illustrations: the monitor, the window or the screen copied to the clipboard (menu)
 		CLabel aCopy = new CLabel(toolBar,SWT.NONE);
+		copyButton = aCopy;
 		aCopy.setImage(tde.gui.imgsSwt.getIcon("copy.png"));
+		//Recording in progress (the menu of this button, Ctrl+Shift+R): a red dot kept on the icon
+		showRecording(ScreenRecorder.isRecording());
 		aCopy.setAlignment(SWT.CENTER);
 		GridData aCopyGD = new GridData(GridData.HORIZONTAL_ALIGN_CENTER);
 		aCopyGD.widthHint = 32;
@@ -1082,11 +1104,9 @@ public class TDeGUI {
 			}
 		});
 
-		//AI assistant: chat row below the main toolbar, the whole width of the window
 		if(assistantGUI == null) {
 			assistantGUI = new AssistantGUI(tde);
 		}
-		assistantGUI.createBar(shell);
 
 		// Create the SashForm
 		Composite aSashV = new Composite(shell, SWT.NONE);
@@ -1138,6 +1158,49 @@ public class TDeGUI {
 
 		// Set the relative weights for the buttons
 		aSashFormV.setWeights(new int[] {3,1});
+
+		//AI assistant: its chat row at the bottom right of the window, a third of its width, on a row of its own (the
+		//time lines, their scroll bar and zoom above it, not covered); the discussion opens above it
+		Composite aBottom = new Composite(shell, SWT.NONE);
+		aBottom.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
+		applyColorFont(aBottom);
+		GridLayout aBL = new GridLayout(2, false);
+		applyNoMargin(aBL);
+		aBottom.setLayout(aBL);
+		//At its left, the tools of the time lines (selections, time range, cut, new montage), icons only, their text and
+		//shortcut in their help
+		Composite aTools = new Composite(aBottom, SWT.NONE);
+		aTools.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
+		applyColorFont(aTools);
+		org.eclipse.swt.layout.RowLayout aRL = new org.eclipse.swt.layout.RowLayout(SWT.HORIZONTAL);
+		aRL.marginLeft = 6;
+		aRL.marginTop = aRL.marginBottom = 0;
+		aRL.spacing = 6;
+		aRL.center = true;
+		aTools.setLayout(aRL);
+		for(String[] aT : TimeLineStackGUI.TOOLS) {
+			CLabel aB = new CLabel(aTools, SWT.NONE);
+			aB.setImage(imgsSwt.getIcon(aT[0]));
+			aB.setLayoutData(new org.eclipse.swt.layout.RowData(28, h(26)));
+			aB.setAlignment(SWT.CENTER);
+			applyColorFont(aB);
+			aB.setToolTipText(timeLinesGUI.toolText(aT));
+			//Its key, read by the AI assistant (AssistantDriver)
+			aB.setData(AssistantDriver.TIP_KEY, aT[3]);
+			aB.addListener(SWT.MouseDown, e -> {
+				if(e.button == 1) {
+					timeLinesGUI.runTool(aT[3]);
+				}
+			});
+		}
+		assistantGUI.createBar(aBottom);
+		aBottom.addListener(SWT.Resize, e -> {
+			if(assistantGUI.bar != null && !assistantGUI.bar.isDisposed()) {
+				((GridData)assistantGUI.bar.getLayoutData()).widthHint = Math.max(240, aBottom.getClientArea().width/3);
+				aBottom.layout(true);
+				assistantGUI.overlay.refresh();
+			}
+		});
 	}
 	
 	public void setMultiMonitorPanel(int aKind) {
@@ -1314,20 +1377,106 @@ public class TDeGUI {
 		}
 	}
 
+	//The button of the illustrations (copies, recording) of the main toolbar
+	CLabel copyButton = null;
+	Image copyIconRec = null;
+
 	/**
-	 * Ctrl+Shift+C (Cmd+Shift+C on macOS): the whole screen holding the main window copied to the clipboard, from any
-	 * window of the application (a modal window included, where the copy button cannot be clicked)
+	 * A red dot at the bottom right of the icon of the copy button while the application is recorded (ScreenRecorder);
+	 * any thread
+	 */
+	public void showRecording(boolean aOn) {
+		if(display == null || display.isDisposed()) {
+			return;
+		}
+		display.asyncExec(() -> {
+			if(copyButton == null || copyButton.isDisposed()) {
+				return;
+			}
+			if(aOn) {
+				if(copyIconRec == null || copyIconRec.isDisposed()) {
+					Image aBase = imgsSwt.getIcon("copy.png");
+					Rectangle aB = aBase.getBounds();
+					copyIconRec = new Image(display, aBase.getImageData());
+					GC aGC = new GC(copyIconRec);
+					try {
+						aGC.setAntialias(SWT.ON);
+						int aD = Math.max(7, aB.width*2/5);
+						aGC.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
+						aGC.fillOval(aB.width-aD-1, aB.height-aD-1, aD+2, aD+2);
+						aGC.setBackground(display.getSystemColor(SWT.COLOR_RED));
+						aGC.fillOval(aB.width-aD, aB.height-aD, aD, aD);
+					}
+					finally {
+						aGC.dispose();
+					}
+				}
+				copyButton.setImage(copyIconRec);
+			}
+			else {
+				copyButton.setImage(imgsSwt.getIcon("copy.png"));
+			}
+		});
+	}
+
+	/**
+	 * Ctrl+Shift+C (Cmd+Shift+C on macOS): the whole screen holding the main window copied to the clipboard; Ctrl+Shift+R
+	 * (Cmd+Shift+R): starts / stops the recording of the application (ScreenRecorder). From any window of the application (a
+	 * modal one included, where the buttons cannot be clicked) and whatever control has the focus.
+	 * <p>
+	 * Two ways to see the key, the first one taken wins: on Linux the window itself (utils.GtkKeyHook: the key before any
+	 * control, its input method and the focus tracking of SWT, which dropped it for the controls other than a text field), and
+	 * the display filter of SWT (the other systems, and Linux when the hook is not possible).
 	 */
 	void installCopyShortcut() {
 		display.addFilter(SWT.KeyDown, e -> {
-			if((e.stateMask & SWT.MOD1) != 0 && (e.stateMask & SWT.SHIFT) != 0 && (e.keyCode == 'c' || e.keyCode == 'C')
-					&& shell != null && !shell.isDisposed()) {
+			if((e.stateMask & SWT.MOD1) != 0 && (e.stateMask & SWT.SHIFT) != 0 && shell != null && !shell.isDisposed()
+					&& shortcut(Character.toLowerCase(e.keyCode))) {
 				e.doit = false;
 				e.type = SWT.None;
-				//After the event (the key released first)
-				display.asyncExec(() -> ScreenCopyGUI.copyScreen(tde, false));
 			}
 		});
+		//Every window of the application (the main one, the dialogs, the palettes) gets the hook of its GTK window
+		display.addFilter(SWT.Show, e -> {
+			if(e.widget instanceof Shell && !((Shell)e.widget).isDisposed()) {
+				com.cubaix.TDenlive.utils.GtkKeyHook.install((Shell)e.widget, this::gtkKey);
+			}
+		});
+	}
+
+	/** Keys of the GTK window: Ctrl + Shift + letter */
+	boolean gtkKey(int aKeyval,int aState) {
+		int aNeeded = com.cubaix.TDenlive.utils.GtkKeyHook.GDK_CONTROL | com.cubaix.TDenlive.utils.GtkKeyHook.GDK_SHIFT;
+		if((aState & aNeeded) != aNeeded || shell == null || shell.isDisposed()) {
+			return false;
+		}
+		return shortcut(Character.toLowerCase(aKeyval));
+	}
+
+	long lastShortcutMS = 0;
+
+	/**
+	 * The action of the shortcut Ctrl+Shift+aKey (aKey in lower case); false = not a shortcut of the application. The repeats
+	 * of a key kept pressed (a recording started then stopped at once) are taken without effect.
+	 */
+	boolean shortcut(int aKey) {
+		if(aKey != 'c' && aKey != 'r') {
+			return false;
+		}
+		long aNow = System.currentTimeMillis();
+		if(aNow-lastShortcutMS < 400) {
+			lastShortcutMS = aNow;
+			return true;
+		}
+		lastShortcutMS = aNow;
+		if(aKey == 'c') {
+			//After the event (the key released first)
+			display.asyncExec(() -> ScreenCopyGUI.copyScreen(tde, false));
+		}
+		else {
+			display.asyncExec(() -> ScreenRecorder.toggle(tde));
+		}
+		return true;
 	}
 
 	void installHoverFrames() {

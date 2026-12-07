@@ -64,17 +64,16 @@ public class TimeLineStackGUI extends CanvasPanel {
 	//Mouse moves of less than this from the click (pixels) are not a drag of the clips
 	static final int CLICK_MOVE_PX = 3;
 	Cursor resizeCursor = null;
-	//Rectangle selection (burger menu): armed by the menu, the next drag draws the rectangle (from rectStart)
+	//Rectangle selection (its tool button): armed by it, the next drag draws the rectangle (from rectStart)
 	boolean rectMode = false;
 	Point rectStart = null;
-	//Time range selection (burger menu): armed by the menu, the next drag gives the range from the time of
+	//Time range selection (its tool button): armed by it, the next drag gives the range from the time of
 	//the click; or the drag of an edge of the range, from the other edge: rangeAnchorMS, the fixed time (-1: none)
 	boolean rangeMode = false;
 	long rangeAnchorMS = -1;
 	//Drag of an edge: not moved by a click without a real move
 	boolean rangeEdgeHeld = false;
 	Cursor crossCursor = null;
-	Menu linesMenu = null;
 	Point clickedMousePos = null;
 	Point lastMousePos = null;
 	Thread drawTh = null;
@@ -303,66 +302,67 @@ public class TimeLineStackGUI extends CanvasPanel {
 	}
 
 	/**
-	 * Burger menu of the time lines, below its icon aB (panel coordinates)
+	 * The tools of the time lines (buttons at the left of the row of the AI assistant, TDeGUI.createContents()):
+	 * {icon, text key, shortcut key (null: none), id = help key of the button for the AI assistant}
 	 */
-	public void showLinesMenu(Rectangle aB) {
-		if(canvas.isDisposed()) {
+	public static final String[][] TOOLS = {
+		{"selectRight.png", "TimeLine.SelectAfterCursor", "TimeLine.KeysAfterClick", "TimeLineSelectAfter"},
+		{"selectRect.png", "TimeLine.SelectRect", "TimeLine.KeysRect", "TimeLineSelectRect"},
+		{"clockRange.gif", "TimeLine.SelectTimeRange", "TimeLine.KeysRange", "TimeLineTimeRange"},
+		{"cut.gif", "TimeLine.CutSelected", null, "TimeLineCutSelected"},
+		{"plusSquared.gif", "TimeLine.ToNewMontage", null, "TimeLineToNewMontage"},
+	};
+
+	/** The help text of a tool: its text and its mouse shortcut (%MOD% = Cmd on macOS, else Ctrl) */
+	public String toolText(String[] aTool) {
+		String aLabel = tde.gui.lngs.get(aTool[1]);
+		if(aTool[2] != null) {
+			aLabel += "   ("+tde.gui.lngs.get(aTool[2]).replace("%MOD%", "cocoa".equals(SWT.getPlatform()) ? "Cmd" : "Ctrl")+")";
+		}
+		return aLabel;
+	}
+
+	/** A tool can act now (the cut and the new montage need selected clips) */
+	public boolean toolEnabled(String aId) {
+		switch(aId) {
+		case "TimeLineCutSelected": return tde.selected.clips.size() > 0;
+		case "TimeLineToNewMontage": return tde.selected.clips.size() > 0 && !MontageRenderGUI.isRunning();
+		default: return true;
+		}
+	}
+
+	/** A tool of the time lines run (its button) */
+	public void runTool(String aId) {
+		if(canvas.isDisposed() || !toolEnabled(aId)) {
 			return;
 		}
-		//The menu takes the mouse: its release may never come to the canvas
-		isMouseDown = false;
-		isDrag = false;
-		draggedClip = null;
-		pendingClickClip = null;
-		clickedMousePos = lastMousePos = null;
-		if(linesMenu == null || linesMenu.isDisposed()) {
-			linesMenu = new Menu(canvas);
-		}
-		for(MenuItem aMI : linesMenu.getItems()) {
-			aMI.dispose();
-		}
-		menuItem("selectRight.png", "TimeLine.SelectAfterCursor", "TimeLine.KeysAfterClick", true, () -> {
+		switch(aId) {
+		case "TimeLineSelectAfter":
 			tde.timeLineStack.selectClipsAfterCursor();
 			selectionChanged();
-		});
-		menuItem("selectRect.png", "TimeLine.SelectRect", "TimeLine.KeysRect", true, () -> {
+			break;
+		case "TimeLineSelectRect":
 			rangeMode = false;
 			rectMode = true;
 			canvas.setCursor(crossCursor);
 			canvas.setFocus();
-		});
-		menuItem("clockRange.gif", "TimeLine.SelectTimeRange", "TimeLine.KeysRange", true, () -> {
+			break;
+		case "TimeLineTimeRange":
 			rectMode = false;
 			rangeMode = true;
 			canvas.setCursor(crossCursor);
 			canvas.setFocus();
-		});
-		menuItem("cut.gif", "TimeLine.CutSelected", null, tde.selected.clips.size() > 0, () -> {
+			break;
+		case "TimeLineCutSelected":
 			if(tde.timeLineStack.cutSelectedClips() > 0) {
 				selectionChanged();
 			}
-		});
-		//Heavy clips computed apart: they go into a new montage, whose rendering takes their place
-		menuItem("plusSquared.gif", "TimeLine.ToNewMontage", null, tde.selected.clips.size() > 0 && !MontageRenderGUI.isRunning(), () -> {
+			break;
+		case "TimeLineToNewMontage":
+			//Heavy clips computed apart: they go into a new montage, whose rendering takes their place
 			tde.gui.display.asyncExec(() -> tde.gui.montageListGUI.extractSelectedClips());
-		});
-		linesMenu.setLocation(canvas.toDisplay(aB.x, aB.y+aB.height));
-		linesMenu.setVisible(true);
-	}
-
-	/**
-	 * Item of the burger menu, with its mouse shortcut (aKeys, null if none: %MOD% = Cmd on macOS, else Ctrl)
-	 */
-	void menuItem(String aIcon,String aText,String aKeys,boolean aEnabled,Runnable aAction) {
-		MenuItem aMI = new MenuItem(linesMenu, SWT.PUSH);
-		aMI.setImage(tde.gui.imgsSwt.getIcon(aIcon));
-		String aLabel = tde.gui.lngs.get(aText);
-		if(aKeys != null) {
-			aLabel += "   ("+tde.gui.lngs.get(aKeys).replace("%MOD%", "cocoa".equals(SWT.getPlatform()) ? "Cmd" : "Ctrl")+")";
+			break;
 		}
-		aMI.setText(aLabel);
-		aMI.setEnabled(aEnabled);
-		aMI.addListener(SWT.Selection, e -> aAction.run());
 	}
 
 	//Shortcuts of the mouse (see shortcutAt())

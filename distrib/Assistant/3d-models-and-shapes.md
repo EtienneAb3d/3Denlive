@@ -2,51 +2,52 @@
 
 ## Shapes clips
 
-Media list button key `AddShapes`: a popup to create a shapes clip (rectangles, ellipses, arrows, lines, texts),
-each with a depth (in front of or behind the screen). Its clips have the Shapes processor: the shapes can be
-edited on the monitor, with key frames (shapes moving over time). The pencil of the media edits the shapes again.
+- Media list button, key `AddShapes` → popup.
+- Shapes: rectangles, ellipses, arrows, lines, texts; each with a depth (front / behind the screen).
+- Clips get the Shapes processor: edit on the monitor, key frames (moving shapes).
+- Pencil of the media: edit again.
 
 ## Subtitles (texts over a clip)
 
-The `Subtitles` processor (Video folder) shows the subtitles of a .srt / .vtt file over any clip; its panel
-chooses the file and the style of the text.
+- Processor `Subtitles` (Video folder): .srt / .vtt over any clip.
+- Panel: file, text style.
 
 ## 3D modeler
 
-Media list button key `AddModel3D` (cube icon): the mini 3D modeler (window "3D model"). Step by step recipe:
-"Create a 3D object" in recipes.md.
-
-Layout of the window: the 3D view in the middle; on the left: "Add a shape" (combo "Basic shapes" / "Objects",
-then one button per shape: Cube, Sphere, Cylinder, Cone, Torus, Pyramid, Plane, Tube, Text), "Snap", the tree of
-the objects, Duplicate / Delete / Color / Texture..., Group / Ungroup; section "Selection": tools Move / Rotate /
-Scale, axes Free / X / Y / Z, rows Position / Rotation / Scale (X, Y, Z number fields); section "Text": the text
-field, font, Bold / Italic, Thickness; section "View": Front / Right / Top / Perspective / Frame (F), Floor grid,
-Stereo preview; section "Stereo and animation": Depth, Turntable (°/s); Lamp; Undo / Redo; name field; Cancel /
-Save.
-
-- "Add a shape": basic shapes (cube, sphere, cylinder, cone, torus, pyramid, plane, tube, 3D text) or objects of
-  the library (542 objects: furniture, animals, vehicles... downloaded at their first use).
-- Select with a click; tools Move / Rotate / Scale with handles; X / Y / Z constraints; numeric fields; groups.
-- Texture... : colors, procedural textures, images, or an image / video of the media list on each face.
-- Camera: orbit, depth (eye separation), spin (turntable). Lamp: on the camera or placed in the scene.
-- The stereo preview uses the view mode of the monitor.
-
-Its clips get the Objects3D processor: key frames moving the objects and the camera over time ("Edit the 3D
-model" reopens the modeler).
+- Media list button, key `AddModel3D` (cube) → window "3D model".
+- Recipe: [Create a 3D object](recipes.md#create-a-3d-object).
+- Window layout:
+  - middle: 3D view
+  - left, "Add a shape": combo "Basic shapes" / "Objects"; buttons Cube, Sphere, Cylinder, Cone, Torus, Pyramid,
+    Plane, Tube, Text
+  - "Snap", tree of the objects, Duplicate / Delete / Color / Texture..., Group / Ungroup
+  - "Selection": tools Move / Rotate / Scale, axes Free / X / Y / Z, rows Position / Rotation / Scale (X, Y, Z)
+  - "Text": text field, font, Bold / Italic, Thickness
+  - "View": Front / Right / Top / Perspective / Frame (F), Floor grid, Stereo preview
+  - "Stereo and animation": Depth, Turntable (°/s); Lamp
+  - Undo / Redo, name field, Cancel / Save
+- Objects library: 542 objects (furniture, animals, vehicles...), downloaded at first use.
+- Click = select; handles; X / Y / Z constraints; number fields; groups.
+- Texture...: colors, procedural, images, or an image / video of the media list, per face.
+- Camera: orbit, depth (eye separation), spin (turntable). Lamp: on the camera or in the scene.
+- Stereo preview = view mode of the monitor.
+- Its clips: processor Objects3D (key frames of objects and camera; "Edit the 3D model" reopens the modeler).
 
 ## Color backgrounds and textures
 
-Media list button key `AddColor`: a plain color, a texture of two colors, a texture of the library (wood, metal,
-stone...) or an image, tiled, with tile size, offset and rotation.
+- Media list button, key `AddColor`.
+- Plain color, two-color texture, library texture (wood, metal, stone...), or an image.
+- Tiled: tile size, offset, rotation.
 
 ## Size, framing, rotation and texture of a 3D model
 
-Recipes: [Make a 3D object turn, change its size, bring it forward](recipes.md#make-a-3d-object-turn),
-[Create a 3D object](recipes.md#create-a-3d-object); depth: [Stereoscopy](stereoscopy.md#how-each-kind).
-
-In the montage, first the processor "3D objects" of its clip: `edit_3d_clip clip=<media> scale=0.95` (5 %
-smaller than now; its panel: the tree, the Scale fields, in the keys). The model itself, for all its clips:
-`edit_3d_model name=<media> width=0.75` (the
-model takes 3/4 of the width of the image), `frame=true` (the whole model fitted in the image), `scale=0.5` (the
-objects themselves at half size), `spin=72` (a full turn in 5 s: 360 / the duration). By hand: the pencil of the
-media, then "Frame (F)", the wheel of the mouse in the view (nearer / farther), the Scale fields, "Auto rotation".
+- Recipes: [turn, size, forward](recipes.md#make-a-3d-object-turn), [create](recipes.md#create-a-3d-object).
+- Depth: [Stereoscopy](stereoscopy.md#how-each-kind).
+- In the montage, first the "3D objects" processor of its clip:
+  - `edit_3d_clip clip=<media> scale=0.95` = 5 % smaller than now (in the keys).
+- The model itself (all its clips): `edit_3d_model name=<media> ...`
+  - `width=0.75`: model = 3/4 of the image width
+  - `frame=true`: whole model fitted
+  - `scale=0.5`: objects at half size
+  - `spin=72`: full turn in 5 s (360 / duration)
+- By hand: pencil of the media, "Frame (F)", mouse wheel in the view, Scale fields, "Auto rotation".

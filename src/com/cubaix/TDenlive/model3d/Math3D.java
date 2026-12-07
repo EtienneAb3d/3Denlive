@@ -111,6 +111,32 @@ public class Math3D {
 		return new double[] {clean(Math.toDegrees(aRx)), clean(Math.toDegrees(aRy)), clean(Math.toDegrees(aRz))};
 	}
 
+	/**
+	 * toEuler(), the triple of the same rotation nearest to aRef: a rotation has two triples (rx, ry, rz) and
+	 * (rx + 180, 180 - ry, rz + 180), each angle up to 360. toEuler() alone keeps ry in -90..90, so 180 around Y
+	 * gave (180, 0, 180): a field Y typed 180 there, the other fields kept, gave (180, 180, 180) = no rotation
+	 */
+	public static double[] toEulerNear(double[] aM, double[] aRef) {
+		double[] aE = toEuler(aM);
+		double[] aA = {aE[0]+180, 180-aE[1], aE[2]+180};
+		double[] aB = near(aE, aRef), aC = near(aA, aRef);
+		double aDB = 0, aDC = 0;
+		for(int c = 0;c < 3;c++) {
+			aDB += Math.abs(aB[c]-aRef[c]);
+			aDC += Math.abs(aC[c]-aRef[c]);
+		}
+		return aDC < aDB-1e-6 ? aC : aB;
+	}
+
+	//Each angle shifted by a multiple of 360 to the nearest of aRef
+	static double[] near(double[] aE, double[] aRef) {
+		double[] aR = new double[3];
+		for(int c = 0;c < 3;c++) {
+			aR[c] = clean(aE[c]+360*Math.round((aRef[c]-aE[c])/360.0));
+		}
+		return aR;
+	}
+
 	public static double[] scaleM(double[] aM, double aK) {
 		double[] aR = new double[9];
 		for(int i = 0;i < 9;i++) {

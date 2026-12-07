@@ -393,7 +393,8 @@ public class Object3D {
 	}
 
 	public void setRotation(double[] aM) {
-		double[] aE = Math3D.toEuler(aM);
+		//The angles nearest to those of now (the same rotation): the fields keep their values, 180 stays 180
+		double[] aE = Math3D.toEulerNear(aM, new double[] {rx, ry, rz});
 		rx = aE[0]; ry = aE[1]; rz = aE[2];
 	}
 

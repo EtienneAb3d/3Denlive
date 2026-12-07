@@ -60,6 +60,10 @@ public class ScreenCopyGUI {
 			item(aMenu, aGUI.lngs.get("Copy.Window"), null, () -> copyWindow(aTDe, false));
 			item(aMenu, aGUI.lngs.get("Copy.Screen"), null, () -> copyScreen(aTDe, false));
 		}
+		//Film the application (Ctrl+Shift+R)
+		new MenuItem(aMenu, SWT.SEPARATOR);
+		item(aMenu, aGUI.lngs.get(ScreenRecorder.isRecording() ? "Copy.RecordStop" : "Copy.Record").replace("%MOD%", isMac() ? "Cmd" : "Ctrl")
+				, null, () -> ScreenRecorder.toggle(aTDe));
 		Rectangle aB = aButton.getBounds();
 		Point aP = aButton.getParent().toDisplay(aB.x, aB.y+aB.height);
 		aMenu.setLocation(aP);
@@ -500,14 +504,20 @@ public class ScreenCopyGUI {
 		return "HLG".equals(aTDe.config.renderOutputHdr) ? "HLG" : "PQ";
 	}
 
+	//The clipboard of the application, kept for its whole life: on GTK (Linux) the data are given to the application that
+	//pastes when it asks, by this object (SWT clears them when it is disposed: the copy made the sound of the shutter and
+	//nothing was in the clipboard); Cocoa and Windows take them at once
+	static Clipboard held = null;
+
+	static Clipboard clipboard(TDenlive aTDe) {
+		if(held == null || held.isDisposed()) {
+			held = new Clipboard(aTDe.gui.display);
+		}
+		return held;
+	}
+
 	static void toClipboard(TDenlive aTDe, ImageData aID) {
-		Clipboard aCB = new Clipboard(aTDe.gui.display);
-		try {
-			aCB.setContents(new Object[] {aID}, new Transfer[] {ImageTransfer.getInstance()});
-		}
-		finally {
-			aCB.dispose();
-		}
+		clipboard(aTDe).setContents(new Object[] {aID}, new Transfer[] {ImageTransfer.getInstance()});
 	}
 
 	/**
@@ -517,14 +527,8 @@ public class ScreenCopyGUI {
 	static void hdrToClipboard(TDenlive aTDe, String aPath) {
 		try {
 			byte[] aData = java.nio.file.Files.readAllBytes(java.nio.file.Path.of(aPath));
-			Clipboard aCB = new Clipboard(aTDe.gui.display);
-			try {
-				aCB.setContents(new Object[] {aData, new String[] {aPath}}
-						, new Transfer[] {AvifTransfer.INSTANCE, org.eclipse.swt.dnd.FileTransfer.getInstance()});
-			}
-			finally {
-				aCB.dispose();
-			}
+			clipboard(aTDe).setContents(new Object[] {aData, new String[] {aPath}}
+					, new Transfer[] {AvifTransfer.INSTANCE, org.eclipse.swt.dnd.FileTransfer.getInstance()});
 		}
 		catch(Throwable t) {
 			t.printStackTrace(System.err);

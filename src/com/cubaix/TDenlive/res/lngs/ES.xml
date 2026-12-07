@@ -70,6 +70,10 @@
 	<entry label="AssistantModel">Modelo del asistente IA</entry>
 	<entry label="AssistantAuto">Automático (adaptado a esta máquina)</entry>
 	<entry label="AssistantModelItem">%MODEL% (GPU %GPU%, %STATE%)</entry>
+	<entry label="AssistantAdvised">(aconsejado aquí)</entry>
+	<entry label="AssistantGpus">Tarjetas gráficas del asistente IA</entry>
+	<entry label="AssistantGpusAll">Todas las tarjetas (%N%)</entry>
+	<entry label="AssistantGpusOne">Una sola tarjeta</entry>
 	<entry label="AssistantInstalled">instalado</entry>
 	<entry label="AssistantToDownload">%SIZE% por descargar</entry>
 	<entry label="WorkMode">Configuración de trabajo</entry>
@@ -2145,7 +2149,7 @@
 	<entry label="Settings">Ajustes: idioma de la interfaz, carpeta de renderizado, calidad de los modos de trabajo, presentación y renderizado</entry>
 	<entry label="Machine">Evaluación de la máquina: lo que la IA puede hacer aquí, en la GPU o en la CPU, modelo por modelo</entry>
 	<entry label="Render">Renderizar el montaje en un archivo de vídeo o una secuencia de imágenes</entry>
-	<entry label="CopyImage">Copiar una ilustración al portapapeles: la imagen del monitor en la resolución de sus ajustes, la ventana de la aplicación o la pantalla completa (atajo Ctrl+Mayús+C, Cmd+Mayús+C en macOS: la pantalla completa, también desde una ventana modal)</entry>
+	<entry label="CopyImage">Copiar una ilustración al portapapeles: la imagen del monitor en la resolución de sus ajustes, la ventana de la aplicación o la pantalla completa (atajo Ctrl+Mayús+C, Cmd+Mayús+C en macOS: la pantalla completa, también desde una ventana modal) El menú también graba la aplicación (ventana, ratón, asistente) en la carpeta Recorded, junto a Rendered; atajo Ctrl+Mayús+R, un punto rojo en el icono durante la grabación.</entry>
 	<entry label="LineTitle">Título de la línea, mostrado en su pestaña (vacío: su nombre por posición, V1, A1...)</entry>
 	<entry label="LineClips">Clips de la línea por inicio: un clic coloca el cursor de tiempo al inicio del clip</entry>
 	<entry label="News">Novedades de 3Denlive (sitio web)</entry>
@@ -2226,7 +2230,6 @@
 
 	<entry label="AddVideoLine">Añadir una línea de tiempo de vídeo</entry>
 	<entry label="AddAudioLine">Añadir una línea de tiempo de sonido</entry>
-	<entry label="LinesMenu">Menú de las líneas de tiempo: seleccionar tras el cursor, selección rectangular, rango de tiempo, cortar la selección</entry>
 	<entry label="EraseTimeRange">Quitar el rango de tiempo seleccionado</entry>
 	<entry label="TimeRangeEdge">Arrastrar para mover este borde del rango de tiempo</entry>
 	<entry label="LineActive">Activar / desactivar esta línea (imágenes y sonido) en la vista previa y el renderizado</entry>
@@ -2291,7 +2294,8 @@
 
 	<entry label="RenderDir">Carpeta donde se guardan los vídeos renderizados y las vistas guardadas</entry>
 	<entry label="VideoBuffer">Número de imágenes de cada vídeo decodificadas de antemano durante la reproducción; los clips que van a empezar se preparan con esa antelación (a 15 imágenes por segundo). Más: reproducción más regular en un equipo rápido. Menos: menos decodificación en competencia con el cálculo del montaje en uno lento. 3 por defecto.</entry>
-	<entry label="AssistantModel">Modelo del asistente IA (campo de chat bajo la barra de herramientas). Automático: el modelo más grande que cabe en la memoria libre de la tarjeta gráfica, primero uno ya descargado. Un modelo más grande entiende mejor y se equivoca menos, pero es más lento y necesita más memoria; un modelo elegido sin suficiente memoria GPU puede ser muy lento o fallar. Se aplica en la próxima petición.</entry>
+	<entry label="AssistantModel">Modelo del asistente IA (campo de chat abajo a la derecha de la ventana). Automático: el modelo aconsejado para esta máquina, el mejor medido que cabe en la memoria libre de su tarjeta gráfica (marcado «aconsejado aquí»; las versiones de 4 bits, solo NVIDIA, caben en tarjetas más pequeñas con una pequeña pérdida), si no el 2B en el procesador (lento). Un modelo más grande entiende mejor y se equivoca menos, pero es más lento y necesita más memoria; un modelo elegido sin suficiente memoria GPU puede ser muy lento o fallar. Se aplica en la próxima petición.</entry>
+	<entry label="AssistantGpus">Tarjetas gráficas usadas por el asistente IA cuando la máquina tiene varias tarjetas NVIDIA. Todas: el modelo se reparte entre ellas cuando no cabe en una. Una sola: solo la tarjeta con más memoria libre (como en la mayoría de las máquinas; el modelo puede ejecutarse entonces en el procesador si no cabe). Se aplica en la próxima petición.</entry>
 	<entry label="ModeRes">Resolución de procesamiento de este modo</entry>
 	<entry label="ModeHdr">Profundidad de color de este modo (HDR es más preciso pero más lento)</entry>
 	<entry label="CloseWindow">Cerrar esta ventana</entry>
@@ -2518,6 +2522,7 @@
 	<entry label="NoGpu">Ninguna GPU utilizable por la IA (NVIDIA o Apple Silicon): todo se calcula en la CPU.</entry>
 	<entry label="Function">Función</entry>
 	<entry label="Models">Modelos (una columna por modelo)</entry>
+	<entry label="Assistant">Asistente IA</entry>
 	<entry label="Depth">Mapas de profundidad</entry>
 	<entry label="Fill">Relleno de los huecos</entry>
 	<entry label="Scene">Escenas 3D</entry>
@@ -2685,6 +2690,10 @@
 	<entry label="ScreenSdr">Copiar la pantalla completa, SDR</entry>
 	<entry label="ScreenHdr">Copiar la pantalla completa, HDR (imagen AVIF)</entry>
 	<entry label="Failed">La copia al portapapeles ha fallado:</entry>
+	<entry label="Record">Grabar la aplicación (%MOD%+Mayús+R)</entry>
+	<entry label="RecordStop">Detener la grabación (%MOD%+Mayús+R)</entry>
+	<entry label="RecordNoDevice">Este ordenador no puede grabar la pantalla con el ffmpeg de la aplicación (falta el dispositivo de captura de pantalla).</entry>
+	<entry label="RecordFailed">La grabación se ha detenido:</entry>
 	<entry label="MonitorEmpty">Nada que copiar en el monitor</entry>
 </EntrySet>
 <EntrySet label="Anaglyph">
@@ -2720,6 +2729,9 @@
 	<entry label="Stopping">Deteniendo...</entry>
 	<entry label="Computing">Cálculo de los valores con las herramientas de la aplicación...</entry>
 	<entry label="Checking">Comprobando el resultado en el monitor...</entry>
+	<entry label="Planning">Comprendiendo la petición...</entry>
+	<entry label="CheckDoubt">Puede que el resultado no corresponda a la petición: compruébelo en el monitor o deshágalo.</entry>
+	<entry label="PartFailed">No hecho: «%PART%» (el cambio no correspondía a la petición: deshecho). Dígalo de otra manera o hágalo a mano.</entry>
 	<entry label="VlmStep">iteración %N%</entry>
 	<entry label="WaitDecision">3Denlive le hace una pregunta: respóndala, espero su decisión antes de continuar (Stop para abandonar).</entry>
 	<entry label="ChatsUnsavedToo">Las conversaciones con el asistente IA tampoco están guardadas: se guardan con el proyecto.</entry>
@@ -2746,6 +2758,16 @@
 	<entry label="Error">El asistente ha fallado:</entry>
 	<entry label="OOM">No hay memoria GPU suficiente para el asistente: cierre otras aplicaciones o herramientas de IA y vuelva a intentarlo.</entry>
 	<entry label="TooManyRounds">No he podido terminar: dígame cómo continuar.</entry>
+	<entry label="UserBlocked">Mientras trabajo, la interfaz es mía: pulse Detener (o Esc) para recuperarla.</entry>
+	<entry label="ModalLeft">Una ventana de la aplicación espera su respuesta: respóndala o ciérrela.</entry>
+	<entry label="Decided">Decisiones tomadas por defecto: %DECISIONS%. Dígame si lo quiere de otra manera.</entry>
+	<entry label="Quantized">%MODEL% no cabe en la memoria libre de la tarjeta gráfica con las peticiones largas: se usa %USED% en su lugar (el mismo modelo, algo menos preciso).</entry>
+	<entry label="DoneExcept">Terminado, salvo: %PARTS%. Dígame cómo continuar, o hágalo a mano.</entry>
+	<entry label="Tasks">Tareas:</entry>
+	<entry label="Reason_nothing">no se cambió nada</entry>
+	<entry label="Reason_unchecked">el resultado no está confirmado</entry>
+	<entry label="Reason_failed">un paso falló</entry>
+	<entry label="Reason_long">demasiados pasos</entry>
 	<entry label="NoDocs">Falta la documentación del asistente (carpeta Assistant) junto a la aplicación:</entry>
 	<entry label="Busy">El asistente está ocupado: espérelo o deténgalo.</entry>
 	<entry label="SystemDialog">Se abre una ventana del sistema: elija allí (le espero, Stop para abandonar).</entry>

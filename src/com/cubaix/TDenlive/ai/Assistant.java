@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Vector;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -15,10 +16,11 @@ import com.cubaix.TDenlive.depth.DepthModel;
 
 /**
  * Vision language model of the AI assistant of the main window (GUI/AssistantGUI): a Qwen3-VL Instruct model
- * (Apache-2.0, multilingual) chosen at the start of the application for the machine (choose(): the largest of
- * MODELS whose memory fits in the free GPU memory, else the smallest on the CPU when there is enough RAM, else
- * none: the chat is disabled). Run by res/ai/assistant_chat.py (transformers, shared Python environment, bf16 on
- * CUDA / MPS / CPU), kept loaded between the requests (PythonAI.Resident, tag TAG): one JSON line per request on
+ * (Apache-2.0, multilingual) chosen at the start of the application for the machine (choose(): the model of
+ * the settings, else the model advised here, advisedOn(): the best quality measured on the bench that fits in the
+ * free GPU memory, else DEFAULT_ID = 2B on the CPU when there is enough RAM, else none: the chat is disabled). Run by
+ * res/ai/assistant_chat.py (transformers, shared Python environment, bf16 on CUDA / MPS / CPU, or quantized in 4 bits
+ * by bitsandbytes on NVIDIA: Model.quant), kept loaded between the requests (PythonAI.Resident, tag TAG): one JSON line per request on
  * its stdin, RESULT / FAIL lines on its stdout. The 4B model is the one of the prompt rewriting (PromptExtender):
  * same folder, downloaded once.
  */
@@ -37,8 +39,14 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		final long cudaMemory;
 		final long macMemory;
 		final long cpuRam;
+		//4: the weights of the language model quantized in 4 bits at the loading (bitsandbytes, NVIDIA only; the same
+		//files as the model of full precision), 0: bf16
+		public final int quant;
+		//Quality measured on the regression bench (tools/assistant_bench: requests planned right out of 96, 4B / 2B /
+		//...), the order of the advice
+		public final int quality;
 
-		Model(String aId,String aRepo,String aDir,Object[][] aFiles,long aCuda,long aMac,long aCpuRam) {
+		Model(String aId,String aRepo,String aDir,Object[][] aFiles,long aCuda,long aMac,long aCpuRam,int aQuant,int aQuality) {
 			id = aId;
 			repo = aRepo;
 			dir = aDir;
@@ -46,6 +54,23 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			cudaMemory = aCuda;
 			macMemory = aMac;
 			cpuRam = aCpuRam;
+			quant = aQuant;
+			quality = aQuality;
+		}
+
+		/** The model whatever its precision: "4B" for "4B" and "4B-4bit" */
+		public String family() {
+			return id.replaceFirst("-.*$", "");
+		}
+
+		/** Its name shown: the model of the repository, "4 bits" for a quantized one */
+		public String label() {
+			return repo.replaceAll("^.*/", "")+(quant > 0 ? " "+quant+" bits" : "");
+		}
+
+		/** It can run here: a quantized model only on NVIDIA (bitsandbytes) */
+		public boolean runsHere() {
+			return quant == 0 || (!isMac() && nvidiaFree() != null);
 		}
 
 		public long gpuMemory() {
@@ -76,6 +101,20 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		{"vocab.json", 2776833L},
 	};
 
+	static final Object[][] FILES_8B = files(
+			new Object[] {"model.safetensors.index.json", 0L},
+			new Object[] {"model-00001-of-00004.safetensors", 4902275944L},
+			new Object[] {"model-00002-of-00004.safetensors", 4915962496L},
+			new Object[] {"model-00003-of-00004.safetensors", 4999831048L},
+			new Object[] {"model-00004-of-00004.safetensors", 2716270024L});
+	static final Object[][] FILES_2B = files(new Object[] {"model.safetensors", 4255140312L});
+	//Qualities: the regression bench (tools/assistant_bench, version 2.0.96, one RTX 3060 12 GB each, the 8B in bf16
+	//spread over two): requests planned exactly right out of 96 (verifications out of 17; seconds a request). 4B 79
+	//(16; 2.0), 8B 77 (15; 3.6), 4B 4 bits 76 (17; 2.5), 8B 4 bits 72 (17; 4.1), 2B 4 bits 69 (15; 1.6), 2B 62 (15; 1.4): the 4-bit
+	//versions lose little (the 2B even scored better, within the noise of the bench), the 8B does not gain (the
+	//decisions and prompts were tuned on the 4B)
+	static final int Q_8B = 77, Q_4B = 79, Q_2B = 62, Q_8B_4 = 72, Q_4B_4 = 76, Q_2B_4 = 69;
+
 	static Object[][] files(Object[]... aWeights) {
 		Object[][] aF = new Object[COMMON_FILES.length+aWeights.length][];
 		System.arraycopy(COMMON_FILES, 0, aF, 0, COMMON_FILES.length);
@@ -83,22 +122,34 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		return aF;
 	}
 
-	//Largest first; memory = bf16 weights + the context of a request (documentation + controls: about 10 k tokens)
+	//Largest first; memory = bf16 weights + the context of a request (system prompt with the documentation read, the
+	//controls, the conversation and the capture of the window: up to CONTEXT_TOKENS). NVIDIA, measured (4B, RTX 3060):
+	//8.5 GB of peak at 730 tokens, 9.4 GB at 3836, so about 0.29 MB a token (KV cache 0.15 + the activations of the
+	//reading); a request of 13896 tokens with its image went out of memory at 11.4 GB on a 12 GB card, the 10 GB
+	//asked before. 8B: 16.3 GB of weights + about 0.36 MB a token; 2B: 4.0 + about 0.22. The model may be spread over
+	//several NVIDIA GPUs (choose(): gpus), each GPU then holding a part of the weights and of the context.
 	public static final Model[] MODELS = {
-		new Model("8B", "Qwen/Qwen3-VL-8B-Instruct", "Qwen3-VL-8B-Instruct", files(
-				new Object[] {"model.safetensors.index.json", 0L},
-				new Object[] {"model-00001-of-00004.safetensors", 4902275944L},
-				new Object[] {"model-00002-of-00004.safetensors", 4915962496L},
-				new Object[] {"model-00003-of-00004.safetensors", 4999831048L},
-				new Object[] {"model-00004-of-00004.safetensors", 2716270024L}),
-				20*GB, 21*GB, 0),
+		new Model("8B", "Qwen/Qwen3-VL-8B-Instruct", "Qwen3-VL-8B-Instruct", FILES_8B, 24*GB, 21*GB, 0, 0, Q_8B),
 		//The model of PromptExtender (same folder)
-		new Model("4B", PromptExtender.REPO, PromptExtender.DIR, PromptExtender.FILES, 10*GB, 11*GB, 0),
-		new Model("2B", "Qwen/Qwen3-VL-2B-Instruct", "Qwen3-VL-2B-Instruct", files(
-				new Object[] {"model.safetensors", 4255140312L}),
-				6*GB, 7*GB, 12*GB),
+		new Model("4B", PromptExtender.REPO, PromptExtender.DIR, PromptExtender.FILES, 27*GB/2, 11*GB, 0, 0, Q_4B),
+		new Model("2B", "Qwen/Qwen3-VL-2B-Instruct", "Qwen3-VL-2B-Instruct", FILES_2B, 7*GB, 7*GB, 12*GB, 0, Q_2B),
+		//Quantized in 4 bits at the loading (NVIDIA). Measured on one RTX 3060 12 GB, peak at CONTEXT_TOKENS 16000 tokens
+		//(weights): 8B 10.0 GB (5.9), 4B 6.4 GB (2.7), 2B 4.1 GB (1.5); bf16: 2B 6.6 GB (4.0), 4B out of memory (8.3)
+		new Model("8B-4bit", "Qwen/Qwen3-VL-8B-Instruct", "Qwen3-VL-8B-Instruct", FILES_8B, 21*GB/2, 0, 0, 4, Q_8B_4),
+		new Model("4B-4bit", PromptExtender.REPO, PromptExtender.DIR, PromptExtender.FILES, 7*GB, 0, 0, 4, Q_4B_4),
+		new Model("2B-4bit", "Qwen/Qwen3-VL-2B-Instruct", "Qwen3-VL-2B-Instruct", FILES_2B, 9*GB/2, 0, 0, 4, Q_2B_4),
 	};
 
+
+	//Model on the CPU when no model fits on the GPU (the automatic choice is advisedOn(): the best quality measured that
+	//fits in the free GPU memory)
+	public static final String DEFAULT_ID = "2B";
+	//Tokens of the longest request counted in the memory of the models (MODELS)
+	public static final int CONTEXT_TOKENS = 16000;
+	//A GPU of less free memory is not used to spread a model over several GPUs
+	static final long MIN_SHARE = 2*GB;
+	//Kept free on each GPU of a spread model (CUDA context, fragmentation)
+	static final long GPU_MARGIN = GB;
 	//Tokens generated at most per request (a plan of actions)
 	public static final int MAX_TOKENS = 1200;
 	//Name of the model kept loaded (PythonAI.Resident)
@@ -113,9 +164,35 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		//null: on the GPU, else why on the CPU (DepthEstimator.CPU_REASON_*) or why none (NO_PYTHON, NO_MEMORY)
 		public final String reason;
 
+		//NVIDIA GPUs used (nvidia-smi indexes, the first holding the inputs), null: the default device of the script
+		public final int[] gpus;
+		//Free memory of each of them at the choice (bytes)
+		public final long[] gpuFree;
+		//The model chosen in the settings when it did not fit in the free memory of the GPUs allowed and its 4-bit
+		//version is loaded instead (model), else null
+		public Model asked = null;
+
 		public Choice(Model aModel,String aReason) {
+			this(aModel, aReason, null, null);
+		}
+
+		public Choice(Model aModel,String aReason,int[] aGpus,long[] aFree) {
 			model = aModel;
 			reason = aReason;
+			gpus = aGpus;
+			gpuFree = aFree;
+		}
+
+		/** "on the GPU 1", "on the GPUs 0 + 1" (log) */
+		String gpusText() {
+			if(gpus == null) {
+				return "";
+			}
+			StringBuilder aSB = new StringBuilder(gpus.length > 1 ? " (GPUs " : " (GPU ");
+			for(int i = 0; i < gpus.length; i++) {
+				aSB.append(i > 0 ? " + " : "").append(gpus[i]).append(": ").append(DepthModel.gb(gpuFree[i])).append(" GB free");
+			}
+			return aSB.append(")").toString();
 		}
 
 		public boolean onGpu() {
@@ -136,9 +213,7 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	}
 
 	/**
-	 * The model of this machine: the largest that fits in the free GPU memory, an installed one first (aTdeDir not
-	 * null: a model already downloaded that fits is taken before a larger one to download; the free memory changes
-	 * from one start to the next, and the 8B was asked to download while the 4B was there)
+	 * The model of this machine: the model advised (advisedOn()) on the GPU, else DEFAULT_ID (2B) on the CPU
 	 */
 	public static synchronized Choice choose(String aTdeDir) {
 		return choose(aTdeDir, null);
@@ -159,27 +234,29 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			aC = new Choice(null, NO_PYTHON);
 		}
 		else if(aForced != null) {
-			aC = new Choice(aForced, hasGpu() ? null : DepthEstimator.CPU_REASON_NO_GPU);
-		}
-		else {
-			aC = null;
-			if(hasGpu()) {
-				long aFree = availableGpuMemory();
-				for(Model aM : MODELS) {
-					if(aFree >= aM.gpuMemory()) {
-						if(aC == null) {
-							aC = new Choice(aM, null);
-						}
-						if(aTdeDir != null && bytesToDownload(aM.getDir(aTdeDir), aM.files) == 0) {
-							aC = new Choice(aM, null);
-							break;
-						}
-					}
+			if(!hasGpu()) {
+				aC = new Choice(aForced, DepthEstimator.CPU_REASON_NO_GPU);
+			}
+			else {
+				long[][] aG = nvidiaFree();
+				aC = onGpus(aForced, aG);
+				Model aQ = aC == null && aForced.quant == 0 ? quantOf(aForced) : null;
+				if(aQ != null && (aC = onGpus(aQ, aG)) != null) {
+					//Not enough memory: its 4-bit version (the same files), which fits (the full 4B chosen with one
+					//card of 12 GB went out of memory at the first long request: 17000 to 20000 tokens)
+					aC.asked = aForced;
+				}
+				if(aC == null) {
+					//Not enough memory: the user's choice all the same, on all the NVIDIA GPUs usable (else the default)
+					aC = onAllGpus(aForced, aG);
 				}
 			}
+		}
+		else {
+			aC = hasGpu() ? advisedOn(nvidiaFree()) : null;
 			if(aC == null) {
 				long aRam = totalRam();
-				Model aSmall = MODELS[MODELS.length-1];
+				Model aSmall = byId(DEFAULT_ID);
 				if(aSmall.cpuRam > 0 && aRam >= aSmall.cpuRam) {
 					aC = new Choice(aSmall, hasGpu() ? DepthEstimator.CPU_REASON_GPU_MEMORY : DepthEstimator.CPU_REASON_NO_GPU);
 				}
@@ -189,9 +266,135 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			}
 		}
 		System.out.println("AI assistant: "+(aC.model == null ? "no model can run here ("+aC.reason+")"
-				: aC.model.repo+(aC.onGpu() ? " on the GPU" : " on the CPU ("+aC.reason+")")));
+				: aC.model.label()+(aC.asked != null ? " (instead of "+aC.asked.label()+", which does not fit)" : "")
+				+(aC.onGpu() ? " on the GPU"+aC.gpusText() : " on the CPU ("+aC.reason+")")));
 		choice = aC;
 		return aC;
+	}
+
+	/**
+	 * The NVIDIA GPUs {index, free bytes}, the most free first; the memory of the model kept loaded counted as free on
+	 * the first (unloaded before the assistant loads). null: not NVIDIA (Apple Silicon: availableGpuMemory())
+	 */
+	//NVIDIA cards the model may use at most, 0 = all (TDConfig.aiAssistantGpus; -Dtde.assistantGpus for the bench)
+	public static volatile int maxGpus = Integer.getInteger("tde.assistantGpus", 0);
+
+	static long[][] nvidiaFree() {
+		if(isMac()) {
+			return null;
+		}
+		java.util.List<String[]> aL = DepthEstimator.nvidiaGpus();
+		if(aL.isEmpty()) {
+			return null;
+		}
+		long[][] aG = new long[aL.size()][];
+		for(int i = 0; i < aG.length; i++) {
+			aG[i] = new long[] {Long.parseLong(aL.get(i)[0]), Long.parseLong(aL.get(i)[3])};
+		}
+		java.util.Arrays.sort(aG, (a, b) -> Long.compare(b[1], a[1]));
+		if(maxGpus > 0 && aG.length > maxGpus) {
+			//The settings (TDConfig.aiAssistantGpus): only the cards with the most free memory (one card, as on most
+			//machines, to test it on a machine of several)
+			aG = java.util.Arrays.copyOf(aG, maxGpus);
+		}
+		Resident aR = resident();
+		if(aR != null && aR.residentAlive() && "auto".equals(aR.residentDevice())) {
+			aG[0][1] += aR.residentMemory();
+		}
+		return aG;
+	}
+
+	/**
+	 * The model on the GPU with the most free memory when it fits there, else spread over the GPUs with the most free
+	 * memory (at least MIN_SHARE each, GPU_MARGIN kept on each) when their sum is enough; null: it does not fit
+	 */
+	static Choice onGpus(Model aM,long[][] aGpus) {
+		if(aGpus == null || aGpus.length == 0) {
+			return null;
+		}
+		long aNeed = aM.gpuMemory();
+		if(aGpus[0][1] >= aNeed) {
+			return new Choice(aM, null, new int[] {(int)aGpus[0][0]}, new long[] {aGpus[0][1]});
+		}
+		long aSum = 0;
+		int n = 0;
+		while(n < aGpus.length && aGpus[n][1] >= MIN_SHARE) {
+			aSum += aGpus[n][1]-GPU_MARGIN;
+			n++;
+			if(n > 1 && aSum >= aNeed) {
+				int[] aI = new int[n];
+				long[] aF = new long[n];
+				for(int i = 0; i < n; i++) {
+					aI[i] = (int)aGpus[i][0];
+					aF[i] = aGpus[i][1];
+				}
+				return new Choice(aM, null, aI, aF);
+			}
+		}
+		return null;
+	}
+
+	/** On all the NVIDIA GPUs of at least MIN_SHARE free (a model chosen by the user that does not fit) */
+	static Choice onAllGpus(Model aM,long[][] aGpus) {
+		int n = 0;
+		while(aGpus != null && n < aGpus.length && aGpus[n][1] >= MIN_SHARE) {
+			n++;
+		}
+		if(n == 0) {
+			return new Choice(aM, null);
+		}
+		int[] aI = new int[n];
+		long[] aF = new long[n];
+		for(int i = 0; i < n; i++) {
+			aI[i] = (int)aGpus[i][0];
+			aF[i] = aGpus[i][1];
+		}
+		return new Choice(aM, null, aI, aF);
+	}
+
+	/**
+	 * The model advised here (the automatic choice), null: none on the GPU (the 2B on the CPU then). May call
+	 * nvidia-smi.
+	 */
+	public static Model advised() {
+		if(!hasPython() || !hasGpu()) {
+			return null;
+		}
+		Choice aC = advisedOn(nvidiaFree());
+		return aC == null ? null : aC.model;
+	}
+
+	/**
+	 * The model of the best quality measured (Model.quality, the bench) that runs here and fits in the free memory of
+	 * the GPUs (aGpus: NVIDIA, the most free first, one card or spread as onGpus(); null: Apple Silicon); equal
+	 * qualities: the one needing less memory. null: none fits
+	 */
+	static Choice advisedOn(long[][] aGpus) {
+		Model[] aMs = MODELS.clone();
+		java.util.Arrays.sort(aMs, (a, b) -> a.quality != b.quality ? Integer.compare(b.quality, a.quality)
+				: Long.compare(a.gpuMemory(), b.gpuMemory()));
+		for(Model aM : aMs) {
+			if(aM.quality <= 0 || (aM.quant > 0 && aGpus == null)) {
+				//Not measured, or quantized without NVIDIA
+				continue;
+			}
+			Choice aC = aGpus != null ? onGpus(aM, aGpus)
+					: (aM.macMemory > 0 && availableGpuMemory() >= aM.macMemory ? new Choice(aM, null) : null);
+			if(aC != null) {
+				return aC;
+			}
+		}
+		return null;
+	}
+
+	/** The 4-bit version of a model of full precision (the same files), null: none */
+	static Model quantOf(Model aM) {
+		for(Model aQ : MODELS) {
+			if(aQ.quant > 0 && aQ.dir.equals(aM.dir)) {
+				return aQ;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -234,6 +437,9 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 
 	final Model model;
 	final boolean cpu;
+	//NVIDIA GPUs used and their free memory at the choice (Choice.gpus), null: the default device
+	final int[] gpus;
+	final long[] gpuFree;
 	//Answers of the script: {"R", text}, {"E", error code or message}, {"X", null} at its end
 	final LinkedBlockingQueue<String[]> answers = new LinkedBlockingQueue<String[]>();
 	volatile Process server = null;
@@ -246,6 +452,20 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		super(aTdeDir, aProgress);
 		model = aChoice.model;
 		cpu = !aChoice.onGpu();
+		gpus = cpu ? null : aChoice.gpus;
+		gpuFree = cpu ? null : aChoice.gpuFree;
+	}
+
+	/** "0,1" (--gpus of the script), null: none given */
+	String gpusArg() {
+		if(gpus == null) {
+			return null;
+		}
+		StringBuilder aSB = new StringBuilder();
+		for(int i = 0; i < gpus.length; i++) {
+			aSB.append(i > 0 ? "," : "").append(gpus[i]);
+		}
+		return aSB.toString();
 	}
 
 	public Model getModel() {
@@ -268,7 +488,7 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	}
 
 	String key() {
-		return "assistant_chat.py "+model.id+" --device "+(cpu ? "cpu" : "auto");
+		return "assistant_chat.py "+model.id+" --device "+(cpu ? "cpu" : "auto")+(gpusArg() != null ? " --gpus "+gpusArg() : "");
 	}
 
 	@Override
@@ -366,6 +586,20 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		aCmd.add("--model-dir"); aCmd.add(aDir.getAbsolutePath());
 		aCmd.add("--max-tokens"); aCmd.add(""+MAX_TOKENS);
 		aCmd.add("--device"); aCmd.add(cpu ? "cpu" : "auto");
+		if(model.quant > 0 && !cpu) {
+			aCmd.add("--quant"); aCmd.add(""+model.quant);
+		}
+		if(gpusArg() != null) {
+			aCmd.add("--gpus"); aCmd.add(gpusArg());
+			if(gpus.length > 1) {
+				//Spread: the part of each GPU (MiB), its free memory less the margin
+				StringBuilder aSB = new StringBuilder();
+				for(int i = 0; i < gpus.length; i++) {
+					aSB.append(i > 0 ? "," : "").append(Math.max(0, gpuFree[i]-GPU_MARGIN)/(1024*1024));
+				}
+				aCmd.add("--gpu-mem"); aCmd.add(aSB.toString());
+			}
+		}
 		answers.clear();
 		Process aP = scriptProcess(aCmd).start();
 		server = aP;
@@ -438,6 +672,103 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	 */
 	public String chat(String aSystem,List<String[]> aMessages,String aImage,int aMaxTokens) throws Exception {
 		return chat(aSystem, aMessages, aImage == null ? null : List.of(aImage), aMaxTokens);
+	}
+
+	//Action names allowed at the start of the step lines of the next answer (StepGrammar of assistant_chat.py), null:
+	//not constrained; consumed by the next chat()
+	volatile List<String> nextSteps = null;
+
+	/** The same, the answer constrained: ANSWER / QUESTION / ACTIONS, then step lines starting with one of aSteps */
+	public String chat(String aSystem,List<String[]> aMessages,List<String> aImages,int aMaxTokens,List<String> aSteps) throws Exception {
+		nextSteps = aSteps;
+		try {
+			return chat(aSystem, aMessages, aImages, aMaxTokens);
+		}
+		finally {
+			nextSteps = null;
+		}
+	}
+
+	//Tools allowed in the line of the next answer of the executor (ExecGrammar of assistant_chat.py), null: not an
+	//executor request; consumed by the next chatNow()
+	volatile List<String> nextExec = null;
+	//The first words allowed to the executor: STEP, DONE, FAIL, ASK, ANSWER (null: all)
+	volatile List<String> nextExecHeads = null;
+
+	/**
+	 * A turn of the executor (AssistantExecutor): the answer is ONE line, STEP <tool> <parameters> (a tool of aTools),
+	 * DONE, FAIL <reason> or ASK <question>; the generation stops at its end
+	 */
+	public String chatExec(String aSystem,String aUser,List<String> aImages,int aMaxTokens,List<String> aTools,List<String> aHeads) throws Exception {
+		nextExec = aTools;
+		nextExecHeads = aHeads;
+		try {
+			List<String[]> aMsgs = new java.util.ArrayList<String[]>();
+			aMsgs.add(new String[] {"user", aUser});
+			return chat(aSystem, aMsgs, aImages, aMaxTokens);
+		}
+		finally {
+			nextExec = null;
+			nextExecHeads = null;
+		}
+	}
+
+	//Decision of the next request ({"type", "state", "question", "options", "image"} as JSON), null: a generation;
+	//consumed by the next chatNow()
+	volatile String nextDecide = null;
+
+	/**
+	 * A decision without generation (assistant_chat.py, Jevify format: the allowed answers read at the answer cue,
+	 * one forward pass): aType "choice" (aOptions = Map key -> description), "noul" (yes / no: aOptions null) or
+	 * "score" (aOptions = List of levels from the lowest). aImage: an image looked at (null: none)
+	 * @return key -> probability, in the order of the options (noul: "1" = yes, "0" = no); null if closed meanwhile
+	 */
+	public java.util.LinkedHashMap<String,Double> decide(String aType,String aState,String aQuestion,Object aOptions,String aImage) throws Exception {
+		StringBuilder aD = new StringBuilder("{\"type\": \"").append(aType).append("\", \"state\": \"")
+			.append(PromptExtender.quote(aState)).append("\", \"question\": \"").append(PromptExtender.quote(aQuestion)).append("\"");
+		if(aOptions instanceof Map) {
+			aD.append(", \"options\": {");
+			int i = 0;
+			for(Map.Entry<?,?> aE : ((Map<?,?>)aOptions).entrySet()) {
+				aD.append(i++ > 0 ? ", " : "").append("\"").append(PromptExtender.quote(String.valueOf(aE.getKey()))).append("\": \"")
+					.append(PromptExtender.quote(aE.getValue() == null ? "" : String.valueOf(aE.getValue()))).append("\"");
+			}
+			aD.append("}");
+		}
+		else if(aOptions instanceof List) {
+			aD.append(", \"options\": [");
+			int i = 0;
+			for(Object aO : (List<?>)aOptions) {
+				aD.append(i++ > 0 ? ", " : "").append("\"").append(PromptExtender.quote(String.valueOf(aO))).append("\"");
+			}
+			aD.append("]");
+		}
+		if(aImage != null) {
+			aD.append(", \"image\": \"").append(PromptExtender.quote(aImage)).append("\"");
+		}
+		aD.append("}");
+		long aT0 = System.currentTimeMillis();
+		nextDecide = aD.toString();
+		String aR = null;
+		try {
+			aR = chatNow("", List.of(), null, 1);
+		}
+		finally {
+			nextDecide = null;
+			log("DECISION ("+aType+") in "+(System.currentTimeMillis()-aT0)+" ms: "+aQuestion, "STATE: "+aState+"\nOPTIONS: "
+					+aOptions+(aImage != null ? "\nIMAGE: "+aImage : "")+"\nPROBABILITIES: "+aR);
+		}
+		if(aR == null) {
+			return null;
+		}
+		java.util.LinkedHashMap<String,Double> aP = new java.util.LinkedHashMap<String,Double>();
+		Object aO = com.cubaix.TDenlive.model3d.Gltf.Json.parse(aR);
+		if(aO instanceof Map) {
+			for(Map.Entry<?,?> aE : ((Map<?,?>)aO).entrySet()) {
+				aP.put(String.valueOf(aE.getKey()), ((Number)aE.getValue()).doubleValue());
+			}
+		}
+		return aP;
 	}
 
 	/** The same with several images (in their order, with the last message) */
@@ -525,6 +856,33 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			}
 			aReq.append("], \"max_tokens\": ").append(aMaxTokens > 0 ? aMaxTokens : MAX_TOKENS);
 			aReq.append(", \"stop_file\": \"").append(PromptExtender.quote(aStop.getAbsolutePath())).append("\"");
+			if(nextDecide != null) {
+				aReq.append(", \"decide\": ").append(nextDecide);
+			}
+			List<String> aExec = nextExec;
+			if(aExec != null && !aExec.isEmpty()) {
+				aReq.append(", \"exec\": [");
+				for(int i = 0;i < aExec.size();i++) {
+					aReq.append(i > 0 ? ", " : "").append("\"").append(PromptExtender.quote(aExec.get(i))).append("\"");
+				}
+				aReq.append("]");
+				List<String> aHeads = nextExecHeads;
+				if(aHeads != null && !aHeads.isEmpty()) {
+					aReq.append(", \"exec_heads\": [");
+					for(int i = 0;i < aHeads.size();i++) {
+						aReq.append(i > 0 ? ", " : "").append("\"").append(PromptExtender.quote(aHeads.get(i))).append("\"");
+					}
+					aReq.append("]");
+				}
+			}
+			List<String> aSteps = nextSteps;
+			if(aExec == null && aSteps != null && !aSteps.isEmpty()) {
+				aReq.append(", \"steps\": [");
+				for(int i = 0;i < aSteps.size();i++) {
+					aReq.append(i > 0 ? ", " : "").append("\"").append(PromptExtender.quote(aSteps.get(i))).append("\"");
+				}
+				aReq.append("]");
+			}
 			if(aImages != null && !aImages.isEmpty()) {
 				aReq.append(", \"images\": [");
 				for(int i = 0;i < aImages.size();i++) {

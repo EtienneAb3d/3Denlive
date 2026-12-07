@@ -1,0 +1,187 @@
+{
+  "empty": {
+    "name": null,
+    "medias": [],
+    "lines": [
+      "V1",
+      "V2",
+      "A1"
+    ],
+    "clips": [],
+    "projects": {
+      "Demo": "Demo/Demo.3De",
+      "Coaster": "Coaster/Coaster.3De",
+      "Mountain": "Mountain/Mountain.3De",
+      "Holidays": "Holidays/Holidays.3De"
+    }
+  },
+  "demo": {
+    "name": "Demo",
+    "medias": [
+      {
+        "name": "Beach.mp4",
+        "kind": "video, 2D"
+      },
+      {
+        "name": "Forest.mp4",
+        "kind": "video, 3D"
+      },
+      {
+        "name": "Logo3D",
+        "kind": "3D model, 3D"
+      },
+      {
+        "name": "Music.mp3",
+        "kind": "sound, 2D"
+      },
+      {
+        "name": "Color",
+        "kind": "color background"
+      },
+      {
+        "name": "Title",
+        "kind": "shapes, 3D"
+      }
+    ],
+    "lines": [
+      "V1",
+      "V2",
+      "V3",
+      "A1"
+    ],
+    "clips": [
+      {
+        "name": "Color",
+        "line": "V1",
+        "start": 0,
+        "end": 12
+      },
+      {
+        "name": "Beach.mp4",
+        "line": "V2",
+        "start": 0,
+        "end": 12
+      },
+      {
+        "name": "Logo3D",
+        "line": "V3",
+        "start": 2,
+        "end": 7
+      },
+      {
+        "name": "Music.mp3",
+        "line": "A1",
+        "start": 0,
+        "end": 12
+      }
+    ],
+    "projects": {
+      "Demo": "Demo/Demo.3De",
+      "Coaster": "Coaster/Coaster.3De",
+      "Mountain": "Mountain/Mountain.3De",
+      "Holidays": "Holidays/Holidays.3De"
+    }
+  },
+  "trip": {
+    "name": "Trip",
+    "medias": [
+      {
+        "name": "Ski_SBS.mp4",
+        "kind": "video, 3D"
+      },
+      {
+        "name": "Lake.jpg",
+        "kind": "image, 2D"
+      },
+      {
+        "name": "Voice.wav",
+        "kind": "sound, 2D"
+      },
+      {
+        "name": "Statue",
+        "kind": "3D model, 3D"
+      }
+    ],
+    "lines": [
+      "V1",
+      "V2",
+      "A1"
+    ],
+    "clips": [
+      {
+        "name": "Ski_SBS.mp4",
+        "line": "V1",
+        "start": 0,
+        "end": 20
+      },
+      {
+        "name": "Lake.jpg",
+        "line": "V1",
+        "start": 20,
+        "end": 25
+      }
+    ],
+    "projects": {
+      "Trip": "Trip/Trip.3De",
+      "Demo": "Demo/Demo.3De",
+      "Coaster": "Coaster/Coaster.3De"
+    }
+  },
+  "board": {
+    "name": "Assistant",
+    "medias": [
+      {
+        "name": "Color",
+        "kind": "color background"
+      },
+      {
+        "name": "3Denlive logo",
+        "kind": "3D model, 3D"
+      }
+    ],
+    "lines": [
+      "V1",
+      "V2",
+      "A1"
+    ],
+    "clips": [
+      {
+        "name": "Color",
+        "line": "V1",
+        "start": 0,
+        "end": 5
+      },
+      {
+        "name": "3Denlive logo",
+        "line": "V1",
+        "start": 5,
+        "end": 10
+      }
+    ],
+    "projects": {
+      "Assistant": "Assistant/Assistant.3De",
+      "Demo": "Demo/Demo.3De"
+    }
+  },
+  "library": {
+    "name": "TestAssistant",
+    "medias": [
+      {
+        "name": "Heartbeat.webm",
+        "kind": "video, 2D"
+      }
+    ],
+    "lines": [
+      "V1",
+      "V2",
+      "A1"
+    ],
+    "clips": [],
+    "projects": {
+      "Demo": "Demo/Demo.3De",
+      "Coaster": "Coaster/Coaster.3De",
+      "Mountain": "Mountain/Mountain.3De",
+      "Holidays": "Holidays/Holidays.3De"
+    }
+  }
+}
