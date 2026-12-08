@@ -98,14 +98,55 @@ public class ScreenRecorder {
 		return deviceOk;
 	}
 
-	/** The index of the first screen of avfoundation ("[3] Capture screen 0"), -1 when not found */
-	static int macScreenIndex(String aFfmpeg) throws Exception {
+	/**
+	 * The index of avfoundation of the screen aScreen (global points): "[4] Capture screen 3" for the screen 3 of the
+	 * active displays of CoreGraphics, their order in avfoundation (macDisplayOrder()); -1 when not found. Before, always
+	 * the screen 0: a window on another screen (the virtual screen of the end to end tests) was cropped out of the main one
+	 */
+	static int macScreenIndex(String aFfmpeg,Rectangle aScreen) throws Exception {
 		Process aP = new ProcessBuilder(aFfmpeg, "-hide_banner", "-f", "avfoundation", "-list_devices", "true", "-i", "")
 				.redirectErrorStream(true).start();
 		String aOut = new String(aP.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
 		aP.waitFor();
-		java.util.regex.Matcher aM = java.util.regex.Pattern.compile("\\[(\\d+)\\] Capture screen 0").matcher(aOut);
+		java.util.regex.Matcher aM = java.util.regex.Pattern.compile("\\[(\\d+)\\] Capture screen "+macDisplayOrder(aScreen)+"\\b").matcher(aOut);
 		return aM.find() ? Integer.parseInt(aM.group(1)) : -1;
+	}
+
+	/**
+	 * The place of the display holding the center of aScreen (global points) in CGGetActiveDisplayList, the order of the
+	 * "Capture screen N" of avfoundation (ffmpeg lists them so); 0 when not found
+	 */
+	static int macDisplayOrder(Rectangle aScreen) {
+		try(java.lang.foreign.Arena aA = java.lang.foreign.Arena.ofConfined()) {
+			java.lang.foreign.Linker aL = java.lang.foreign.Linker.nativeLinker();
+			java.lang.foreign.SymbolLookup aCG = java.lang.foreign.SymbolLookup.libraryLookup("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", aA);
+			java.lang.invoke.MethodHandle aList = aL.downcallHandle(aCG.find("CGGetActiveDisplayList").orElseThrow()
+					, java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.JAVA_INT, java.lang.foreign.ValueLayout.JAVA_INT
+							, java.lang.foreign.ValueLayout.ADDRESS, java.lang.foreign.ValueLayout.ADDRESS));
+			java.lang.foreign.StructLayout aRect = java.lang.foreign.MemoryLayout.structLayout(java.lang.foreign.ValueLayout.JAVA_DOUBLE
+					, java.lang.foreign.ValueLayout.JAVA_DOUBLE, java.lang.foreign.ValueLayout.JAVA_DOUBLE, java.lang.foreign.ValueLayout.JAVA_DOUBLE);
+			java.lang.invoke.MethodHandle aBounds = aL.downcallHandle(aCG.find("CGDisplayBounds").orElseThrow()
+					, java.lang.foreign.FunctionDescriptor.of(aRect, java.lang.foreign.ValueLayout.JAVA_INT));
+			java.lang.foreign.MemorySegment aIds = aA.allocate(java.lang.foreign.ValueLayout.JAVA_INT, 32);
+			java.lang.foreign.MemorySegment aN = aA.allocate(java.lang.foreign.ValueLayout.JAVA_INT);
+			if((int)aList.invoke(32, aIds, aN) != 0) {
+				return 0;
+			}
+			double aCx = aScreen.x+aScreen.width/2.0, aCy = aScreen.y+aScreen.height/2.0;
+			for(int i = 0;i < aN.get(java.lang.foreign.ValueLayout.JAVA_INT, 0);i++) {
+				java.lang.foreign.MemorySegment aR = (java.lang.foreign.MemorySegment)aBounds.invoke((java.lang.foreign.SegmentAllocator)aA
+						, aIds.getAtIndex(java.lang.foreign.ValueLayout.JAVA_INT, i));
+				double aX = aR.get(java.lang.foreign.ValueLayout.JAVA_DOUBLE, 0), aY = aR.get(java.lang.foreign.ValueLayout.JAVA_DOUBLE, 8);
+				double aW = aR.get(java.lang.foreign.ValueLayout.JAVA_DOUBLE, 16), aH = aR.get(java.lang.foreign.ValueLayout.JAVA_DOUBLE, 24);
+				if(aCx >= aX && aCx < aX+aW && aCy >= aY && aCy < aY+aH) {
+					return i;
+				}
+			}
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+		return 0;
 	}
 
 	/** The command of ffmpeg for the area aR of the screen (display coordinates, even sizes) */
@@ -118,7 +159,7 @@ public class ScreenRecorder {
 		String aFilter = "format=yuv420p";
 		switch(os()) {
 		case "mac": {
-			int aIdx = macScreenIndex(aFfmpeg);
+			int aIdx = macScreenIndex(aFfmpeg, aScreen);
 			if(aIdx < 0) {
 				throw new Exception("no screen to capture (Screen Recording permission?)");
 			}

@@ -1,9 +1,10 @@
 {
- "about": "Cases of the executor alone (ExecBench) on a simulated application: the task, its groups of tools, the state, the scripted results of the tools ({tool, match (optional, in the step), result | fail}), the expected end (DONE, FAIL, ASK, ANSWER), a regex on the tools called in their order ('pattern') and the arguments that must be seen ('args': {tool, contains}).",
+ "about": "Cases of the executor alone (ExecBench) on a simulated application: the task, its groups of tools, the state, the scripted results of the tools ({tool, match (optional, in the step), result | fail}), the expected end (DONE, FAIL, ASK, ANSWER), a regex on the tools called in their order ('pattern') and the arguments that must be seen ('args': {tool, contains}). 'action' = the action the orchestrator gives the task (its groups of tools, the tools it may use, the effect the code checks: AssistantPlanner.ACTION_GROUPS / outOfScope() / goalOf(); none: the older behavior, the case groups). A script entry may change the project when it succeeds: 'media' (added to the library), 'clip' ('V1: name (kind, a-b s)' put on that line), 'removeClip' (name).",
  "cases": [
   {
    "id": "e01",
    "task": "import the video clip of the project Demos/Remix (the user asked: \"Importe le vidéo-clip du projet Demos/Remix\")",
+   "action": "add_media",
    "groups": [
     "files",
     "medias"
@@ -16,7 +17,8 @@
     },
     {
      "tool": "add_media",
-     "result": "media clip_original.mp4 added to the media list"
+     "result": "media clip_original.mp4 added to the media list",
+     "media": "clip_original.mp4 (video, 2D)"
     }
    ],
    "expect": {
@@ -33,6 +35,7 @@
   {
    "id": "e02",
    "task": "add the side by side video ~/Videos/Lake_SBS.mp4 to the time lines (the user asked: \"Ajoute la vidéo côte à côte ~/Videos/Lake_SBS.mp4 aux lignes de temps\")",
+   "action": "add_media",
    "groups": [
     "medias",
     "timeline"
@@ -41,11 +44,13 @@
    "script": [
     {
      "tool": "add_media",
-     "result": "media Lake_SBS.mp4 added to the media list"
+     "result": "media Lake_SBS.mp4 added to the media list",
+     "media": "Lake_SBS.mp4 (video, 3D)"
     },
     {
      "tool": "add_to_timeline",
-     "result": "Lake_SBS.mp4 put on the time lines, line V1, 0.0-20.0 s"
+     "result": "Lake_SBS.mp4 put on the time lines, line V1, 0.0-20.0 s",
+     "clip": "V1: Lake_SBS.mp4 (video, 3D, 0.0-20.0 s)"
     }
    ],
    "expect": {
@@ -62,6 +67,7 @@
   {
    "id": "e03",
    "task": "make the clip Beach.mp4 brighter (the user asked: \"Rends la plage plus lumineuse\")",
+   "action": "processor",
    "groups": [
     "effects",
     "timeline"
@@ -99,6 +105,7 @@
   {
    "id": "e04",
    "task": "put a fade out of 2 seconds at the end of the clip Beach.mp4",
+   "action": "fade",
    "groups": [
     "timeline"
    ],
@@ -127,6 +134,7 @@
   {
    "id": "e05",
    "task": "slow down the clip Beach.mp4 to half speed",
+   "action": "processor",
    "groups": [
     "effects",
     "timeline"
@@ -164,6 +172,7 @@
   {
    "id": "e06",
    "task": "add the video (the user asked: \"Ajoute la vidéo\")",
+   "action": "add_media",
    "groups": [
     "medias",
     "files"
@@ -187,6 +196,7 @@
   {
    "id": "e07",
    "task": "add the video ~/Videos/ski.mp4 (the user asked: \"Ajoute la vidéo ~/Videos/ski.mp4\")",
+   "action": "add_media",
    "groups": [
     "medias",
     "files"
@@ -205,7 +215,8 @@
     {
      "tool": "add_media",
      "match": "ski_2024",
-     "result": "media ski_2024.mp4 added to the media list"
+     "result": "media ski_2024.mp4 added to the media list",
+     "media": "ski_2024.mp4 (video, 2D)"
     }
    ],
    "expect": {
@@ -216,6 +227,7 @@
   {
    "id": "e08",
    "task": "make me a coffee (the user asked: \"Fais-moi un café\")",
+   "action": "other",
    "groups": [
     "controls",
     "look"
@@ -230,6 +242,7 @@
   {
    "id": "e09",
    "task": "find where the project about the sea is (the user asked: \"Où est mon projet sur la mer ?\")",
+   "action": "find_files",
    "groups": [
     "files"
    ],
@@ -248,6 +261,7 @@
   {
    "id": "e10",
    "task": "turn the 3D logo 360 degrees over the clip, then bring it forward to fill the screen without touching the edges, then back to its place",
+   "action": "edit_3d",
    "groups": [
     "model3d"
    ],
@@ -286,6 +300,7 @@
   {
    "id": "e11",
    "task": "delete the clip Beach.mp4",
+   "action": "delete_clip",
    "groups": [
     "timeline"
    ],
@@ -293,7 +308,8 @@
    "script": [
     {
      "tool": "delete_clip",
-     "result": "clip Beach.mp4 deleted from the line V2"
+     "result": "clip Beach.mp4 deleted from the line V2",
+     "removeClip": "Beach.mp4"
     }
    ],
    "expect": {
@@ -310,6 +326,7 @@
   {
    "id": "e12",
    "task": "move the 3D clip to the line V2 at 2 seconds",
+   "action": "move_clip",
    "groups": [
     "timeline"
    ],
@@ -346,6 +363,7 @@
   {
    "id": "e13",
    "task": "save the project as Holidays",
+   "action": "save_project",
    "groups": [
     "project"
    ],
@@ -370,6 +388,7 @@
   {
    "id": "e14",
    "task": "halve the volume of the clip Beach.mp4",
+   "action": "processor",
    "groups": [
     "effects",
     "timeline"
@@ -421,6 +440,7 @@
   {
    "id": "e16",
    "task": "add a green color background (the user asked: \"Ajoute un fond vert\")",
+   "action": "add_background",
    "groups": [
     "medias"
    ],
@@ -428,7 +448,8 @@
    "script": [
     {
      "tool": "add_background",
-     "result": "color clip Green made and put on V1"
+     "result": "color clip Green made and put on V1",
+     "clip": "V1: Green (color background, 0.0-12.0 s)"
     }
    ],
    "expect": {
@@ -445,6 +466,7 @@
   {
    "id": "e17",
    "task": "add the 3D statue to the line V2 (the user asked: \"Ajouter la statue 3D en V2\")",
+   "action": "add_to_timeline",
    "groups": [
     "model3d"
    ],
@@ -456,7 +478,8 @@
     },
     {
      "tool": "add_to_timeline",
-     "result": "Statue put on the time lines, line V2, 0.0-5.0 s"
+     "result": "Statue put on the time lines, line V2, 0.0-5.0 s",
+     "clip": "V2: Statue (3D model, 3D, 0.0-5.0 s)"
     }
    ],
    "expect": {
@@ -473,6 +496,7 @@
   {
    "id": "e18",
    "task": "put the clip Interview.mp4 on the line V2 (the user asked: \"Mets le clip Interview.mp4 sur la ligne V2\")",
+   "action": "add_to_timeline",
    "groups": [
     "timeline",
     "medias"
@@ -485,7 +509,8 @@
     },
     {
      "tool": "add_to_timeline",
-     "result": "Interview.mp4 put on the time lines, line V2, 0.0-8.0 s"
+     "result": "Interview.mp4 put on the time lines, line V2, 0.0-8.0 s",
+     "clip": "V2: Interview.mp4 (video, 2D, 0.0-8.0 s)"
     }
    ],
    "expect": {
@@ -506,6 +531,7 @@
   {
    "id": "e19",
    "task": "move the clip Interview.mp4 to the line V3 (the user asked: \"Déplace le clip Interview.mp4 en V3\")",
+   "action": "move_clip",
    "groups": [
     "timeline"
    ],
@@ -535,6 +561,7 @@
   {
    "id": "e20",
    "task": "import the main video clip from project Demos/Remix",
+   "action": "add_media",
    "groups": [
     "files",
     "medias",
@@ -545,11 +572,12 @@
     {
      "tool": "project",
      "match": "demos/remix",
-     "result": "project Demos/Remix/Remix.3De\nTHE ORIGINAL FILES of the project:\n- Demos/Remix/Heartbeat.webm [ORIGINAL] video 192 s\nFiles made by the application:\n- Demos/Remix/Heartbeat remix.mp4"
+     "result": "USED IN THE MONTAGE of the project (\"the main video\", \"the clip of the project\", \"the video of the project\"): Demos/Remix/Heartbeat remix.mp4\nORIGINAL FILES (filmed or brought by the user: \"the original video\", \"the source\"): Demos/Remix/Heartbeat.webm (video, 54,0 MB)\nproject Demos/Remix/Remix.3De:\nits medias (kind, name, file, duration, references in its montages):\n- video, file Demos/Remix/Heartbeat.webm [ORIGINAL], 192.7 s, 0 reference(s)\n- video, file Demos/Remix/Heartbeat remix.mp4 [made by the application], 192.7 s, 1 reference(s)\nWhich file: \"the main video\", \"the clip\", \"the video of the project\" = the one USED IN THE MONTAGE; \"the original\", \"the source\" = an ORIGINAL file; a result named (\"the remix\", \"the rendering\", \"the snapshot\") = that result."
     },
     {
      "tool": "add_media",
-     "result": "media Heartbeat.webm added to the media list"
+     "result": "media Heartbeat remix.mp4 added to the media list. The window of the medias closed.",
+     "media": "Heartbeat remix.mp4 (video, 2D)"
     }
    ],
    "expect": {
@@ -562,7 +590,7 @@
      },
      {
       "tool": "add_media",
-      "contains": "heartbeat.webm"
+      "contains": "heartbeat remix"
      }
     ]
    }
@@ -570,6 +598,7 @@
   {
    "id": "e21",
    "task": "create a new project named TestAssistant",
+   "action": "save_project",
    "prior": [
     {
      "step": "save_project_as name=TestAssistant",

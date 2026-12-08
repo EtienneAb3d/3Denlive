@@ -46,11 +46,16 @@
   1. Plan (orchestrator): the request cut into tasks (one change each), shown as a list updated while they are done
      (☐ ▸ ✓ ✗); the action of each by a choice in a list (open, save, add a file, background, put on the time lines,
      delete, move a clip, cut, fade, effect, undo...).
-  2. Execute: a task the code understands is done by steps it builds (checked: the project before / after); any other
+  2. Execute: a task the code understands is done by steps it builds (checked: the project before / after; undone
+     only when the code sees it wrong, never on a doubt of the model); any other
      task goes ALONE to the executor (also a task that says "it" / "its" for what the task before made: it gets what
-     was done). A question is answered from the documentation, in a few lines.
-  3. Control (orchestrator): at least one gesture for a change; the project must have changed; a veto when the results
-     show nothing of a part of the task; the executor goes on once, told what is missing.
+     was done), with the tools of its action only, and stops as soon as the task is seen done
+     ([do only the task](assistant-actions.md#do-only-the-task)). A question is answered from the documentation, in a few lines.
+     A media put on a line gets in the same task its start (a time, or computed from another clip: after it, during
+     its fade out) and its fades; a part that would repeat the part before is decided again, never called done.
+  3. Control (orchestrator): at least one gesture for a change; the project must have changed; the effect of the task
+     seen when it can be (a media more, a clip more...). A second attempt only when the first did not do the task; a
+     task that worked is never done again (a doubt is reported).
   4. Report (code, never the model): "Done", or "Done, except: <task> (<reason>)".
 - The executor of a task:
   - gets only: the task, a short state of the project, and the cards of the tools of its groups (a few lines each:
@@ -60,8 +65,10 @@
   - acts alone: the questions of the application that have a default answer (copy a file into the project...) are
     answered by the driver itself after each step, and the end of the request says "Decisions taken by default";
     ASK only for a value missing that no tool finds ([act alone](assistant-actions.md#act-alone));
-  - a step is checked by the code (tool of the task, required parameters), run as visible gestures, its result
-    goes into the next turn;
+  - a step is checked by the code (tool of the task, required parameters, not a save / opening / undo / deletion the
+    task does not ask), run as visible gestures, its result goes into the next turn;
+  - it stops as soon as the code sees the task done (no "what next?" after an import that worked);
+  - a change already done repeated again and again = nothing left to do: the task ends there (never a second attempt);
   - FAIL / DONE only after a step was tried; ASK after two steps; a task that only reads ends with ANSWER;
   - a continuation the task asks for ("add the video to the time lines") is a goal ticked by the code: DONE refused
     until done; one it does not ask for is told as NOT ASKED.

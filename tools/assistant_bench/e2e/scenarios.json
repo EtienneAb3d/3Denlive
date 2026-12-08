@@ -28,6 +28,14 @@
     {"id": "s04", "project": "board", "about": "a clip put on the audio line",
    "requests": [
     {"text": "Mets le clip Jasmine dans la timeline sur la ligne audio", "expect": ["A1:[^\\n]*Jasmine clip\\.mp4"]}
+   ]},
+  {"id": "s09", "project": "jasmine", "about": "the request of the user that was done in part: a 3D clip put on V1 with its fades, starting at the fade out of the clip of V2 (8 s, fades of 1 s: 7.0 s); the clip added once",
+   "requests": [
+    {"text": "Add the 3D clip to V1 with a 1s fade-in overlapping the V2 clip on its fade-out, and a 1s fade-out", "expect": ["V1:[^\\n]*3Denlive logo \\([^)\\n]*7\\.0-12\\.0 s[^)\\n]*fade in 1\\.0 s[^)\\n]*fade out 1\\.0 s", "V2:[^\\n]*Jasmine clip\\.mp4 \\([^)\\n]*0\\.0-8\\.0 s"], "forbid": ["3Denlive logo[^\\n]*3Denlive logo"]}
+   ]},
+  {"id": "s10", "project": "jasmine", "about": "the same request in French",
+   "requests": [
+    {"text": "Ajoute le clip 3D en V1 avec un fondu d'entrée d'une seconde qui chevauche le clip de V2 pendant son fondu de sortie, et un fondu de sortie d'une seconde", "expect": ["V1:[^\\n]*3Denlive logo \\([^)\\n]*7\\.0-12\\.0 s[^)\\n]*fade in 1\\.0 s[^)\\n]*fade out 1\\.0 s", "V2:[^\\n]*Jasmine clip\\.mp4 \\([^)\\n]*0\\.0-8\\.0 s"], "forbid": ["3Denlive logo[^\\n]*3Denlive logo"]}
    ]}
  ]
 }

@@ -103,6 +103,10 @@ class AssistantPlanner {
 		default boolean isPlace(String aPath) {
 			return false;
 		}
+		/** The media files of the project named aPlace (its medias, then the files of its folder); null: none (the bench) */
+		default List<AssistantInquiry.ProjectFile> projectFiles(String aPlace) {
+			return null;
+		}
 	}
 
 	AssistantPlanner(AssistantGUI aG) {
@@ -145,6 +149,10 @@ class AssistantPlanner {
 		public boolean isPlace(String aPath) {
 			java.io.File aF = AppDialog.typedPath(aPath);
 			return aF != null && aF.isDirectory();
+		}
+
+		public List<AssistantInquiry.ProjectFile> projectFiles(String aPlace) {
+			return AssistantInquiry.projectFiles(g.tde, aPlace);
 		}
 
 		public String screenshot() throws Exception {
@@ -320,7 +328,7 @@ class AssistantPlanner {
 		ACTIONS.put("add_background", "a plain color background under everything");
 		ACTIONS.put("add_color_clip", "make a NEW plain color clip (a color background) in the media list");
 		ACTIONS.put("add_to_timeline", "put a media of the media list (not yet on the time lines) on the time lines, on a line V1, V2...");
-		ACTIONS.put("move_clip", "move a clip ALREADY on the time lines to another line (V1, V2...), above / below another clip, or to another start time");
+		ACTIONS.put("move_clip", "move a clip ALREADY on the time lines to another line (V1, V2...), above / below another clip, or to another start time (also relative to another clip: after it, during its fade out, overlapping its end)");
 		ACTIONS.put("delete_clip", "delete or remove a clip");
 		ACTIONS.put("clip_time", "change the length of a clip on the time lines or where it ends: shorten it, limit it to N seconds, make it N seconds long, end it at N seconds, skip its beginning (not its start time on the time lines: that is a move)");
 		ACTIONS.put("cut_clip", "cut or split a clip at a time");
@@ -350,6 +358,78 @@ class AssistantPlanner {
 
 	/** Actions planned freely by the generative rounds (their windows, their many settings) */
 	static final Set<String> GENERATIVE = Set.of("render", "ai_generate", "find_files", "question", "other");
+
+	/**
+	 * THE PROCEDURE OF A TASK: its action gives, by the code, the tools it may use (the groups of cards), the tools that
+	 * end it and the effect that shows it done. The groups were chosen by the model (groupsFor(): 10 decisions, 30 s for an
+	 * import) and an import got the group "project", whose save_project_as the executor used after the import had worked:
+	 * the project of the user saved under the name of the project the video came from. An action not in this table (other,
+	 * a 3D model to build) or not sure (below MIN_ACTION_P) still gets its groups by the model, without the tools of OWNED_TOOLS.
+	 */
+	static final Map<String,List<String>> ACTION_GROUPS = Map.ofEntries(
+			Map.entry("open_project", List.of("project", "files")),
+			Map.entry("save_project", List.of("project")),
+			Map.entry("add_media", List.of("medias", "files")),
+			Map.entry("add_background", List.of("medias")),
+			Map.entry("add_color_clip", List.of("medias")),
+			Map.entry("add_to_timeline", List.of("medias", "timeline")),
+			Map.entry("move_clip", List.of("timeline")),
+			Map.entry("delete_clip", List.of("timeline")),
+			Map.entry("clip_time", List.of("timeline")),
+			Map.entry("cut_clip", List.of("timeline")),
+			Map.entry("fade", List.of("timeline")),
+			Map.entry("processor", List.of("effects")),
+			Map.entry("edit_3d", List.of("model3d")),
+			Map.entry("build_3d_model", List.of("model3d")),
+			Map.entry("render", List.of("render")),
+			Map.entry("ai_generate", List.of("ai")),
+			Map.entry("undo", List.of("project")),
+			Map.entry("find_files", List.of("files")));
+
+	/**
+	 * The tools that change something beyond the task that uses them (the project saved or opened, changes undone, a clip
+	 * deleted): only the action that IS them gets them; for any other task their cards are removed and a step of them is
+	 * refused by the code (outOfScope()). Never a save, an opening, an undo or a deletion the user did not ask.
+	 */
+	static final Map<String,Set<String>> OWNED_TOOLS = Map.of(
+			"save_project", Set.of("save_project", "save_project_as"),
+			"open_project", Set.of("open_project"),
+			"undo", Set.of("undo", "redo"),
+			"delete_clip", Set.of("delete_clip"));
+
+	/** The buttons (help keys) of the same kind, clicked by click / double_click: the action that may click them */
+	static final Map<String,String> GUARDED_KEYS = Map.of("SaveProject", "save_project", "OpenProject", "open_project",
+			"PackProject", "save_project", "Render", "render", "TrashClip", "delete_clip", "AddAI", "ai_generate");
+
+	/**
+	 * The groups of tools that start long work nobody asked for: only the action that is them gets them, also when the
+	 * groups are chosen by the model (a 3D model to build got [model3d, ai, effects]: the executor opened the AI
+	 * generators, "Text to 3D", and could not go on)
+	 */
+	static final Map<String,String> OWNED_GROUPS = Map.of("ai", "ai_generate", "render", "render");
+
+	/** The tools that ARE the action: once one succeeded with its effect seen (goalOf()), the task ends (AssistantExecutor.finished()) */
+	static final Map<String,Set<String>> END_TOOLS = Map.of(
+			"save_project", Set.of("save_project", "save_project_as"),
+			"open_project", Set.of("open_project"),
+			"undo", Set.of("undo"),
+			"delete_clip", Set.of("delete_clip"),
+			"add_media", Set.of("add_media"),
+			"add_color_clip", Set.of("add_color_clip"),
+			"add_background", Set.of("add_background"),
+			"add_to_timeline", Set.of("add_to_timeline"),
+			"build_3d_model", Set.of("build_3d_model"));
+
+	/** What the executor is told when it says DONE and the effect of the task is not seen */
+	static final Map<String,String> GOAL_TEXT = Map.of(
+			"add_media", "the file is not in the LIBRARY yet",
+			"build_3d_model", "no new 3D model in the LIBRARY yet",
+			"add_color_clip", "no new color clip in the LIBRARY yet",
+			"add_background", "no new clip on the TIME LINES yet",
+			"add_to_timeline", "no new clip on the TIME LINES yet",
+			"cut_clip", "the clip is not cut yet",
+			"delete_clip", "the clip is still on the TIME LINES",
+			"open_project", "the project is not open yet");
 
 	static final LinkedHashMap<String,String> LAYOUTS = new LinkedHashMap<String,String>();
 	static {
@@ -430,6 +510,14 @@ class AssistantPlanner {
 		String expectProject = null;
 		List<String> expectHas = new ArrayList<String>();
 		boolean expectGone = false;
+		//The steps add a media to the library: one media more in the state afterwards (an import, a 3D model built)
+		boolean expectMedia = false;
+		//The last verify() was decided by the code (expectMedia, expectProject, expectClip), not by the model: only then a
+		//change judged not the task is undone
+		boolean byCode = false;
+		//The clip the code already knows the task is about (a media put on the time lines by a task before: "overlap the 3D
+		//clip with the V2 clip" after "add the 3D clip to V1"), null: chosen by the decisions
+		String clipOf = null;
 		//The groups of tools the executor got, its attempts, why it is not done (a key of Assistant.Reason_<key> and its
 		//detail), the question it asked the user, the answer it gave
 		List<String> groups = new ArrayList<String>();
@@ -490,6 +578,9 @@ class AssistantPlanner {
 
 	//Last media added by the plan (a later part puts it on the time lines)
 	String addedMedia = null;
+	//The medias this request put on the time lines (-> their line): a later task that names one again means that clip,
+	//not a second one; the clips offered to the later tasks say it (clipsNow(), clip())
+	final LinkedHashMap<String,String> placedNow = new LinkedHashMap<String,String>();
 	//The parts of the request being done (a creation looks whether a later part puts it on the time lines)
 	List<Part> parts = new ArrayList<Part>();
 	//The processor set by the plan, to check
@@ -500,15 +591,19 @@ class AssistantPlanner {
 	 * 1. Plan: the request cut into tasks (one change each), the action of each by closed decisions, the list shown.
 	 * 2. Execute, task by task: a question is answered from the documentation (answer()); a task the code can resolve
 	 *    is done by its steps (steps(), doVerified(): the state of the project before / after); any other task is
-	 *    given ALONE to the executor (byExecutor(): its tools chosen by groups, one tool per turn).
-	 * 3. Control: a task whose effect is not in the state is judged on the results of its steps (partDone()), a task
-	 *    not done is tried again once by the executor, told what was done.
+	 *    given ALONE to the executor (byExecutor(), one tool per turn) under the procedure of its action: the tools of
+	 *    its action only (ACTION_GROUPS; a save, an opening, an undo, a deletion only for the action that is it,
+	 *    OWNED_TOOLS), ended as soon as the code sees it done (goalOf(), END_TOOLS).
+	 * 3. Control: a task whose effect is not in the state is judged on the results of its steps (partDone()) and
+	 *    reported when the judge doubts, never done again (its steps worked); a task the code could not do (a step
+	 *    failed, its change was not the task: redo()) is tried once by the executor, told what was done.
 	 * 4. Report: written by the code, never by the model: "Done", or "Done, except: <task> (<reason>)".
 	 * @return true when done (or stopped, or a question asked), false when the planner gives it to the generative
 	 * rounds whole (nothing planned)
 	 */
 	boolean run(String aPrompt) throws Exception {
 		addedMedia = null;
+		placedNow.clear();
 		toCheck.clear();
 		lookAtScreen();
 		//1. Plan
@@ -546,20 +641,22 @@ class AssistantPlanner {
 			if(g.stopRequested) {
 				return true;
 			}
-			if(aP.status == UNVERIFIED || (aP.status == NOT_DONE && aP.attempts == 0)) {
+			if(aP.status == UNVERIFIED || redo(aP)) {
 				showTasks(aParts, aP);
 			}
 			if(aP.status == UNVERIFIED) {
-				//Its effect is not in the state of the project (keys of a 3D clip, a setting): judged on its results
+				//Its effect is not in the state of the project (keys of a 3D clip, a setting): judged on its results. Not
+				//done again when the judge doubts (its steps worked: doing them again adds the change twice), reported
 				g.status(g.tde.gui.lngs.get("Assistant.Checking"));
 				aP.status = partDone(aP.text, aP.results.toString()) ? DONE : NOT_DONE;
 				if(aP.status == NOT_DONE) {
 					aP.reasonKey = "unchecked";
 				}
-				Assistant.log("CONTROL OF THE PART", aP.text+": "+(aP.status == DONE ? "done" : "NOT DONE")+"\n"+aP.results);
+				Assistant.log("CONTROL OF THE PART", aP.text+": "+(aP.status == DONE ? "done" : "NOT DONE (reported, not done again)")+"\n"+aP.results);
 			}
-			if(aP.status == NOT_DONE && aP.attempts == 0) {
-				//Done by the code and not done: once by the executor, told what was done
+			if(redo(aP)) {
+				//Done by the code and not done (a step failed, or nothing the task asks happened): once by the executor,
+				//told what was done
 				Assistant.log("PART DONE AGAIN BY THE EXECUTOR", aP.text);
 				aP.status = byExecutor(aP, aPrompt, null) ? DONE : NOT_DONE;
 				if(aP.question != null) {
@@ -575,6 +672,14 @@ class AssistantPlanner {
 		}
 		remember(aDone, null);
 		return true;
+	}
+
+	/**
+	 * A task done by the code is done again by the executor only when the code did not do it: a step failed, or its change
+	 * was not the task (undone). Never when its steps worked and only a judge doubts ("unchecked"): the change done twice
+	 */
+	static boolean redo(Part aP) {
+		return aP.status == NOT_DONE && aP.attempts == 0 && ("failed".equals(aP.reasonKey) || "nothing".equals(aP.reasonKey));
 	}
 
 	/**
@@ -633,10 +738,44 @@ class AssistantPlanner {
 		}
 		boolean aScripted = aP.after == null && !GENERATIVE.contains(aP.action) && aP.probs.getOrDefault(aP.action, 0.0) >= MIN_ACTION_P;
 		List<Map<String,Object>> aSteps = aScripted ? steps(aP, aPrompt) : null;
-		if(aSteps != null && !aSeen.add(String.valueOf(aSteps))) {
-			//The same steps as a task before (said twice by the split)
+		//Nothing to do: done by a task before (a placement said again)
+		if(aSteps != null && aSteps.isEmpty()) {
 			aP.status = DONE;
 			return;
+		}
+		if(aSteps != null && !aSeen.add(String.valueOf(aSteps))) {
+			//The same steps as a task before: said twice by the split (done), or this task asks something its action did
+			//not catch: "overlap the 3D clip with the V2 clip during its fade-out" got add_to_timeline, its steps were those of
+			//the task before, skipped, and the task was said done with nothing done. Its action decided again on the project
+			//of now, without the action that repeated; still nothing new: the executor, told what was done
+			if(sameAsBefore(aP, aPrevious, aPrompt)) {
+				Assistant.log("SAME TASK AS BEFORE", aP.text+" = "+aPrevious.text+": done by it");
+				aP.status = DONE;
+				return;
+			}
+			String aFirst = aP.action;
+			//What the steps of the first action expected (the clip, the media) no longer holds
+			aP.expectClip = null;
+			aP.expectHas.clear();
+			aP.expectGone = false;
+			aP.expectMedia = false;
+			aP.expectProject = null;
+			LinkedHashMap<String,String> aPoss = possible(aP.text, aPrompt, true);
+			aPoss.remove(aFirst);
+			aP.probs = decideBoth(shortState()+"\nRequest of the user: "+aPrompt+"\nTask: "+aP.text+"\nAlready done before for this request: "
+					+(aPrevious == null ? "" : aPrevious.results.toString().trim()), "Which action does this Task need (this Task only: what was done before is done)?", aPoss);
+			aP.action = top(aP.probs);
+			aSteps = aP.probs.getOrDefault(aP.action, 0.0) >= MIN_ACTION_P && !GENERATIVE.contains(aP.action) ? steps(aP, aPrompt) : null;
+			Assistant.log("ACTION DECIDED AGAIN", aP.text+": "+aFirst+" repeated the steps of a task before -> "+aP.action
+					+(aSteps == null ? " (not resolved: the executor)" : ""));
+			if(aSteps != null && !aSeen.add(String.valueOf(aSteps))) {
+				aSteps = null;
+			}
+			if(aSteps == null) {
+				aP.status = byExecutor(aP, aPrompt, aPrevious == null || aPrevious.results.length() == 0 ? null
+						: "Already done for the task before (not to do again): "+aPrevious.results.toString().trim()) ? DONE : NOT_DONE;
+				return;
+			}
 		}
 		if(aSteps == null) {
 			//Not a task the code resolves: the executor, alone with it (an aspect of a task before: told what was done)
@@ -801,6 +940,139 @@ class AssistantPlanner {
 		return aChosen;
 	}
 
+	/** The action a task is done under: its action when sure, else "other" (no tool of OWNED_TOOLS) */
+	static String scopeOf(Part aP) {
+		return aP.action != null && aP.probs != null && aP.probs.getOrDefault(aP.action, 0.0) >= MIN_ACTION_P ? aP.action : "other";
+	}
+
+	/** The groups of tools of a task: those of its action (ACTION_GROUPS), else chosen by the model (groupsFor()) */
+	List<String> groupsOf(Part aP,String aPrompt) throws Exception {
+		String aAction = scopeOf(aP);
+		List<String> aG = ACTION_GROUPS.get(aAction);
+		if(aG != null) {
+			Assistant.log("GROUPS OF TOOLS", aP.text+" -> "+aG+" (action "+aP.action+")");
+			return new ArrayList<String>(aG);
+		}
+		List<String> aL = new ArrayList<String>(groupsFor(aP.text, aPrompt));
+		if(aL.removeIf(x -> OWNED_GROUPS.containsKey(x) && !OWNED_GROUPS.get(x).equals(aAction))) {
+			Assistant.log("GROUPS OF TOOLS", aP.text+" -> "+aL+" (AI generators / rendering left out: not the action "+aAction+")");
+		}
+		if(aL.isEmpty()) {
+			aL.add("look");
+		}
+		return aL;
+	}
+
+	/** The cards of a task done under aAction: those of the tools of OWNED_TOOLS removed unless the action is theirs */
+	static List<AssistantCards.Card> scoped(List<AssistantCards.Card> aCards,String aAction) {
+		Set<String> aOwn = OWNED_TOOLS.getOrDefault(aAction, Set.of());
+		List<AssistantCards.Card> aL = new ArrayList<AssistantCards.Card>();
+		for(AssistantCards.Card aC : aCards) {
+			boolean aGuarded = OWNED_TOOLS.values().stream().anyMatch(s -> s.contains(aC.tool));
+			if(!aGuarded || aOwn.contains(aC.tool)) {
+				aL.add(aC);
+			}
+		}
+		return aL;
+	}
+
+	/**
+	 * Why a step is outside a task done under aAction (a save, an opening, an undo, a deletion, a rendering it does not
+	 * ask), null: allowed
+	 * @param aKeyOfId the help key of a control listed by its id (c12), null: not known (the bench)
+	 */
+	static String outOfScope(String aAction,Map<String,Object> aStep,java.util.function.Function<String,String> aKeyOfId) {
+		String aDo = String.valueOf(aStep.get("do"));
+		for(Map.Entry<String,Set<String>> aE : OWNED_TOOLS.entrySet()) {
+			if(aE.getValue().contains(aDo) && !aE.getKey().equals(aAction)) {
+				return "the task does not ask to "+aDo.replace('_', ' ');
+			}
+		}
+		if(aDo.equals("click") || aDo.equals("double_click")) {
+			Object aK = aStep.get("key");
+			String aKey = aK == null ? null : aK.toString().trim();
+			if(aKey == null && aStep.get("id") != null && aKeyOfId != null) {
+				aKey = aKeyOfId.apply(aStep.get("id").toString().trim());
+			}
+			String aOwner = aKey == null ? null : GUARDED_KEYS.get(aKey);
+			if(aOwner != null && !aOwner.equals(aAction)) {
+				return "the task does not ask for the button "+aKey;
+			}
+		}
+		if(aDo.equals("key") && !"delete_clip".equals(aAction)) {
+			String aKey = String.valueOf(aStep.get("key")).trim().toLowerCase();
+			Object aOn = aStep.get("on");
+			if((aKey.equals("delete") || aKey.equals("backspace")) && aOn != null && !aOn.toString().isBlank()) {
+				return "the task does not ask to delete";
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The effect that shows a task of aAction done, seen by the code from the state of now (null: none, the executor says
+	 * DONE): a media more in the library, a clip more on the time lines, a clip less, another project open
+	 */
+	java.util.function.BooleanSupplier goalOf(String aAction) throws Exception {
+		switch(aAction) {
+		case "add_media":
+		case "add_color_clip":
+		case "build_3d_model": {
+			int aN = world.medias().size();
+			return () -> count(() -> world.medias().size()) > aN;
+		}
+		case "add_background":
+		case "add_to_timeline":
+		case "cut_clip": {
+			int aN = world.clips().size();
+			return () -> count(() -> world.clips().size()) > aN;
+		}
+		case "delete_clip": {
+			int aN = world.clips().size();
+			return () -> {
+				int aNow = count(() -> world.clips().size());
+				return aNow >= 0 && aNow < aN;
+			};
+		}
+		case "open_project": {
+			String aName = world.projectName();
+			return () -> {
+				try {
+					String aNow = world.projectName();
+					return aNow != null && !aNow.equals(aName);
+				}
+				catch(Throwable t) {
+					return false;
+				}
+			};
+		}
+		}
+		return null;
+	}
+
+	/** The step of the steps done before (all succeeded) that uses a tool doing the action, null: none */
+	static String priorEnd(Map<Map<String,Object>,String> aPrior,Set<String> aEndTools) {
+		if(aPrior == null || aEndTools == null || aEndTools.isEmpty()) {
+			return null;
+		}
+		for(Map<String,Object> aStep : aPrior.keySet()) {
+			if(aEndTools.contains(String.valueOf(aStep.get("do")))) {
+				return AssistantGUI.describe(aStep);
+			}
+		}
+		return null;
+	}
+
+	/** A count read from the world, -1 when it cannot be read */
+	static int count(java.util.concurrent.Callable<Integer> aC) {
+		try {
+			return aC.call();
+		}
+		catch(Throwable t) {
+			return -1;
+		}
+	}
+
 	/** The application as the executor sees it */
 	class AppEnv implements AssistantExecutor.Env {
 		public String state() throws Exception {
@@ -851,30 +1123,8 @@ class AssistantPlanner {
 		return aP.getOrDefault("more", 0.0);
 	}
 
-	/**
-	 * A veto on a task the executor says done: the results show nothing of a part of the task. Only a very low value
-	 * counts (a yes and its contrary: on real sequences the judge never said "done" for a sequence cut short with a value
-	 * under 0.3, and said "not done" for a complete one only once in 9)
-	 */
-	boolean vetoed(String aTask,String aResults,String aStateNow) throws Exception {
-		if(aResults == null || aResults.isBlank()) {
-			return true;
-		}
-		String aS = "Task: "+aTask+"\nResults of the steps done:\n"+aResults;
-		//The project as it is now (a task that shows in it): the judge reads the media added in the library, the clip on its
-		//line, not only the words of a result (an import "done" in its result judged not done at 0.27 with the results alone)
-		if(aStateNow != null && !aStateNow.isBlank()) {
-			aS += "\nThe project now:\n"+(aStateNow.length() > 1500 ? aStateNow.substring(0, 1500) : aStateNow);
-		}
-		Map<String,Double> aY = ask("noul", aS, "Does every part of the task have a result that shows it done?", null, null);
-		Map<String,Double> aN = ask("noul", aS, "Does the task ask for something that no result shows yet?", null, null);
-		if(aY == null || aN == null) {
-			throw new Assistant.StoppedException();
-		}
-		return (aY.get("1")+1-aN.get("1"))/2 < VETO_P;
-	}
-
-	static final double VETO_P = 0.3;
+	//(No veto of a judge on a DONE of the executor any more: its second attempt, told "do what is missing", did steps nobody
+	//asked, after a first attempt that had worked. The effect of a task is checked by the code when it can be seen, goalOf())
 
 	//A continuation of a card is a goal above this (probed: asked 0.5 to 0.98, not asked 0.00 on 6 of 7 requests)
 	static final double CONTINUATION_P = 0.4;
@@ -899,28 +1149,55 @@ class AssistantPlanner {
 	/**
 	 * The core of a task given to the executor, free of the interface (the executor bench runs it on a simulated
 	 * application): the continuations the cards ask for are decided first and become goals of the task; then at most two
-	 * attempts, each controlled by the code. A task that changes something needs a gesture; a veto (vetoed()) makes the
-	 * executor go on once, told what the results do not show; its second DONE is accepted (two signals of the executor
-	 * against one noisy judge).
+	 * attempts, each controlled by the code. The procedure is that of the action of the task (aAction): its tools only
+	 * (a save, an opening, an undo, a deletion it does not ask refused by the code), it ends as soon as the code sees its
+	 * effect (goalOf(), END_TOOLS). A second attempt only when the first one did not do the task: a step failed, nothing
+	 * changed, or the effect of the task not seen; never after a DONE whose effect is seen or cannot be seen (a judge of
+	 * the results made it go on "for what is missing" and it did steps nobody asked).
 	 * @param aReadOnly the task only reads (the executor may ANSWER, nothing to control)
 	 */
 	Outcome controlled(String aTask,List<AssistantCards.Card> aCards,boolean aReadOnly,boolean aMayFailAtOnce,boolean aStateVisible,String aHint,AssistantExecutor.Env aEnv) throws Exception {
-		return controlled(aTask, aCards, aReadOnly, aMayFailAtOnce, aStateVisible, aHint, null, aEnv);
+		return controlled(aTask, null, aCards, aReadOnly, aMayFailAtOnce, aStateVisible, aHint, null, aEnv);
+	}
+
+	/** The bench: no action (no scope, no effect checked by the code) */
+	Outcome controlled(String aTask,List<AssistantCards.Card> aCards,boolean aReadOnly,boolean aMayFailAtOnce,boolean aStateVisible,String aHint,
+			Map<Map<String,Object>,String> aPrior,AssistantExecutor.Env aEnv) throws Exception {
+		return controlled(aTask, null, aCards, aReadOnly, aMayFailAtOnce, aStateVisible, aHint, aPrior, aEnv);
 	}
 
 	/**
 	 * @param aTask the task, with the request it comes from (withRequest()) or alone
+	 * @param aAction the action the task is done under (scopeOf()), null: none (the bench)
 	 * @param aPrior the steps already done for the task (step -> result), null: none
 	 */
-	Outcome controlled(String aTask,List<AssistantCards.Card> aCards,boolean aReadOnly,boolean aMayFailAtOnce,boolean aStateVisible,String aHint,
+	Outcome controlled(String aTask,String aAction,List<AssistantCards.Card> aCards,boolean aReadOnly,boolean aMayFailAtOnce,boolean aStateVisible,String aHint,
 			Map<Map<String,Object>,String> aPrior,AssistantExecutor.Env aEnv) throws Exception {
 		Outcome aO = new Outcome();
 		String aStateBefore = aStateVisible ? aEnv.state() : null;
 		AssistantExecutor.Spec aSpec = new AssistantExecutor.Spec();
 		aSpec.task = aTask;
-		aSpec.cards = aCards;
+		aSpec.cards = aAction == null ? aCards : scoped(aCards, aAction);
 		aSpec.readOnly = aReadOnly;
 		aSpec.mayFailAtOnce = aMayFailAtOnce;
+		if(aAction != null) {
+			java.util.function.Function<String,String> aKeyOfId = g == null || g.driver == null ? null : aId -> {
+				try {
+					return g.driver.ui(() -> {
+						Object aC = g.driver.ids.get(aId);
+						Object aK = aC instanceof org.eclipse.swt.widgets.Widget && !((org.eclipse.swt.widgets.Widget)aC).isDisposed()
+								? ((org.eclipse.swt.widgets.Widget)aC).getData(AssistantDriver.TIP_KEY) : null;
+						return aK == null ? null : aK.toString();
+					});
+				}
+				catch(Throwable t) {
+					return null;
+				}
+			};
+			aSpec.refuse = aStep -> outOfScope(aAction, aStep, aKeyOfId);
+			aSpec.reached = aReadOnly ? null : goalOf(aAction);
+			aSpec.endTools = END_TOOLS.getOrDefault(aAction, Set.of());
+		}
 		if(aPrior != null) {
 			for(Map.Entry<Map<String,Object>,String> aE : aPrior.entrySet()) {
 				aSpec.prior.add(new String[] {AssistantGUI.describe(aE.getKey()), aE.getValue(), "ok"});
@@ -933,11 +1210,7 @@ class AssistantPlanner {
 			aSpec.tried = aSpec.prior.size();
 		}
 		if(!aReadOnly) {
-			AssistantDossier aDossier = prepare(aTask, aEnv, aCards);
-			aSpec.knowledge = aDossier.knowledge;
-			aSpec.facts = aDossier.factsText();
-			aSpec.plan = aDossier.planText();
-			for(AssistantCards.Card aC : aCards) {
+			for(AssistantCards.Card aC : aSpec.cards) {
 				if(aC.then == null || aC.when == null || aC.only == null) {
 					continue;
 				}
@@ -953,6 +1226,18 @@ class AssistantPlanner {
 					aSpec.notAsked.add(aC.then.split("\\s+")[0]+": "+aC.only);
 				}
 			}
+			//The step that does the action already done (by the code, or by the attempt before) and nothing more asked:
+			//the task is done, never given again (the project created by save_project_as was saved again)
+			String aEndStep = priorEnd(aPrior, aSpec.endTools);
+			if(aEndStep != null && aSpec.goals.isEmpty()) {
+				Assistant.log("TASK ALREADY DONE", aTask+": "+aEndStep+" done before, nothing more asked: not given to the executor");
+				aO.done = true;
+				return aO;
+			}
+			AssistantDossier aDossier = prepare(aTask, aEnv, aSpec.cards);
+			aSpec.knowledge = aDossier.knowledge;
+			aSpec.facts = aDossier.factsText();
+			aSpec.plan = aDossier.planText();
 		}
 		AssistantExecutor aEx = new AssistantExecutor((s, u, imgs, tools, heads) -> brain.exec(s, u, imgs, tools, heads), aEnv);
 		String aH = aHint;
@@ -966,6 +1251,15 @@ class AssistantPlanner {
 			aO.attempts++;
 			aO.gestures += aR.gestures;
 			aO.results.append(aR.observations());
+			//The effect of the task seen by the code, its goals ticked: done, whatever the executor ended with (it may have
+			//failed on a step it did after the task)
+			boolean aSeen = !aReadOnly && aSpec.isReached() && AssistantExecutor.openGoals(aSpec, aR).isEmpty();
+			if(aSeen && aR.end != AssistantExecutor.End.STOPPED && aR.end != AssistantExecutor.End.ASK) {
+				aO.done = true;
+				aO.reasonKey = null;
+				aO.decided = aR.end == AssistantExecutor.End.DONE && aR.text != null && !aR.text.isBlank() ? aR.text : null;
+				return aO;
+			}
 			switch(aR.end) {
 			case STOPPED:
 				aO.stopped = true;
@@ -986,21 +1280,23 @@ class AssistantPlanner {
 					aO.reasonKey = "nothing";
 					aH = "Nothing was changed yet: do the task with the tools.";
 				}
+				else if(aSpec.reached != null) {
+					//Its effect can be seen and is not: not done (told what is not seen yet)
+					aO.reasonKey = "nothing";
+					aH = "The task is not done: "+GOAL_TEXT.getOrDefault(aAction, "its result is not in STATE yet")+".";
+				}
 				else if(aTry == 0 && aSpec.prior.isEmpty() && aStateBefore != null && aStateBefore.equals(aEnv.state())) {
 					//The task changes the project and the project did not change: a task not done (a move that only
 					//selected the clip)
 					aO.reasonKey = "unchecked";
 					aH = "Nothing changed in the project (STATE is the same as before): the task is not done yet. Use the right tool.";
 				}
-				else if(aTry > 0 || !vetoed(bare(aTask), aSpec.priorChanges()+aR.changes(), aEnv.state())) {
+				else {
+					//Its DONE after changes: done (its effect cannot be seen by the code)
 					aO.done = true;
 					aO.reasonKey = null;
 					aO.decided = aR.text == null || aR.text.isBlank() ? null : aR.text;
 					return aO;
-				}
-				else {
-					aO.reasonKey = "unchecked";
-					aH = "Something the task asks is not shown by the results of STEPS DONE yet: do what is missing, then DONE.";
 				}
 				break;
 			default:
@@ -1045,7 +1341,7 @@ class AssistantPlanner {
 
 
 	boolean byExecutor(Part aP,String aPrompt,String aHint) throws Exception {
-		aP.groups = groupsFor(aP.text, aPrompt);
+		aP.groups = groupsOf(aP, aPrompt);
 		List<AssistantCards.Card> aCards = AssistantCards.cardsOf(aP.groups);
 		if(aCards.isEmpty()) {
 			aCards = AssistantCards.cardsOf(List.of("controls", "look"));
@@ -1059,7 +1355,7 @@ class AssistantPlanner {
 		//the executor of the first one "create a project" did the import of the second too, then the control ran it again: the media
 		//imported twice. The tasks keep their details on their line (the split), the judges read the task alone (bare())
 		String aGiven = parts.size() > 1 ? aP.text : withRequest(aP.text, aPrompt);
-		Outcome aO = controlled(aGiven, aCards, aReadOnly, "other".equals(aP.action), aStateVisible, aHint, aP.stepsDone, new AppEnv());
+		Outcome aO = controlled(aGiven, scopeOf(aP), aCards, aReadOnly, "other".equals(aP.action), aStateVisible, aHint, aP.stepsDone, new AppEnv());
 		aP.attempts += aO.attempts;
 		aP.results.append(aO.results);
 		if(aO.decided != null && g.driver != null) {
@@ -1119,6 +1415,7 @@ class AssistantPlanner {
 	@SuppressWarnings("unchecked")
 	List<String> dryRun(String aPrompt) throws Exception {
 		addedMedia = null;
+		placedNow.clear();
 		toCheck.clear();
 		List<String> aL = new ArrayList<String>();
 		List<Part> aParts = plan(aPrompt);
@@ -1139,12 +1436,12 @@ class AssistantPlanner {
 				continue;
 			}
 			if(refersBefore(aP, aBefore) || aP.after != null || GENERATIVE.contains(aP.action) || aP.probs.getOrDefault(aP.action, 0.0) < MIN_ACTION_P) {
-				aL.add("executor["+String.join(",", groupsFor(aP.text, aPrompt))+"]: "+aP.text+" ("+aP.action+")");
+				aL.add("executor["+String.join(",", groupsOf(aP, aPrompt))+"]: "+aP.text+" ("+aP.action+")");
 				continue;
 			}
 			List<Map<String,Object>> aSteps = steps(aP, aPrompt);
 			if(aSteps == null) {
-				aL.add("executor["+String.join(",", groupsFor(aP.text, aPrompt))+"]: "+aP.text+" ("+aP.action+", not resolved)");
+				aL.add("executor["+String.join(",", groupsOf(aP, aPrompt))+"]: "+aP.text+" ("+aP.action+", not resolved)");
 				continue;
 			}
 			if(!aSeen.add(String.valueOf(aSteps))) {
@@ -1184,6 +1481,19 @@ class AssistantPlanner {
 	static final Set<String> SEEN_IN_STATE = Set.of("open_project", "save_project", "add_media", "add_background", "add_color_clip",
 			"add_to_timeline", "move_clip", "delete_clip", "cut_clip", "fade", "processor", "build_3d_model", "clip_time");
 
+	/** The medias of a state of shortState() */
+	static int mediaCount(String aState) {
+		java.util.regex.Matcher aM = Pattern.compile("(?m)^Medias:(.*)$").matcher(aState);
+		if(!aM.find()) {
+			return 0;
+		}
+		int aN = 0;
+		for(String aS : aM.group(1).split(";")) {
+			aN += aS.isBlank() ? 0 : 1;
+		}
+		return aN;
+	}
+
 	/** The lines of a state that are not in the other one */
 	static List<String> only(String aA,String aB) {
 		List<String> aL = new ArrayList<String>();
@@ -1213,6 +1523,13 @@ class AssistantPlanner {
 	 * V2": 0.41, the move undone)
 	 */
 	double verify(Part aPart,String aAction,String aTask,String aPrompt,String aBefore,String aAfter) throws Exception {
+		if(aPart != null) {
+			aPart.byCode = true;
+		}
+		if(aPart != null && aPart.expectMedia) {
+			//An import, a 3D model built: one media more in the library (known by the code)
+			return mediaCount(aAfter) > mediaCount(aBefore) ? 1 : 0;
+		}
 		if(aPart != null && aPart.expectProject != null) {
 			//The project named by the task is the one of the state: done, known by the code (the model judged "create a new
 			//project TestAssistant" 0.49 on "Project: new, never saved" -> "Project: TestAssistant.3De", then the control
@@ -1238,6 +1555,9 @@ class AssistantPlanner {
 				aFound |= aAll;
 			}
 			return aFound != aPart.expectGone ? 1 : 0;
+		}
+		if(aPart != null) {
+			aPart.byCode = false;
 		}
 		List<String> aGone = only(aBefore, aAfter), aNew = only(aAfter, aBefore);
 		if(aGone.isEmpty() && aNew.isEmpty()) {
@@ -1329,11 +1649,13 @@ class AssistantPlanner {
 			aP.status = aV < 0 ? UNVERIFIED : DONE;
 			return 1;
 		}
-		//Not clear: kept, judged at the control on the results of its steps. The change was undone at 0.49 ("add a 2D to 3D
-		//conversion to the clip": the processor just added, its depth map computed for minutes, undone then done again)
-		if(aV >= UNDO_BELOW) {
+		//Judged by the model only: never undone, kept and judged at the control on the results of its steps (reported when
+		//not confirmed, never done again). A change undone on the model's judgement: "add a 2D to 3D conversion" (0.49, its
+		//depth map computed for minutes, undone then done again), "create a 3D clip" (0.30: the 3D model built and saved,
+		//undone because "a clip" made the judge expect the time lines; then the executor started an AI generation)
+		if(!aP.byCode) {
 			aP.status = UNVERIFIED;
-			Assistant.log("VERIFICATION OF THE PART", "doubt ("+String.format(java.util.Locale.ROOT, "%.2f", aV)+" >= "+UNDO_BELOW+"): kept, judged at the control");
+			Assistant.log("VERIFICATION OF THE PART", "doubt of the model ("+String.format(java.util.Locale.ROOT, "%.2f", aV)+"): kept (a change is undone only when the code sees it wrong), judged at the control");
 			return 1;
 		}
 		int aN = g.driver.ui(() -> g.tde.gui.history.current)-aH0;
@@ -1347,9 +1669,6 @@ class AssistantPlanner {
 		return 0;
 	}
 
-	//A change judged "not the task" is undone only below this (a long computation lost, and done again, for a doubt)
-	static final double UNDO_BELOW = 0.3;
-
 	/** The second most probable action of a part, not a free plan and possible (null: none above 0.1) */
 	String secondAction(Part aP) {
 		String aBest = null;
@@ -1362,6 +1681,36 @@ class AssistantPlanner {
 			}
 		}
 		return aBest;
+	}
+
+	/** The most probable key of a distribution */
+	static String top(Map<String,Double> aP) {
+		String aBest = null;
+		for(Map.Entry<String,Double> aE : aP.entrySet()) {
+			if(aBest == null || aE.getValue() > aP.get(aBest)) {
+				aBest = aE.getKey();
+			}
+		}
+		return aBest;
+	}
+
+	/**
+	 * A task whose steps repeat those of the task before: the same thing said twice (the same words, or a choice between
+	 * "the same thing again" and "something more")
+	 */
+	boolean sameAsBefore(Part aP,Part aBefore,String aPrompt) throws Exception {
+		if(aBefore == null) {
+			return false;
+		}
+		if(sameWords(aP.text, aBefore.text)) {
+			return true;
+		}
+		LinkedHashMap<String,String> aOpts = new LinkedHashMap<String,String>();
+		aOpts.put("same", "the same thing as the task before, said again: nothing more to do");
+		aOpts.put("more", "something the task before did not do: another place, a start time, an overlap, a fade, another clip...");
+		String aB = best("Request of the user: "+aPrompt+"\nTask before: "+aBefore.text+"\nThis task: "+aP.text,
+				"What does this task ask, compared with the task before?", aOpts);
+		return "same".equals(aB);
 	}
 
 	/** The steps done, kept in the conversation (a next request refers to them) */
@@ -1698,11 +2047,13 @@ class AssistantPlanner {
 			default:
 				//Off by default: measured on the executor bench (4B 4 bits, 19 cases), a plan written before the results made it
 				//worse (the tools of the plan followed blindly): 9 / 19 with values, 7 / 19 tools only, 12 / 19 without
-				if("on".equals(System.getProperty("tde.assistantPlan"))) {
+				boolean aPlanOn = "on".equals(System.getProperty("tde.assistantPlan"));
+				if(aPlanOn) {
 					aPlan.write(aD, aCards, aState, aEnv.language());
 				}
 				aNext = null;
-				String aProblem = aD.plan.isEmpty() ? "the plan has no step" : aD.missing.isEmpty() ? null : String.join("; ", aD.missing);
+				//(the planner off: no plan is not a problem; it made the modules run again 6 times, about 5 s a task, for nothing)
+				String aProblem = aD.plan.isEmpty() && aPlanOn ? "the plan has no step" : aD.missing.isEmpty() ? null : String.join("; ", aD.missing);
 				if(aProblem != null) {
 					LinkedHashMap<String,String> aOpts = new LinkedHashMap<String,String>();
 					if(aCount.getOrDefault(MODULE_PROMPT, 0) < MODULE_MAX) {
@@ -1768,8 +2119,8 @@ class AssistantPlanner {
 			}
 			case "add_media": {
 				if(!fileNamed(aP.text) && !fileNamed(aPrompt)) {
-					//No file named (a project or a folder is): the executor finds the file
-					return null;
+					//No file named: a project (or a folder) named, its file chosen by the code; else the executor finds it
+					return projectImport(aCtx, aP);
 				}
 				String aPath = extract(aCtx, "the path or the name of the file, exactly as written");
 				if(aPath == null) {
@@ -1778,6 +2129,7 @@ class AssistantPlanner {
 				String aLayout = best(aCtx+"\nFile: "+aPath, "Which layout has the file?", LAYOUTS);
 				aL.add(step("add_media", "layout", aLayout, "path", aPath));
 				addedMedia = new java.io.File(aPath).getName();
+				aP.expectMedia = true;
 				return aL;
 			}
 			case "add_background":
@@ -1798,6 +2150,25 @@ class AssistantPlanner {
 					}
 					aName = best(aCtx, "Which media must be put on the time lines?", aMs);
 				}
+				if(placedNow.containsKey(aName)) {
+					//Put there by a task before ("Add the 3D clip to V1 with a 1s fade-in" then "overlap the 3D clip with the V2
+					//clip during its fade-out", both add_to_timeline): its clip is changed, not added a second time
+					Assistant.log("ALREADY PLACED BY THIS REQUEST", aP.text+": "+aName+" was put on the time lines by a task before: its clip is changed (move_clip)");
+					aP.probs = new LinkedHashMap<String,Double>(aP.probs);
+					aP.probs.put("move_clip", Math.max(aP.probs.getOrDefault("move_clip", 0.0), aP.probs.getOrDefault("add_to_timeline", 1.0)));
+					aP.action = "move_clip";
+					aP.clipOf = aName;
+					List<Map<String,Object>> aMoved = steps(aP, aPrompt);
+					//Nothing to move, no start, no fade: the placement said again ("place the Statue on this new line" after
+					//"add Statue on a new line below all the others"), done by the task before (empty: nothing to do); a place
+					//or a fade not resolved goes to the executor
+					String aT = taskOf(aCtx);
+					if(aMoved == null && !RELATIVE_WORDS.matcher(aT).find() && !FADE_IN_WORDS.matcher(aT).find() && !FADE_OUT_WORDS.matcher(aT).find()) {
+						Assistant.log("ALREADY PLACED BY THIS REQUEST", aP.text+": nothing more than its placement, done by the task before");
+						return new ArrayList<Map<String,Object>>();
+					}
+					return aMoved;
+				}
 				aL.addAll(onLine(aCtx, aName, aP));
 				return aL;
 			}
@@ -1805,14 +2176,14 @@ class AssistantPlanner {
 				//A media not on the time lines named as "the clip": put on the line asked
 				LinkedHashMap<String,String> aOff = new LinkedHashMap<String,String>();
 				for(Ent aMe : world.medias()) {
-					if(!aMe.used) {
+					if(!aMe.used && !placedNow.containsKey(aMe.name)) {
 						aOff.put(aMe.name, aMe.kind+", in the media list, NOT on the time lines");
 					}
 				}
-				if(!aOff.isEmpty()) {
+				if(!aOff.isEmpty() && aP.clipOf == null) {
 					LinkedHashMap<String,String> aAll = new LinkedHashMap<String,String>(aOff);
-					for(Ent aX : world.clips()) {
-						aAll.put(aX.label(), "on the time lines");
+					for(Ent aX : clipsNow()) {
+						aAll.put(aX.label(), placedNow.containsKey(aX.name) ? PLACED_NOTE : "on the time lines");
 					}
 					String aWho = best(aCtx, "Which clip or media is meant?", aAll);
 					if(aOff.containsKey(aWho)) {
@@ -1820,7 +2191,7 @@ class AssistantPlanner {
 						return aL;
 					}
 				}
-				Ent aC = clip(aCtx, "Which clip must be moved?");
+				Ent aC = aP.clipOf != null ? clipNamed(aP.clipOf) : movedClip(aCtx, "Which clip must be moved?");
 				if(aC == null) {
 					return null;
 				}
@@ -1846,15 +2217,21 @@ class AssistantPlanner {
 				for(int i = 0;i < Math.abs(aDelta);i++) {
 					aL.add(step("click", "key", aDelta > 0 ? "MoveClipUp" : "MoveClipDown"));
 				}
-				Double aS = number(aCtx, "the new start time of the clip in seconds (NONE when the task gives no time)");
+				Double aS = relativeStart(aCtx, aC.name);
+				if(aS == null) {
+					aS = number(aCtx, "the new start time of the clip in seconds (NONE when the task gives no time)");
+				}
 				if(aS != null && aS >= 0) {
 					aL.add(step("type", "key", "ClipStartTime", "text", clock(aS)));
 				}
+				List<String> aHas = new ArrayList<String>();
+				aL.addAll(fadesOf(aCtx, aC.name, aHas));
 				aP.expectClip = aC.name;
 				aP.expectHas.add(", line "+(aLines.containsKey(aTo) && !"same".equals(aTo) ? aTo : aC.line)+",");
 				if(aS != null && aS >= 0) {
 					aP.expectHas.add(String.format(java.util.Locale.ROOT, ", %.1f-", aS));
 				}
+				aP.expectHas.addAll(aHas);
 				//Nothing moved (the same line, no time): not a move (another kind of change: the generative rounds)
 				return aL.size() > 1 ? aL : null;
 			}
@@ -1895,7 +2272,7 @@ class AssistantPlanner {
 				return aL;
 			}
 			case "clip_time": {
-				Ent aC = clip(aCtx, "Which clip must be changed?");
+				Ent aC = movedClip(aCtx, "Which clip must be changed?");
 				if(aC == null) {
 					return null;
 				}
@@ -1903,10 +2280,20 @@ class AssistantPlanner {
 				aKinds.put("ClipDuration", "the length of the clip: shorten it, limit it to N seconds, make it N seconds long");
 				aKinds.put("ClipEndTime", "the time of the montage where the clip ends: end at N seconds");
 				aKinds.put("ClipShift", "skip the beginning of the media: the clip starts N seconds inside its media (trim the beginning)");
+				//Its start on the time lines (a move: also here, the task "overlap the end of the video by 3 seconds" split from
+				//"add the 3D clip to V1" was taken for a change of its end)
+				aKinds.put("ClipStartTime", "where the clip starts on the time lines: at N seconds, or relative to another clip (after it, during its fade out, overlapping its end)");
 				String aKind = best(aCtx, "What does the task change about the clip?", aKinds);
-				Double aS = number(aCtx, "the value in seconds");
+				Double aS = "ClipStartTime".equals(aKind) ? relativeStart(aCtx, aC.name) : null;
+				if(aS == null) {
+					aS = number(aCtx, "ClipStartTime".equals(aKind) ? "the new start time of the clip in seconds" : "the value in seconds");
+				}
 				if(aS == null || aS < 0) {
 					return null;
+				}
+				if("ClipStartTime".equals(aKind)) {
+					aP.expectClip = aC.name;
+					aP.expectHas.add(", line "+aC.line+String.format(java.util.Locale.ROOT, ", %.1f-", aS));
 				}
 				aL.add(step("select_clip", "name", aC.name, "line", aC.line));
 				aL.add(step("type", "key", aKind, "text", clock(aS)));
@@ -1928,6 +2315,64 @@ class AssistantPlanner {
 				return aL;
 		}
 		return null;
+	}
+
+	//Files of a project offered to the choice of the file to import, at most
+	static final int IMPORT_CHOICES = 12;
+
+	/**
+	 * The import of a file of another project ("import the main clip of the project Demos/Remix"), resolved by the code:
+	 * the project named read without opening it (AssistantInquiry.projectFiles()), the file chosen among its media files
+	 * (kind, duration, original or made by the application, used in its montage or not: a closed choice), its layout taken
+	 * from the project (else chosen), ONE step add_media, verified by the code (a media more). Before, the executor did it
+	 * with the cards of its groups: it imported the file, then saved the project of the user under the name of the other
+	 * project (save_project_as name=Demos/Remix). Null: no project named or nothing to import (the executor).
+	 */
+	List<Map<String,Object>> projectImport(String aCtx,Part aP) throws Exception {
+		String aPlace = null;
+		java.util.regex.Matcher aM = PLACE_NAMED.matcher(aP.text);
+		while(aM.find() && aPlace == null) {
+			String aT = aM.group().replaceAll("[.,;:!?)\\]]+$", "");
+			if(!aT.isEmpty() && world.isPlace(aT)) {
+				aPlace = aT;
+			}
+		}
+		if(aPlace == null) {
+			return null;
+		}
+		List<AssistantInquiry.ProjectFile> aFiles = world.projectFiles(aPlace);
+		if(aFiles == null || aFiles.isEmpty()) {
+			return null;
+		}
+		LinkedHashMap<String,String> aOpts = new LinkedHashMap<String,String>();
+		Map<String,AssistantInquiry.ProjectFile> aByPath = new HashMap<String,AssistantInquiry.ProjectFile>();
+		for(AssistantInquiry.ProjectFile aF : aFiles) {
+			if(aOpts.size() >= IMPORT_CHOICES) {
+				break;
+			}
+			aOpts.putIfAbsent(aF.path, aF.describe());
+			aByPath.putIfAbsent(aF.path, aF);
+		}
+		String aPath = aOpts.size() == 1 ? aOpts.keySet().iterator().next()
+				: best(aCtx+"\nThe media files of the project "+aPlace+":", "Which file of the project does the task ask to import?", aOpts);
+		AssistantInquiry.ProjectFile aF = aByPath.get(aPath);
+		if(aF == null) {
+			return null;
+		}
+		String aLayout = aF.layout;
+		if(aLayout == null) {
+			aLayout = "sound".equals(aF.kind) ? "sound" : best(aCtx+"\nFile: "+aF.path, "Which layout has the file?", LAYOUTS);
+		}
+		if("left_right".equals(aLayout)) {
+			//Two files, one per eye: the executor (its file chooser)
+			return null;
+		}
+		Assistant.log("IMPORT FROM A PROJECT", aP.text+" -> "+aF.path+" ("+aF.describe()+", layout "+aLayout+")");
+		List<Map<String,Object>> aL = new ArrayList<Map<String,Object>>();
+		aL.add(step("add_media", "layout", aLayout, "path", aF.path));
+		addedMedia = aF.file.getName();
+		aP.expectMedia = true;
+		return aL;
 	}
 
 	/** A processor: the clip, the processor, then its setting (direction, amplitude, value simulated when possible) */
@@ -2086,14 +2531,178 @@ class AssistantPlanner {
 			aOn = aLine;
 		}
 		aL.add(step("add_to_timeline", "name", aName));
-		Double aS = number(aCtx, "the start time of the clip in seconds (NONE when the task gives no time)");
+		placedNow.put(aName, aOn != null ? aOn : aPre+"1");
+		//Its start: relative to another clip (after it, during its fade out...) or a time said; then its fades said in the
+		//same task (the new clip is the selected one: its panel shown)
+		Double aS = relativeStart(aCtx, aName);
+		if(aS == null) {
+			aS = number(aCtx, "the start time of the clip in seconds (NONE when the task gives no time)");
+		}
 		if(aS != null && aS >= 0) {
 			aL.add(step("type", "key", "ClipStartTime", "text", clock(aS)));
 		}
+		List<String> aHas = new ArrayList<String>();
+		aL.addAll(fadesOf(aCtx, aName, aHas));
 		//Where it must be after the steps (checked on the state by the code)
 		if(aP != null && aOn != null && aP.expectClip == null) {
 			aP.expectClip = aName;
 			aP.expectHas.add(", line "+aOn+",");
+			if(aS != null && aS >= 0) {
+				aP.expectHas.add(String.format(java.util.Locale.ROOT, ", %.1f-", aS));
+			}
+			aP.expectHas.addAll(aHas);
+		}
+		return aL;
+	}
+
+	//The words of a task that places a clip relative to another one (the split writes English)
+	static final Pattern RELATIVE_WORDS = Pattern.compile("\\b(overlap\\w*|cross-?fad\\w*|after|following|follows?|right after|at the end of|ends?|join\\w*|chain\\w*|transition)\\b", Pattern.CASE_INSENSITIVE);
+	static final Pattern FADE_IN_WORDS = Pattern.compile("\\bfade[- ]?in\\b|\\bfades? in\\b|\\bfading in\\b|\\bappears? (gradually|slowly|progressively)", Pattern.CASE_INSENSITIVE);
+	static final Pattern FADE_OUT_WORDS = Pattern.compile("\\bfade[- ]?out\\b|\\bfades? out\\b|\\bfading out\\b|\\bdisappears? (gradually|slowly|progressively)", Pattern.CASE_INSENSITIVE);
+	//At most this many other clips offered as the reference of a relative start
+	static final int RELATIVE_CLIPS = 6;
+	//The place chosen by the last relativeStart() ("fade out of <clip>"...), null: none; read by fadesOf(): the fade out
+	//of the other clip named as the place is not a fade out of the clip placed
+	String relativeKey = null;
+	//Below this probability the model rejects the clip placed by the request as the clip a relative place moves
+	static final double MOVED_PLACED_P = 0.3;
+
+	/**
+	 * The clip a task moves or changes. A task that places a clip relative to another one, after a part of the request
+	 * put a media on the time lines: "overlap the 3D clip with V2 clip during V2's fade-out" gave the clip of V2, the
+	 * reference, as the clip to move (0.98 / 0.999); the direction is then chosen between the two concrete sentences
+	 * (the placed clip relative to the one chosen, or the reverse). That choice follows the order of its options (0.92
+	 * / 0.95 for the first one, "overlap the end of the video by 3 seconds" split from "Add the 3D clip to V1"): the clip
+	 * the request just placed, the one it describes, is kept unless the model rejects it (below MOVED_PLACED_P)
+	 */
+	Ent movedClip(String aCtx,String aQuestion) throws Exception {
+		Ent aC = clip(aCtx, aQuestion);
+		if(aC == null || placedNow.containsKey(aC.name) || !RELATIVE_WORDS.matcher(taskOf(aCtx)).find()) {
+			return aC;
+		}
+		for(Ent aP : clipsNow()) {
+			if(!placedNow.containsKey(aP.name) || aP.audio != aC.audio) {
+				continue;
+			}
+			LinkedHashMap<String,String> aDir = new LinkedHashMap<String,String>();
+			aDir.put(aP.name, "the task places "+aP.name+" ("+aP.kind+", "+PLACED_NOTE+") relative to "+aC.name+" ("+aC.kind+"): "+aP.name+" is moved");
+			aDir.put(aC.name, "the task places "+aC.name+" ("+aC.kind+") relative to "+aP.name+" ("+aP.kind+"): "+aC.name+" is moved");
+			Map<String,Double> aPr = decideBoth(aCtx, "Which clip does the task place relative to the other one?", aDir);
+			boolean aPlaced = aPr.getOrDefault(aP.name, 0.0) >= MOVED_PLACED_P;
+			Assistant.log("CLIP PLACED RELATIVE TO ANOTHER", taskOf(aCtx)+": "+(aPlaced ? aP.name : aC.name)+" is moved "+aPr);
+			if(aPlaced) {
+				return aP;
+			}
+		}
+		return aC;
+	}
+
+	/** The task (its English line) of a context "Request...\nTask: ..." */
+	static String taskOf(String aCtx) {
+		Matcher aM = Pattern.compile("Task: (.*)").matcher(aCtx);
+		return aM.find() ? aM.group(1) : aCtx;
+	}
+
+	/** The fade out of a clip, from its entry of the state ("fade out 1.0 s"), 0: none */
+	static double fadeOut(Ent aC) {
+		Matcher aM = Pattern.compile("fade out ([\\d.]+) s").matcher(aC.extra == null ? "" : aC.extra);
+		return aM.find() ? Double.parseDouble(aM.group(1)) : 0;
+	}
+
+	/**
+	 * The start of the clip aName placed relative to another clip of the time lines, computed by the code: right after it,
+	 * during its fade out (a cross-fade: the start of that fade), or overlapping its end by the seconds said. Asked only
+	 * when the task has the words of such a place; null: none. "Add the 3D clip to V1 with a 1s fade-in overlapping the
+	 * V2 clip on its fade-out" put the clip at 0 s: no step knew a start relative to another clip
+	 */
+	Double relativeStart(String aCtx,String aName) throws Exception {
+		relativeKey = null;
+		if(!RELATIVE_WORDS.matcher(taskOf(aCtx)).find()) {
+			return null;
+		}
+		LinkedHashMap<String,String> aOpts = new LinkedHashMap<String,String>();
+		Map<String,Double> aStarts = new HashMap<String,Double>();
+		Map<String,Double> aEnds = new HashMap<String,Double>();
+		aOpts.put("none", "no place relative to another clip");
+		int aN = 0;
+		for(Ent aX : world.clips()) {
+			if(aX.name.equals(aName) || aX.audio || ++aN > RELATIVE_CLIPS) {
+				continue;
+			}
+			String aWho = aX.name+" (line "+aX.line+String.format(java.util.Locale.ROOT, ", %.1f-%.1f s", aX.start, aX.end)+")";
+			String aK = "after "+aX.label();
+			aOpts.put(aK, "it starts right after "+aWho+" ends, at "+fmt1(aX.end)+" s");
+			aStarts.put(aK, aX.end);
+			double aFo = fadeOut(aX);
+			if(aFo > 0) {
+				aK = "fade out of "+aX.label();
+				aOpts.put(aK, "it starts when "+aWho+" begins its fade out, at "+fmt1(aX.end-aFo)+" s: both overlap during that fade (a cross-fade)");
+				aStarts.put(aK, aX.end-aFo);
+			}
+			aK = "overlap of "+aX.label();
+			aOpts.put(aK, "it overlaps the end of "+aWho+" by a number of seconds said in the task");
+			aEnds.put(aK, aX.end);
+		}
+		if(aOpts.size() == 1) {
+			return null;
+		}
+		String aB = best(aCtx, "Where does the task put the start of the clip "+aName+"?", aOpts);
+		relativeKey = aB;
+		Double aS = aStarts.get(aB);
+		if(aS == null && aEnds.containsKey(aB)) {
+			Double aO = number(aCtx, "how many seconds the clip overlaps the end of the other clip");
+			aS = aO == null || aO < 0 ? null : Math.max(0, aEnds.get(aB)-aO);
+		}
+		Assistant.log("START RELATIVE TO A CLIP", taskOf(aCtx)+": "+aB+" -> "+(aS == null ? "none" : fmt1(aS)+" s"));
+		return aS;
+	}
+
+	/** Seconds with one decimal, as the state writes the times of the clips ("19.0") */
+	static String fmt1(double aS) {
+		return String.format(java.util.Locale.ROOT, "%.1f", aS);
+	}
+
+	/**
+	 * The fades of the clip aName said in the same task as its placement ("add the 3D clip to V1 with a 1s fade-in": the
+	 * fade was lost, the task being one action): typed into the clip panel of the clip selected. A fade of ANOTHER clip
+	 * named in the task ("overlapping the V2 clip on its fade-out") is not one of its own: the clip of the fade chosen
+	 * among the clips (a yes / no "does the task give the clip X ITSELF a fade in?" said no, 0.14, to "Add the 3D clip to
+	 * V1 with a 1s fade-in")
+	 * @param aHas what the state shows then ("fade in 1.0 s"), added
+	 */
+	List<Map<String,Object>> fadesOf(String aCtx,String aName,List<String> aHas) throws Exception {
+		List<Map<String,Object>> aL = new ArrayList<Map<String,Object>>();
+		String aTask = taskOf(aCtx);
+		String[][] aKinds = {{"ClipFadeIn", "fade in", FADE_IN_WORDS.pattern()}, {"ClipFadeOut", "fade out", FADE_OUT_WORDS.pattern()}};
+		for(String[] aK : aKinds) {
+			Matcher aWords = Pattern.compile(aK[2], Pattern.CASE_INSENSITIVE).matcher(aTask);
+			int aCount = 0;
+			while(aWords.find()) {
+				aCount++;
+			}
+			if(aCount == 0) {
+				continue;
+			}
+			//The start put on the fade out of another clip: one fade out of the task is that place ("on its fade-out"); a
+			//second one is the fade out of the clip placed ("..., and a 1s fade-out"), without a question
+			boolean aPlace = "ClipFadeOut".equals(aK[0]) && relativeKey != null && relativeKey.startsWith("fade out of ");
+			if(aPlace && aCount == 1) {
+				continue;
+			}
+			LinkedHashMap<String,String> aWhose = new LinkedHashMap<String,String>();
+			aWhose.put(aName, "the clip this task puts on the time lines or changes");
+			for(Ent aX : clipsNow()) {
+				if(!aX.name.equals(aName) && aWhose.size() <= RELATIVE_CLIPS) {
+					aWhose.put(aX.label(), "another clip of the time lines");
+				}
+			}
+			if(!aPlace && aWhose.size() > 1 && !aName.equals(best(aCtx, "The task speaks of a "+aK[1]+": the "+aK[1]+" of which clip?", aWhose))) {
+				continue;
+			}
+			Double aD = number(aCtx, "the duration of the "+aK[1]+" of the clip "+aName+" in seconds (1 when none is said)");
+			double aV = aD == null || aD <= 0 ? 1 : aD;
+			aL.add(step("type", "key", aK[0], "text", clock(aV)));
+			aHas.add(aK[1]+" "+fmt1(aV)+" s");
 		}
 		return aL;
 	}
@@ -2385,6 +2994,9 @@ class AssistantPlanner {
 		aBuild.put("add_to_timeline", aOnLines ? "true" : "false");
 		List<Map<String,Object>> aL = new ArrayList<Map<String,Object>>();
 		aL.add(aBuild);
+		//Checked by the code: the new 3D model in the library (the model judged "3Denlive logo (3D model, not on the time
+		//lines)" not to be "create a 3D clip" and it was undone)
+		aP.expectMedia = true;
 		return aL;
 	}
 
@@ -2570,16 +3182,16 @@ class AssistantPlanner {
 
 	/** The same among the clips of a kind of media (kind(): "3D model"...; null: all) */
 	Ent clip(String aCtx,String aQuestion,String aKind) throws Exception {
-		List<Ent> aCs = world.clips();
+		List<Ent> aCs = clipsNow();
 		if(aKind != null) {
-			aCs.removeIf(c -> !c.kind.startsWith(aKind));
+			aCs.removeIf(c -> c.kind == null || !c.kind.startsWith(aKind));
 		}
 		if(aCs.isEmpty()) {
 			return null;
 		}
 		LinkedHashMap<String,String> aOpts = new LinkedHashMap<String,String>();
 		for(Ent aC : aCs) {
-			aOpts.put(aC.label(), "");
+			aOpts.put(aC.label(), placedNow.containsKey(aC.name) ? PLACED_NOTE : "");
 		}
 		String aK = best(aCtx, aQuestion, aOpts);
 		for(Ent aC : aCs) {
@@ -2588,6 +3200,52 @@ class AssistantPlanner {
 			}
 		}
 		return aCs.get(0);
+	}
+
+	//What the clips put on the time lines by a task before of this request are, in the choices of the later tasks ("add a
+	//2-second fade-in at the start" after "add the 3D logo to V1": no clip named, the one just placed)
+	static final String PLACED_NOTE = "just put on the time lines by this request";
+
+	/**
+	 * The clips of the time lines, with those this request put there and that the world does not show yet (the plan of
+	 * the bench, dryRun(), does not change its project: at their line, times unknown)
+	 */
+	List<Ent> clipsNow() throws Exception {
+		List<Ent> aCs = world.clips();
+		for(Map.Entry<String,String> aE : placedNow.entrySet()) {
+			boolean aSeen = false;
+			for(Ent aC : aCs) {
+				aSeen |= aC.name.equals(aE.getKey());
+			}
+			if(aSeen) {
+				continue;
+			}
+			Ent aC = new Ent(aE.getKey());
+			for(Ent aMe : world.medias()) {
+				if(aMe.name.equals(aC.name)) {
+					aC.kind = aMe.kind;
+				}
+			}
+			aC.line = aE.getValue();
+			for(Ent aTL : world.lines()) {
+				if(aTL.name.equals(aC.line)) {
+					aC.audio = aTL.audio;
+					aC.index = aTL.index;
+				}
+			}
+			aCs.add(aC);
+		}
+		return aCs;
+	}
+
+	/** The clip of that name among clipsNow(), null: none */
+	Ent clipNamed(String aName) throws Exception {
+		for(Ent aC : clipsNow()) {
+			if(aC.name.equals(aName)) {
+				return aC;
+			}
+		}
+		return null;
 	}
 
 	/** A short text taken from the task (a generation of a few tokens), null when the model says NONE */

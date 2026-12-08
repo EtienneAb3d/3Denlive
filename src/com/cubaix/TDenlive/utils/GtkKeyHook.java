@@ -54,7 +54,10 @@ public class GtkKeyHook {
 				init();
 			}
 			handler = aHandler;
-			MemorySegment aWindow = (MemorySegment)getToplevel.invokeExact(MemorySegment.ofAddress(aShell.handle));
+			// Widget.handle (GtkWidget*) exists only in the SWT of GTK: read by reflection, so that the class compiles with the
+			// SWT of any platform (run_3De.sh compiles with the one of the machine)
+			long aHandle = aShell.getClass().getField("handle").getLong(aShell);
+			MemorySegment aWindow = (MemorySegment)getToplevel.invokeExact(MemorySegment.ofAddress(aHandle));
 			if(aWindow.address() == 0) {
 				return;
 			}

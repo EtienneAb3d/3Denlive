@@ -19,6 +19,7 @@
   - 4B: 13.5 / 11 GB
   - 2B: 7 / 7 GB, also on the CPU
   - 8B 4 bits: 10.5 GB, 4B 4 bits: 7 GB, 2B 4 bits: 4.5 GB (NVIDIA only; same files as the full model)
+    - listed only with NVIDIA; a 4-bit model of the settings on a Mac / without NVIDIA = the full model loaded
 - A full model chosen that does not fit in the free GPU memory: its 4-bit version loaded instead (said in the discussion).
 - Quality measured (requests right of 100): 4B 82, 8B 80, 4B 4 bits 79, 8B 4 bits 75, 2B 4 bits 72, 2B 65.
 - NVIDIA: memory of several cards added up (model spread).

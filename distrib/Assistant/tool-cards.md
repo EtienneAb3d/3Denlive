@@ -6,8 +6,10 @@ table of contents of the README). Editable: the changes are taken at the next re
 
 Format of a card (`## id`, then lines `- key: value`):
 
-- `group`: the groups it belongs to (comma separated). The orchestrator chooses the groups of a task, the executor
-  gets the cards of those groups only.
+- `group`: the groups it belongs to (comma separated). The groups of a task come from its action (import: medias,
+  files; effect: effects...; chosen by the orchestrator only for an action it does not know); the executor gets the
+  cards of those groups only. The cards that save, open, undo, delete or render are given (and allowed) only to the
+  task of that action ([do only the task](assistant-actions.md#do-only-the-task)).
 - `tool`: the name of the tool (default: the id). The grammar of the executor only allows these names.
 - `card`: THE line the executor reads: the tool, its parameters, what it does, one example. About 300 characters at most.
 - `after`: what the executor reads as a note after the card (one line).
@@ -283,8 +285,8 @@ technical ones; no section of documentation copied here (the long recipes stay i
 ## project
 
 - group: files, medias
-- card: project name=<project name or path, as written in the task> — read a saved project WITHOUT searching and without opening it: its medias and its ORIGINAL media files with their paths. Use it whenever the task names a project. To import a video of that project: then add_media path=<an ORIGINAL file>.
-- after: add_media path=<the original file of that result> layout=2d.
+- card: project name=<project name or path, as written in the task> — read a saved project WITHOUT searching and without opening it: the files its montage uses and its original files, with their paths. Use it whenever the task names a project. To import a video of that project: then add_media path=<the file the task means>.
+- after: add_media path=<the file USED IN THE MONTAGE for "the main video", an ORIGINAL file for "the original"> layout=2d.
 
 ## file_info
 

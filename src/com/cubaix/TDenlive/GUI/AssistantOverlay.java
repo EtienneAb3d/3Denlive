@@ -193,10 +193,11 @@ public class AssistantOverlay {
 		return shell != null && !shell.isDisposed() && shell.isVisible();
 	}
 
-	//The window transparent pixel by pixel (macOS): the background of the panel at BACK_ALPHA (60 % transparent, 40 % opaque),
-	//the messages (questions / answers) opaque, the steps and the bar half transparent
+	//The window transparent pixel by pixel (macOS): the background of the panel at BACK_ALPHA (very slightly transparent: 90 %
+	//opaque; at 40 %, a white veil over the light gray interface could not be seen, the panel looked fully transparent), the
+	//messages (questions / answers) opaque, the backing of the steps and the bar drawn over it
 	boolean perPixel = false;
-	static final int BACK_ALPHA = 102;
+	static final int BACK_ALPHA = 230;
 	static final int STEP_ALPHA = 200;
 	static final int BAR_ALPHA = 225;
 

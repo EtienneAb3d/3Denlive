@@ -100,9 +100,17 @@ public class ExecBench {
 					continue;
 				}
 				aCur[0] = (String)aC.get("state");
+				//The action of the task, as the orchestrator decides it (none: "other" behavior of the older cases): its
+				//groups of tools, as in the application (AssistantPlanner.groupsOf()), else those of the case
+				String aAction = (String)aC.get("action");
 				List<String> aGroups = new ArrayList<String>();
-				for(Object aG : (List<Object>)aC.get("groups")) {
-					aGroups.add(aG.toString());
+				if(aAction != null && AssistantPlanner.ACTION_GROUPS.containsKey(aAction)) {
+					aGroups.addAll(AssistantPlanner.ACTION_GROUPS.get(aAction));
+				}
+				else {
+					for(Object aG : (List<Object>)aC.get("groups")) {
+						aGroups.add(aG.toString());
+					}
 				}
 				List<AssistantCards.Card> aCards = AssistantCards.cardsOf(aGroups);
 				List<Map<String,Object>> aScript = (List<Map<String,Object>>)(Object)(aC.get("script") == null ? List.of() : aC.get("script"));
@@ -110,7 +118,7 @@ public class ExecBench {
 				AssistantExecutor.Env aEnv = new AssistantExecutor.Env() {
 					final Map<Object,Integer> used = new LinkedHashMap<Object,Integer>();
 					public String state() {
-						return (String)aC.get("state");
+						return aCur[0];
 					}
 					public String controls() {
 						return null;
@@ -130,6 +138,7 @@ public class ExecBench {
 							if(aR.get("fail") != null) {
 								throw new AssistantExecutor.StepFailed((String)aR.get("fail"));
 							}
+							aCur[0] = after(aCur[0], aR);
 							return (String)aR.get("result");
 						}
 						return "done";
@@ -155,7 +164,7 @@ public class ExecBench {
 						aPrior.put(AssistantGUI.stepLine((String)aPm.get("step")), (String)aPm.get("result"));
 					}
 				}
-				AssistantPlanner.Outcome aR = aPlanner.controlled((String)aC.get("task"), aCards, aReadOnly, Boolean.TRUE.equals(aC.get("other")), false, null, aPrior, aEnv);
+				AssistantPlanner.Outcome aR = aPlanner.controlled((String)aC.get("task"), aAction, aCards, aReadOnly, Boolean.TRUE.equals(aC.get("other")), false, null, aPrior, aEnv);
 				aTurns += aR.attempts;
 				Map<String,Object> aExp = (Map<String,Object>)aC.get("expect");
 				StringBuilder aSeq = new StringBuilder();
@@ -200,5 +209,37 @@ public class ExecBench {
 		System.out.println(String.format("=== %s executor: %d / %d cases right; %.1f s a case, %.1f attempts a case",
 				aModelId, aOk, aN, aN == 0 ? 0 : (System.currentTimeMillis()-aT0)/1000.0/aN, aN == 0 ? 0 : (double)aTurns/aN));
 		System.exit(0);
+	}
+
+	/**
+	 * The project after a tool of the script that succeeded, so that the effect of a task can be seen by the code as in
+	 * the application (AssistantPlanner.goalOf()): "media" = a media added to the library (not on the time lines),
+	 * "clip" = "V1: name (kind, a-b s)" put on that line, "removeClip" = the clip of that name taken away
+	 */
+	static String after(String aState,Map<String,Object> aR) {
+		String aS = aState;
+		if(aR.get("media") != null) {
+			aS = aS.replaceFirst("(?m)^(LIBRARY \\(.*\\):)( empty)?$",
+					"$1\n- "+java.util.regex.Matcher.quoteReplacement((String)aR.get("media"))+" [not on the time lines]");
+		}
+		if(aR.get("clip") != null) {
+			String aClip = (String)aR.get("clip");
+			String aLine = aClip.substring(0, aClip.indexOf(':')), aWhat = aClip.substring(aClip.indexOf(':')+1).trim();
+			java.util.regex.Matcher aM = java.util.regex.Pattern.compile("(?m)^"+aLine+":(.*)$").matcher(aS);
+			if(aM.find()) {
+				String aNow = aM.group(1).trim();
+				aS = aS.substring(0, aM.start())+aLine+": "+(aNow.equals("empty") ? "" : aNow+" ")+aWhat+";"+aS.substring(aM.end());
+			}
+			else {
+				aS = aS.replaceFirst("(?m)^(TIME LINES.*)$", "$1\n"+java.util.regex.Matcher.quoteReplacement(aLine+": "+aWhat+";"));
+			}
+			String aName = aWhat.substring(0, aWhat.indexOf(" (")).trim();
+			aS = aS.replaceFirst("(?m)^(- "+java.util.regex.Pattern.quote(aName)+" \\(.*\\)) \\[not on the time lines\\]$", "$1");
+		}
+		if(aR.get("removeClip") != null) {
+			aS = aS.replaceFirst(java.util.regex.Pattern.quote((String)aR.get("removeClip"))+" \\([^;]*\\);[ \\t]?", "");
+			aS = aS.replaceAll("(?m)^([VA]\\d+):[ \\t]*$", "$1: empty");
+		}
+		return aS;
 	}
 }

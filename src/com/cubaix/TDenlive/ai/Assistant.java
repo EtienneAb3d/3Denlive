@@ -230,6 +230,13 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		}
 		Choice aC;
 		Model aForced = byId(aWanted);
+		if(aForced != null && aForced.quant > 0 && !quantPossible()) {
+			//A 4-bit model chosen on a machine without NVIDIA (bitsandbytes): the same model in full precision. On Apple
+			//Silicon its 4 bits were ignored by the script, the full model loaded with the memory of the 4 bits (0)
+			//checked, and named "4 bits" in the reports
+			System.out.println("AI assistant: "+aForced.label()+" needs NVIDIA, "+fullOf(aForced).label()+" instead");
+			aForced = fullOf(aForced);
+		}
 		if(!hasPython()) {
 			aC = new Choice(null, NO_PYTHON);
 		}
@@ -385,6 +392,27 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			}
 		}
 		return null;
+	}
+
+	/** The model of full precision of a 4-bit one (the same files); itself when it is of full precision */
+	public static Model fullOf(Model aM) {
+		if(aM.quant == 0) {
+			return aM;
+		}
+		for(Model aF : MODELS) {
+			if(aF.quant == 0 && aF.dir.equals(aM.dir)) {
+				return aF;
+			}
+		}
+		return aM;
+	}
+
+	/**
+	 * The 4-bit models can run on this machine: bitsandbytes needs CUDA (an NVIDIA GPU whose driver runs CUDA 12,
+	 * DepthEstimator.useGpuRuntime(), cached), never on a Mac
+	 */
+	public static boolean quantPossible() {
+		return !isMac() && DepthEstimator.useGpuRuntime();
 	}
 
 	/** The 4-bit version of a model of full precision (the same files), null: none */

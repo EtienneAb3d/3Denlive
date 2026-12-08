@@ -31,7 +31,9 @@ General rules: [act alone: decide by default](assistant-actions.md#act-alone),
   - Loading (wait cursor). [Video: message "preparing a working copy" with only OK → closed with OK.]
   - Done of the window of the medias clicked. The work copy is made in the background (the next steps wait for it).
   - END: window of the medias CLOSED, media in the LIBRARY only (not on the time lines). Nothing left to click.
-  - Import from another project: `project name=P` (read only, nothing opens), then `add_media path=<original file>`.
+  - Import from another project: ONE step `add_media path=<file of P>`, the file chosen by the application from P
+    (read, never opened nor saved): its main video = the one its montage uses, "the original" = its original file.
+    Same END. By hand: `project name=P` first.
 - `add_color_clip color=C`: palette window → color typed → Create. END: window closed, color clip in the LIBRARY.
 - `add_background color=C`: color clip, then on V1 (a line added below when V1 is used), duration = the montage.
   END: no window open, clip on V1.

@@ -246,7 +246,19 @@ public class SettingsGUI {
 		}
 		aModels.add(aAuto);
 		aModels.select(0);
-		com.cubaix.TDenlive.ai.Assistant.Model[] aMs = com.cubaix.TDenlive.ai.Assistant.MODELS;
+		//The 4-bit models only where they run (NVIDIA): elsewhere the same model in full precision is loaded
+		java.util.List<com.cubaix.TDenlive.ai.Assistant.Model> aList = new java.util.ArrayList<>();
+		boolean aQuant = com.cubaix.TDenlive.ai.Assistant.quantPossible();
+		for(com.cubaix.TDenlive.ai.Assistant.Model aM : com.cubaix.TDenlive.ai.Assistant.MODELS) {
+			if(aM.quant == 0 || aQuant) {
+				aList.add(aM);
+			}
+		}
+		com.cubaix.TDenlive.ai.Assistant.Model[] aMs = aList.toArray(new com.cubaix.TDenlive.ai.Assistant.Model[0]);
+		//A 4-bit model of the configuration not offered here: shown as its model of full precision (what choose() loads)
+		com.cubaix.TDenlive.ai.Assistant.Model aCfg = com.cubaix.TDenlive.ai.Assistant.byId(tde.config.aiAssistantModel);
+		String aCfgId = aCfg == null ? tde.config.aiAssistantModel
+				: (aQuant ? aCfg : com.cubaix.TDenlive.ai.Assistant.fullOf(aCfg)).id;
 		//The model advised for this machine (the best measured that fits in its free GPU memory): marked
 		com.cubaix.TDenlive.ai.Assistant.Model aAdvised = com.cubaix.TDenlive.ai.Assistant.advised();
 		for(int m = 0;m < aMs.length;m++) {
@@ -258,7 +270,7 @@ public class SettingsGUI {
 							: tde.gui.lngs.get("Config.AssistantToDownload").replace("%SIZE%",
 									com.cubaix.TDenlive.depth.DepthModel.gb(aM.weights())))
 					+(aM == aAdvised ? " "+tde.gui.lngs.get("Config.AssistantAdvised") : ""));
-			if(aM.id.equalsIgnoreCase(tde.config.aiAssistantModel)) {
+			if(aM.id.equalsIgnoreCase(aCfgId)) {
 				aModels.select(m+1);
 			}
 		}

@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # End to end test of the AI assistant on the REAL application, as a person would use it: the interface open on a virtual
-# X display (Xvnc :99, nothing on your screen), a reference project of e2e/projects opened, each request typed into the
+# screen (nothing on your screens: Linux, a virtual X display Xvnc :99; macOS, a virtual display of CoreGraphics made by
+# mac/virtual_display.m, removed at the end), a reference project of e2e/projects opened, each request typed into the
 # chat, the assistant driving the interface with its real model and its screenshots, then the state of the project checked.
 #
 #   tools/assistant_bench/run_e2e.sh <scenario id> [more ids...]      (scenarios: e2e/scenarios.json)
 #
 # Everything is isolated in a temporary home (your 3De.conf copied, the models linked, the project copied): your projects and
 # your logs are not touched. Report and screens: log/e2e/<scenario>.txt, <scenario>_<n>_before|after.png, 3De.log of the run.
-# Needs the model installed (as the benches) and Xvnc + ImageMagick (import).
+# Needs the model installed (as the benches); Linux: Xvnc + ImageMagick (import); macOS: clang (Command Line Tools) and the
+# Screen Recording permission of the application that runs this script (Terminal, VS Code), as the assistant itself.
+# macOS: the application of the test becomes the active one (its windows on the virtual screen): do not type meanwhile.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BENCH="$ROOT/tools/assistant_bench"
@@ -25,14 +28,33 @@ if [ -z "${E2E_NO_BUILD:-}" ]; then
 fi
 [ -f "$BUILD/com/cubaix/TDenlive/GUI/ScenarioMain.class" ] || { echo "Compilation failed" >&2; exit 1; }
 
-# The virtual display
-DISP="${E2E_DISPLAY:-:99}"
-if [ ! -S "/tmp/.X11-unix/X${DISP#:}" ]; then
-	Xvnc "$DISP" -geometry 1920x1080 -depth 24 -SecurityTypes None -localhost >/dev/null 2>&1 &
-	for i in $(seq 1 50); do [ -S "/tmp/.X11-unix/X${DISP#:}" ] && break; sleep 0.2; done
+# The virtual screen
+if [ "$(uname)" = Darwin ]; then
+	CONFIG="$( [ "$(uname -m)" = arm64 ] && echo MacSilicon || echo MacIntel )"
+	VD="$BUILD/virtual_display"
+	[ -x "$VD" ] && [ "$VD" -nt "$BENCH/mac/virtual_display.m" ] || \
+		clang -fobjc-arc -framework Foundation -framework CoreGraphics "$BENCH/mac/virtual_display.m" -o "$VD" || { echo "virtual_display: build failed" >&2; exit 1; }
+	"$VD" 1920 1080 > "$BUILD/screen.txt" 2>&1 &
+	VDP=$!
+	trap 'kill $VDP 2>/dev/null || true' EXIT
+	for i in $(seq 1 50); do grep -q '^SCREEN' "$BUILD/screen.txt" 2>/dev/null && break; sleep 0.2; done
+	read -r _ _ SX SY SW SH < <(grep '^SCREEN' "$BUILD/screen.txt") || { echo "no virtual screen: $(cat "$BUILD/screen.txt")" >&2; exit 1; }
+	echo "virtual screen: ${SW}x${SH} at ${SX},${SY}"
+	PLATFORM_ENV=()
+	PLATFORM_OPTS=(-XstartOnFirstThread "-Dtde.e2eScreen=$SX,$SY,$SW,$SH")
+else
+	CONFIG=Linux
+	DISP="${E2E_DISPLAY:-:99}"
+	if [ ! -S "/tmp/.X11-unix/X${DISP#:}" ]; then
+		Xvnc "$DISP" -geometry 1920x1080 -depth 24 -SecurityTypes None -localhost >/dev/null 2>&1 &
+		for i in $(seq 1 50); do [ -S "/tmp/.X11-unix/X${DISP#:}" ] && break; sleep 0.2; done
+	fi
+	PLATFORM_ENV=(DISPLAY="$DISP" GTK_OVERLAY_SCROLLING=0 GDK_BACKEND=x11)
+	PLATFORM_OPTS=()
 fi
 
-JAVA="$ROOT/JVMs/Linux/bin/java"
+JAVA="$ROOT/JVMs/$CONFIG/bin/java"
+[ -x "$JAVA" ] || { echo "No Java in JVMs/$CONFIG: run ./Install-Dev.sh --jvm-only $CONFIG" >&2; exit 1; }
 STATUS=0
 for ID in "$@"; do
 	PROJECT=$(python3 -c "import json,sys; print([s['project'] for s in json.load(open('$BENCH/e2e/scenarios.json'))['scenarios'] if s['id']=='$ID'][0])")
@@ -43,9 +65,9 @@ for ID in "$@"; do
 	cp -r "$BENCH/e2e/projects/$PROJECT" "$E/home/3Denlive/$PROJECT"
 	for F in "$ROOT"/distrib/*; do ln -s "$F" "$E/distrib/$(basename "$F")"; done
 	( cd "$E/distrib" && \
-	  HOME="$E/home" DISPLAY="$DISP" GTK_OVERLAY_SCROLLING=0 GDK_BACKEND=x11 \
-	  "$JAVA" -XX:MaxRAMPercentage=50 --enable-native-access=ALL-UNNAMED -Duser.home="$E/home" ${E2E_JAVA_OPTS:-} \
-		-cp "$BUILD:$ROOT/src:$ROOT/distrib/*:$ROOT/distrib/Linux/swt.jar" -Djava.library.path="$ROOT/distrib/Linux/lib" \
+	  env HOME="$E/home" ${PLATFORM_ENV[@]+"${PLATFORM_ENV[@]}"} \
+	  "$JAVA" ${PLATFORM_OPTS[@]+"${PLATFORM_OPTS[@]}"} -XX:MaxRAMPercentage=50 --enable-native-access=ALL-UNNAMED -Duser.home="$E/home" ${E2E_JAVA_OPTS:-} \
+		-cp "$BUILD:$ROOT/src:$ROOT/distrib/*:$ROOT/distrib/$CONFIG/swt.jar" -Djava.library.path="$ROOT/distrib/$CONFIG/lib" \
 		com.cubaix.TDenlive.GUI.ScenarioMain "$BENCH/e2e/scenarios.json" "$E/home/3Denlive/$PROJECT/$PROJECT.3De" \
 		"$OUT/$ID.txt" "$OUT" "$ID" > "$OUT/$ID.3De.log" 2>&1 ) || STATUS=1
 	cp "$E/log/Assistant.log" "$OUT/$ID.Assistant.log" 2>/dev/null || true

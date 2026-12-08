@@ -25,7 +25,12 @@ import com.cubaix.TDenlive.ai.Assistant;
  * gestures of a user (Env.run), its result goes into the next turn; a step already done is not done again, a step that
  * failed is not tried again as it is.</li>
  * <li>DONE is refused by the code while a goal of the checklist is open.</li>
- * <li>it stops at DONE, FAIL, ASK, ANSWER, after MAX_TURNS turns, after MAX_FAILS failed steps or when it repeats itself.</li>
+ * <li>a step outside the task (Spec.refuse: a save, an opening, an undo, a deletion, a rendering the task does not ask) is
+ * refused by the code, not run.</li>
+ * <li>the task ends as soon as the code sees it done (Spec.endTools, Spec.reached): the executor is not asked what to do
+ * next (after an import that had worked it saved the project).</li>
+ * <li>it stops at DONE, FAIL, ASK, ANSWER, after MAX_TURNS turns, after MAX_FAILS failed steps or when it repeats itself
+ * (a change that succeeded, repeated beyond MAX_REPEATS: nothing left to do, DONE; a selection or a failed step: FAIL).</li>
  * </ul>
  */
 public class AssistantExecutor {
@@ -128,6 +133,30 @@ public class AssistantExecutor {
 		public final List<String[]> prior = new ArrayList<String[]>();
 		/** Steps tried by the attempts before: DONE and FAIL are allowed at the first turn (STEP only forced it to repeat a step) */
 		public int tried = 0;
+		/**
+		 * The steps the task must not do, checked by the code before they run: why (a save, an opening, an undo, a deletion
+		 * or a rendering the task does not ask), null = allowed; this field null: no check. The import of a video saved the
+		 * project of the user under another name: nothing asked a save, the executor had the card of the save.
+		 */
+		public java.util.function.Function<Map<String,Object>,String> refuse = null;
+		/** The effect of the task seen by the code (a media more in the library, a clip more on the time lines...); null: none */
+		public java.util.function.BooleanSupplier reached = null;
+		/**
+		 * The tools that ARE the task (add_media for an import): once one of them succeeded, its effect seen (reached) and no
+		 * goal open, the task is done and the executor stops there, whatever it would do next (it went on after an import
+		 * that had worked and saved the project)
+		 */
+		public java.util.Set<String> endTools = java.util.Set.of();
+
+		/** The effect of the task is seen (false: no check, or not seen) */
+		public boolean isReached() {
+			try {
+				return reached != null && reached.getAsBoolean();
+			}
+			catch(Throwable t) {
+				return false;
+			}
+		}
 
 		/** The results of the prior steps that changed something, as the judges read them */
 		public String priorChanges() {
@@ -311,6 +340,23 @@ public class AssistantExecutor {
 			}
 		}
 		return aOpen;
+	}
+
+	/**
+	 * The task is done after a successful step of aTool, seen by the code: no goal open, the tool is one that IS the task
+	 * (endTools) with its effect seen when it has one (reached), or the effect seen whatever the tool (an import done by
+	 * clicks), and no window of the application left open (the executor closes it first)
+	 */
+	boolean finished(Spec aSpec,Result aR,String aTool) throws Exception {
+		if(!openGoals(aSpec, aR).isEmpty()) {
+			return false;
+		}
+		boolean aEnd = aSpec.endTools.contains(aTool) ? aSpec.reached == null || aSpec.isReached() : aSpec.isReached();
+		if(!aEnd) {
+			return false;
+		}
+		String aWin = env.controls();
+		return aWin == null || aWin.isBlank();
 	}
 
 	//The turn in preparation comes with the image of the window (image 1)
@@ -504,10 +550,36 @@ public class AssistantExecutor {
 				}
 				continue;
 			}
+			//A step outside the task (a save, an opening, an undo, a deletion, a rendering it does not ask): refused by the code
+			String aOut = aSpec.refuse == null ? null : aSpec.refuse.apply(aStep);
+			if(aOut != null) {
+				String aMsg = "NOT DONE, not part of this task: "+aOut+". Do only what the task asks; when it is done: DONE.";
+				Assistant.log("EXECUTOR STEP OUTSIDE THE TASK", aDesc+": "+aOut);
+				aLog.add(new String[] {aDesc, aMsg, "failed"});
+				aR.log.add(new String[] {aDesc, aMsg, "failed"});
+				if(++aFails >= MAX_FAILS) {
+					aR.end = End.FAILED;
+					aR.text = aMsg;
+					return aR;
+				}
+				continue;
+			}
 			String aSig = signature(aStep);
 			if(aSpec.done.containsKey(aSig) || aFailed.containsKey(aSig)) {
 				//The same step again: not done again, its result said
 				if(++aRepeats > MAX_REPEATS) {
+					//Again and again a change that succeeded: it has nothing else to do, the task is done as far as it goes (a
+					//FAIL sent the task to a second attempt that did it all again: "turn the 3D logo..., then back to its
+					//place" ended with its last key repeated). A selection repeated, a step that failed: not done. The
+					//effect of a task the code can see is checked by the orchestrator (controlled(): not seen = not done)
+					String aTool = String.valueOf(aStep.get("do"));
+					if(aSpec.done.containsKey(aSig) && !aFailed.containsKey(aSig) && !isRead(aTool) && !aTool.startsWith("select_")
+							&& aR.gestures+aSpec.tried > 0 && openGoals(aSpec, aR).isEmpty()) {
+						Assistant.log("EXECUTOR", "repeats a change already done ("+aDesc+"): nothing left to do, end of the task");
+						aR.end = End.DONE;
+						aR.text = "";
+						return aR;
+					}
 					aR.end = End.FAILED;
 					aR.text = "it repeats itself";
 					return aR;
@@ -525,6 +597,13 @@ public class AssistantExecutor {
 				aR.log.add(new String[] {aDesc, aResult, "ok"});
 				if(!isRead(String.valueOf(aStep.get("do")))) {
 					aR.gestures++;
+					//The task done, seen by the code: it ends here (the procedure is the task, nothing after it)
+					if(finished(aSpec, aR, String.valueOf(aStep.get("do")))) {
+						Assistant.log("EXECUTOR", "the task is done (its effect seen by the code after "+aDesc+"): end of the task");
+						aR.end = End.DONE;
+						aR.text = "";
+						return aR;
+					}
 				}
 			}
 			catch(StepFailed e) {

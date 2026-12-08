@@ -183,5 +183,35 @@
       "Mountain": "Mountain/Mountain.3De",
       "Holidays": "Holidays/Holidays.3De"
     }
+  },
+  "jasmine": {
+    "name": "TestAssistant",
+    "medias": [
+      {
+        "name": "Jasmine clip.mp4",
+        "kind": "video, 2D"
+      },
+      {
+        "name": "3Denlive logo",
+        "kind": "3D model, 3D"
+      }
+    ],
+    "lines": [
+      "V1",
+      "V2",
+      "A1"
+    ],
+    "clips": [
+      {
+        "name": "Jasmine clip.mp4",
+        "line": "V2",
+        "start": 0,
+        "end": 20,
+        "extra": "fade in 1.0 s, fade out 1.0 s"
+      }
+    ],
+    "projects": {
+      "TestAssistant": "TestAssistant/TestAssistant.3De"
+    }
   }
 }

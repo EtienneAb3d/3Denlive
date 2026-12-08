@@ -275,23 +275,14 @@ public class AssistantInquiry {
 	}
 
 	/**
-	 * What another project (or this one) holds, read from its file without opening it ("name": a project of the
-	 * folder of the projects, as listed in the state, or a path): its medias (kind, name, file, duration, how many
-	 * references in its montages), the renderings of its montages, and the media files of its folder, so that the
-	 * model finds "the video of the project X" and adds it with add_media (its path)
+	 * The project file named aName: a project of the folder of the projects (its name, exact then contained), else a path (a
+	 * .3De file, or a folder holding one); null: none
 	 */
-	String project(Map<String,Object> aStep) throws AssistantDriver.StepException {
-		String aName = str(aStep, "name");
-		if(aName == null || aName.isEmpty()) {
-			aName = str(aStep, "path");
-		}
-		if(aName == null || aName.isEmpty()) {
-			throw new AssistantDriver.StepException("\"name\" missing: the name of the project (see the state) or its path");
-		}
+	static File findProject(TDenlive aTDe,String aName) {
 		File aFile = null;
 		String aL = aName.toLowerCase().replaceAll("[.]3de$", "");
 		File aContains = null;
-		for(File aF : tde == null ? new ArrayList<File>() : OpenProjectGUI.projectsOf(tde)) {
+		for(File aF : aTDe == null ? new ArrayList<File>() : OpenProjectGUI.projectsOf(aTDe)) {
 			String aN = aF.getName().replaceAll("(?i)[.]3de$", "").toLowerCase();
 			if(aN.equals(aL)) {
 				aFile = aF;
@@ -306,12 +297,173 @@ public class AssistantInquiry {
 		}
 		if(aFile == null) {
 			File aP = AppDialog.typedPath(aName);
-			if(aP.isDirectory()) {
+			if(aP != null && aP.isDirectory()) {
+				//The project of the folder: the one named as the folder, else the latest saved
 				File[] aIn = aP.listFiles((d, n) -> n.toLowerCase().endsWith(".3de"));
-				aP = aIn != null && aIn.length > 0 ? aIn[0] : aP;
+				File aBest = null;
+				for(File aX : aIn == null ? new File[0] : aIn) {
+					boolean aNamed = aX.getName().replaceAll("(?i)[.]3de$", "").equalsIgnoreCase(aP.getName());
+					boolean aBestNamed = aBest != null && aBest.getName().replaceAll("(?i)[.]3de$", "").equalsIgnoreCase(aP.getName());
+					if(aBest == null || (aNamed && !aBestNamed) || (aNamed == aBestNamed && aX.lastModified() > aBest.lastModified())) {
+						aBest = aX;
+					}
+				}
+				aP = aBest != null ? aBest : aP;
 			}
-			aFile = aP.isFile() ? aP : null;
+			aFile = aP != null && aP.isFile() ? aP : null;
 		}
+		return aFile;
+	}
+
+	/** The same file whatever the way its path is written */
+	static String canon(File aF) {
+		try {
+			return aF.getCanonicalPath();
+		}
+		catch(Throwable t) {
+			return aF.getAbsolutePath();
+		}
+	}
+
+	/** A media file of another project, for the code that chooses the file to import (AssistantPlanner) */
+	static class ProjectFile {
+		File file;
+		//The path as typed in the windows of files (relative to ~/3Denlive inside it)
+		String path;
+		//video, image, sound
+		String kind;
+		//Its layout in the project (add_media: 2d, parallel, crossed, left_right, anaglyph, sound); null: a file of its folder
+		//that is not a media of the project
+		String layout = null;
+		//What made it (madeBy()), null: an original
+		String madeBy = null;
+		//Its references in the montages of the project, -1: not a media of the project
+		int refs = -1;
+		//Its duration, -1: not known
+		double seconds = -1;
+
+		/** The file as an option of a choice: what it is, where it comes from, whether the project uses it */
+		String describe() {
+			StringBuilder aSB = new StringBuilder(kind);
+			if(seconds >= 0) {
+				aSB.append(String.format(java.util.Locale.ROOT, ", %.1f s", seconds));
+			}
+			aSB.append(", ").append(madeBy == null ? "original file (filmed or brought by the user)" : madeBy);
+			aSB.append(refs < 0 ? ", in the folder of the project, not one of its medias"
+					: refs == 0 ? ", a media of the project not used in its montage" : ", used in the montage of the project ("+refs+" time(s))");
+			return aSB.toString();
+		}
+	}
+
+	/**
+	 * The media files of a project (the medias of a file: videos, images, sounds, with their layout and use in its montage),
+	 * then the other media files of its folder and sub-folders (not made by the application first); null: no such project
+	 */
+	static List<ProjectFile> projectFiles(TDenlive aTDe,String aName) {
+		File aFile = findProject(aTDe, aName);
+		if(aFile == null) {
+			return null;
+		}
+		String aXml;
+		try {
+			aXml = new String(Files.readAllBytes(aFile.toPath()), StandardCharsets.UTF_8);
+		}
+		catch(Throwable t) {
+			return null;
+		}
+		File aDir = aFile.getParentFile();
+		List<ProjectFile> aL = new ArrayList<ProjectFile>();
+		java.util.Set<String> aSeen = new java.util.HashSet<String>();
+		java.util.regex.Matcher aM = MEDIA_BLOCK.matcher(aXml);
+		while(aM.find()) {
+			String aTag = aM.group(1), aB = aM.group(2);
+			if(!aTag.equals("StereoMovie") && !aTag.equals("StereoImage") && !aTag.equals("AudioMedia")) {
+				continue;
+			}
+			String aPath = tag(aB, "pathL");
+			if(aPath == null || aPath.isEmpty() || aPath.equals("null")) {
+				continue;
+			}
+			File aF = new File(aPath);
+			if(!aF.isAbsolute()) {
+				aF = new File(aDir, aPath);
+			}
+			if(!aF.isFile() || !aSeen.add(canon(aF))) {
+				continue;
+			}
+			ProjectFile aP = new ProjectFile();
+			aP.file = aF;
+			aP.path = AppDialog.shownPath(aF);
+			aP.kind = aTag.equals("AudioMedia") ? "sound" : kind(aF);
+			String aR = tag(aB, "pathR");
+			String aStereo = tag(aB, "stereo");
+			if(aTag.equals("AudioMedia")) {
+				aP.layout = "sound";
+			}
+			else if("1".equals(aStereo)) {
+				aP.layout = "crossed";
+			}
+			else if("2".equals(aStereo)) {
+				aP.layout = "parallel";
+			}
+			else if(aR != null && !aR.isEmpty() && !aR.equals("null") && !aR.equals(aPath)) {
+				aP.layout = "left_right";
+			}
+			else {
+				aP.layout = tag(aB, "anaglyph") != null ? "anaglyph" : "2d";
+			}
+			String aUID = tag(aB, "UID");
+			aP.refs = aUID == null ? 0 : Math.max(0, aXml.split(Pattern.quote(aUID), -1).length-2);
+			aP.madeBy = madeBy(aDir, aF, tag(aB, "montageUID") != null);
+			try {
+				String aDur = tag(aB, "durationMS");
+				aP.seconds = aDur == null ? -1 : Long.parseLong(aDur)/1000.0;
+			}
+			catch(NumberFormatException e) {
+				aP.seconds = -1;
+			}
+			aL.add(aP);
+		}
+		//The other media files of its folder: the originals first
+		List<ProjectFile> aMade = new ArrayList<ProjectFile>();
+		for(String aSub : new String[] {"", "AI", "Montages", "Clips", "Snapshots", "Rendered"}) {
+			File[] aFs = new File(aDir, aSub).listFiles();
+			if(aFs == null) {
+				continue;
+			}
+			Arrays.sort(aFs);
+			for(File aX : aFs) {
+				String aK = kind(aX);
+				if(aX.isFile() && ("video".equals(aK) || "image".equals(aK) || "sound".equals(aK))
+						&& !aX.getName().contains("_3De_") && !aX.getName().contains("_3eDepthMap") && aSeen.add(canon(aX))) {
+					ProjectFile aP = new ProjectFile();
+					aP.file = aX;
+					aP.path = AppDialog.shownPath(aX);
+					aP.kind = aK;
+					aP.madeBy = madeBy(aDir, aX, false);
+					(aP.madeBy == null ? aL : aMade).add(aP);
+				}
+			}
+		}
+		aL.addAll(aMade);
+		return aL;
+	}
+
+	/**
+	 * What another project (or this one) holds, read from its file without opening it ("name": a project of the
+	 * folder of the projects, as listed in the state, or a path): its medias (kind, name, file, duration, how many
+	 * references in its montages), the renderings of its montages, and the media files of its folder, so that the
+	 * model finds "the video of the project X" and adds it with add_media (its path)
+	 */
+	String project(Map<String,Object> aStep) throws AssistantDriver.StepException {
+		String aName = str(aStep, "name");
+		if(aName == null || aName.isEmpty()) {
+			aName = str(aStep, "path");
+		}
+		if(aName == null || aName.isEmpty()) {
+			throw new AssistantDriver.StepException("\"name\" missing: the name of the project (see the state) or its path");
+		}
+		File aFile = findProject(tde, aName);
 		if(aFile == null) {
 			throw new AssistantDriver.StepException("no project \""+aName+"\" (the projects are listed in the state; or find_files name=... kind=project)");
 		}
@@ -327,6 +479,9 @@ public class AssistantInquiry {
 				.append("references in its montages):");
 		java.util.regex.Matcher aM = MEDIA_BLOCK.matcher(aXml);
 		int aN = 0;
+		//The files its montage uses ("the main video", "the clip of the project": the user validated the remix the
+		//montage uses for "the main video clip of the project Demos/Remix", not its original)
+		List<String> aUsed = new ArrayList<String>();
 		while(aM.find()) {
 			String aKind = aM.group(1), aB = aM.group(2);
 			String aUID = tag(aB, "UID");
@@ -343,6 +498,9 @@ public class AssistantInquiry {
 				File aF = new File(aPath);
 				if(!aF.isAbsolute()) {
 					aF = new File(aDir, aPath);
+				}
+				if(aRefs > 0 && !aMontage && aF.exists() && !aUsed.contains(where(aF))) {
+					aUsed.add(where(aF));
 				}
 				aSB.append(", file ").append(where(aF)).append(aF.exists() ? "" : " (MISSING)")
 					.append(madeBy(aDir, aF, aMontage) != null ? " ["+madeBy(aDir, aF, aMontage)+"]" : " [ORIGINAL]");
@@ -382,17 +540,24 @@ public class AssistantInquiry {
 				}
 			}
 		}
-		//The originals at the top of the answer: the small model took the first media listed (an AI remix)
-		if(!aOrig.isEmpty()) {
-			aSB.insert(0, "THE ORIGINAL FILES of the project (\"the video\", \"the clip\" of the project = these, not the AI "
-					+"results): "+String.join("; ", aOrig)+"\n");
+		//At the top of the answer, what each kind of request means (the small model took the first media listed)
+		String aTop = "";
+		if(!aUsed.isEmpty()) {
+			aTop += "USED IN THE MONTAGE of the project (\"the main video\", \"the clip of the project\", \"the video of the "
+					+"project\"): "+String.join("; ", aUsed)+"\n";
 		}
+		if(!aOrig.isEmpty()) {
+			aTop += "ORIGINAL FILES (filmed or brought by the user: \"the original video\", \"the source\"): "
+					+String.join("; ", aOrig)+"\n";
+		}
+		aSB.insert(0, aTop);
 		aSB.append("\nORIGINAL media files of its folder (not made by the application): ")
 			.append(aOrig.isEmpty() ? "none" : String.join("; ", aOrig));
 		aSB.append("\nfiles MADE by the application (AI results, renderings, clips, snapshots): ")
 			.append(aMade.isEmpty() ? "none" : String.join("; ", aMade));
-		aSB.append("\nChoose the ORIGINAL file (the source the user filmed or brought) unless the user asks for a result "
-				+"of the application (\"the remix\", \"the AI video\", \"the rendering\", \"the snapshot\"). The paths above "
+		aSB.append("\nWhich file: \"the main video\", \"the clip\", \"the video of the project\" = the one USED IN THE "
+				+"MONTAGE; \"the original\", \"the source\" = an ORIGINAL file; a result named (\"the remix\", \"the "
+				+"rendering\", \"the snapshot\") = that result. The paths above "
 				+"are complete (relative to ~/3Denlive): to use one here, add_media layout=<its layout>, then type that "
 				+"path as it is into \"File name:\" (Enter).");
 		return aSB.toString();

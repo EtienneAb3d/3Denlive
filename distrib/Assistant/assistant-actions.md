@@ -197,8 +197,11 @@ cH area "time lines: ..."
 - File `tool-cards.md` of this folder (not in the table of contents: read by the application, `AssistantCards`).
 - One card = one use of one tool: groups, the one line the executor reads (tool, parameters, what it does), `after`,
   `then` / `when` / `only` (a continuation decided before the execution), `controls`, `see`.
-- Groups: project, medias, timeline, effects, model3d, files, look, render, ai, controls. The orchestrator chooses the
-  groups of a task (a choice, then "another group?"); the executor gets their cards only.
+- Groups: project, medias, timeline, effects, model3d, files, look, render, ai, controls. The groups of a task come
+  from its action (fixed table: an import = medias + files, a fade = timeline...); only an action "other" or not sure
+  gets them by a choice of the orchestrator. The executor gets their cards only.
+- The cards that save, open, undo or delete (`save_project`, `save_project_as`, `open_project`, `undo`, `redo`,
+  `delete_clip`) only for the task that IS that action: [do only the task](assistant-actions.md#do-only-the-task).
 - A tool of the application (a case of `AssistantDriver.execute()`, an inquiry) usable by the executor = a card.
 - Rules: ONE CARD = ONE USE = ONE SET OF PARAMETERS (a card listing every use made the small model mix their
   parameters); no example with a real value (it copies it); `AFTER <tool>` for a precondition; the first words of the
@@ -273,6 +276,34 @@ cH area "time lines: ..."
    - next step waits; result says "(then waited for: ...)"
    - no `wait` steps for them; do not tell the user to wait; plan as if done.
    - a wait cursor alone (nothing else running) for 2 minutes is a stuck cursor: released, said in the result; go on.
+
+## Do only the task: no save, opening, undo or deletion not asked; stop when it is done
+
+- Each task follows the procedure of its action, fixed by the application:
+  - the tools of its action only (an import: add the file, read a project, find a file);
+  - it ends as soon as its effect is seen (an import: one media more in the LIBRARY; put on the time lines: one clip
+    more; delete: one clip less; open: another project open). Nothing after it.
+- Never an operation the user did not ask:
+  - no `save_project` / `save_project_as` (a save may overwrite another project), no `open_project`, no `undo` /
+    `redo`, no `delete_clip`, no click on Save, Open, Pack, Render, the trash of a clip, no Delete key on the time lines;
+  - only the task whose action is that one may do it ("save the project", "open X", "undo", "delete the clip");
+  - the AI generators (`AddAI`) and the rendering (`Render`) only for a task that asks for them (a 3D object to build
+    is made in the 3D modeler, never by "Text to 3D").
+  - Refused by the application otherwise: "NOT DONE, not part of this task".
+- A task that worked is never done again:
+  - a second attempt only when the first one did not do it (a step failed, nothing changed, effect not seen);
+  - a result only doubtful is reported ("the result is not confirmed"), not done again (it would be done twice);
+  - the step of the action already done (the project created by `save_project_as`, the file added) and nothing more
+    asked → the task is done, not given again;
+  - a change already done, asked again and again → nothing left to do: the task ends (DONE), not a second attempt;
+  - a change is undone by the application only when it SEES it wrong (a clip on another line than asked, nothing
+    added); a doubt of the model never undoes it: kept, said "not confirmed" at the end.
+- A part of the request is never called done without its own change:
+  - a part whose steps would repeat the part before (the same media added again) is either the same thing (done) or
+    another change of that clip (its start, its fades, a move): decided again, then done;
+  - a media put on the time lines by the request is never added a second time.
+- Import from another project: done by the application in one step ([recipe](recipes.md#import-a-video)).
+- Related: [act alone: decide by default](assistant-actions.md#act-alone).
 
 ## Act alone: decide by default, say it, the user corrects afterwards
 

@@ -55,6 +55,9 @@
 | "start together" | start of the first |
 
 - Transition: the two clips on different lines (no overlap on one line). Usually first on the upper line, fading out.
+- The times come from STATE: "V2: Jasmine clip.mp4 (video, 0.0-20.0 s, fade out 1.0 s)" → its fade out starts at 19.0 s.
+- A media put on a line with such a place: its start is typed right after `add_to_timeline`
+  ([put on a line](recipes.md#put-a-media-on-a-given-line)).
 - Example: logo on V3, 0.0-5.0 s, fade out 1 s; "V2 clip starts at the fade out of the logo" → 4.0 s:
   - `select_clip clip=<clip of V2> line=V2`
   - `type key=ClipStartTime text=00:00:04:00`

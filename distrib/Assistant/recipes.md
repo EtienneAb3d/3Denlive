@@ -83,14 +83,17 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
 
 ## Import a video, an image or a sound of another project
 
-- "Import the video of project X": never ask first, read the project.
-1. `project name=X` → its medias (kind, name, file, duration, uses), montage renderings, media files of its folder.
-2. Choose **the ORIGINAL file first** (marked [ORIGINAL]).
-   - "the video", "the clip" = original video, even if the project uses an AI result of it.
-   - A result only when said: "the remix", "the AI video", "the rendering", "the snapshot".
-   - Ask only if several originals fit equally.
-3. [Add a media file](recipes.md#add-a-media-file-to-the-media-list) (`add_media layout=2d`, `type` the path), then
-   [put on a line](recipes.md#put-a-media-on-a-given-line) if asked.
+- "Import the video of project X": never ask first, never open, never save the project X.
+- Done by the application in ONE step: it reads the project, chooses the file, then `add_media layout=<its layout>
+  path=<file>` (the layout of the project: 2d, parallel...). The task ends once the media is in the library.
+- Which file:
+  - "the main video", "the clip", "the video of the project" = the video its montage USES (even a remix made by
+    the application).
+  - "the original video", "the source" = the ORIGINAL file (filmed or brought by the user).
+  - A result named ("the remix", "the rendering", "the snapshot") = that result.
+- By hand (the application did not find it): `project name=X` (files USED IN THE MONTAGE, ORIGINAL files, paths),
+  then [add a media file](recipes.md#add-a-media-file-to-the-media-list) with that path.
+- Then [put on a line](recipes.md#put-a-media-on-a-given-line) only if asked.
 
 ## Choose a file by what it shows
 
@@ -98,7 +101,8 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
   ask what a file shows.
 1. Folder named: `view_folder path=X` (numbered thumbnails; `kind=video`; `page=2`).
    - No folder: `find_files name=... kind=image|video|subtitles`, or `project name=X`.
-   - Prefer ORIGINAL files to results (`AI/`, `Montages/`, `Clips/`, `Snapshots/`, `Rendered/`).
+   - Prefer ORIGINAL files to results (`AI/`, `Montages/`, `Clips/`, `Snapshots/`, `Rendered/`), unless a project
+     is named: its main video = the file its montage uses.
 2. Closer look: `view_file path=<image>`, `sample_video path=<video> count=4` (`at=30,60`),
    `read_text path=<file>`.
 3. Answer with the matching file (name, path), or use it:
@@ -114,6 +118,16 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
 
 1. `select_line` (V1, V2... A1... for a sound).
 2. `add_to_timeline` the media → end of that line (after the selected clip of that line).
+3. The new clip is selected: what the SAME request says of it is done now, in its clip panel:
+   - its start: a time said → `type key=ClipStartTime`; relative to another clip ("after the video", "during its fade
+     out", "overlapping its end by 2 s") → computed from that clip ([joins, overlaps](editing-basics.md#joins-overlaps-and-cross-fades));
+   - its fades: `type key=ClipFadeIn` / `ClipFadeOut` (1 s when no duration is said). A fade of ANOTHER clip named in the
+     request ("on its fade-out" of the V2 clip) is a place, not a fade of the new clip.
+- Example "add the 3D clip to V1 with a 1 s fade-in overlapping the V2 clip on its fade-out, and a 1 s fade-out", V2 clip
+  0.0-20.0 s with fade out 1 s: `select_line` V1, `add_to_timeline`, `ClipStartTime` 00:00:19:00, `ClipFadeIn`
+  00:00:01:00, `ClipFadeOut` 00:00:01:00.
+- A media already put on the time lines by this request is never added again: the next part changes that clip
+  (`select_clip`, its start, its fades).
 - No selection: end of V1.
 - A line that does not exist yet (between two lines, on top, at the bottom): [put a media on a NEW line](recipes.md#put-a-media-on-a-new-line-between-two-lines-above-below-on-top).
 
@@ -196,6 +210,8 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
 - [Fades, where a fade out starts](editing-basics.md#fades-where-a-fade-in-ends-where-a-fade-out-starts).
 - `select_clip clip=<media>`, `type key=ClipFadeIn text=00:00:01:00`, `type key=ClipFadeOut text=00:00:01:00`
   (same plan; 1 second).
+- A clip put on the time lines with its fades in the same request ("add X to V1 with a 1 s fade-in"): the fades are
+  typed right after `add_to_timeline` ([put on a line](recipes.md#put-a-media-on-a-given-line)).
 
 ## Any setting of a processor
 

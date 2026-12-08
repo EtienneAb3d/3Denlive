@@ -10,7 +10,8 @@ import com.cubaix.TDenlive.TDenlive;
 
 /**
  * End to end test of the AI assistant on the real application, as a person would use it: the interface open (on a
- * virtual X display), a reference project saved on disk opened, each request typed into the chat field and sent, the
+ * virtual screen: Xvnc on Linux, a virtual display of CoreGraphics on macOS, its place given by -Dtde.e2eScreen=x,y,w,h),
+ * a reference project saved on disk opened, each request typed into the chat field and sent, the
  * assistant driving the interface by itself with its real model and the screenshots of the window; then the state of the
  * project (as the assistant reads it) is checked by regular expressions, and the screen is copied.
  *
@@ -20,9 +21,19 @@ import com.cubaix.TDenlive.TDenlive;
 public class ScenarioMain {
 	static final long REQUEST_MAX_MS = 15*60*1000;
 	static File projectDir = null;
+	//The virtual screen (global points): x, y, width, height (-Dtde.e2eScreen; the X display of Linux: 0,0,1920,1080)
+	static int[] screen = {0, 0, 1920, 1080};
+	static final boolean MAC = System.getProperty("os.name").toLowerCase().contains("mac");
 
 	public static void main(String[] aArgs) throws Exception {
 		System.setProperty("java.awt.headless", "true");
+		String aScr = System.getProperty("tde.e2eScreen");
+		if(aScr != null && aScr.matches("-?\\d+,-?\\d+,\\d+,\\d+")) {
+			String[] aV = aScr.split(",");
+			for(int i = 0;i < 4;i++) {
+				screen[i] = Integer.parseInt(aV[i]);
+			}
+		}
 		Map<String,Object> aFile = (Map<String,Object>)AssistantBench.json(aArgs[0]);
 		String aProject = aArgs[1];
 		projectDir = new File(aProject).getAbsoluteFile().getParentFile();
@@ -91,8 +102,9 @@ public class ScenarioMain {
 				throw new Exception("no assistant model");
 			}
 		}
-		//A window as a person has it: the whole screen (no window manager on the virtual display to maximize it)
-		aTDe.gui.display.syncExec(() -> aTDe.gui.shell.setBounds(0, 0, 1920, 1040));
+		//A window as a person has it: the whole screen (no window manager on the virtual display to maximize it; on macOS the
+		//menu bar of that screen at its top, the window put below it by the system)
+		aTDe.gui.display.syncExec(() -> aTDe.gui.shell.setBounds(screen[0], screen[1], screen[2], screen[3]-40));
 		Thread.sleep(2000);
 		//The application filmed (Recorded folder), as a person would with Ctrl+Shift+R: to analyze it afterwards by sampling
 		aTDe.gui.display.syncExec(() -> ScreenRecorder.start(aTDe));
@@ -241,12 +253,13 @@ public class ScenarioMain {
 		}
 	}
 
-	/** The virtual screen copied (ImageMagick import) */
+	/** The virtual screen copied (ImageMagick import; macOS: screencapture of its area) */
 	static void shot(File aDir,String aName) {
 		try {
-			String aDisplay = System.getenv("DISPLAY");
-			Process aP = new ProcessBuilder("import", "-display", aDisplay, "-window", "root", new File(aDir, aName+".png").getPath())
-					.redirectErrorStream(true).start();
+			String aPng = new File(aDir, aName+".png").getPath();
+			Process aP = MAC ? new ProcessBuilder("/usr/sbin/screencapture", "-x", "-t", "png", "-R"+screen[0]+","+screen[1]+","+screen[2]+","+screen[3], aPng)
+					.redirectErrorStream(true).start()
+					: new ProcessBuilder("import", "-display", System.getenv("DISPLAY"), "-window", "root", aPng).redirectErrorStream(true).start();
 			aP.getInputStream().readAllBytes();
 			aP.waitFor();
 		}

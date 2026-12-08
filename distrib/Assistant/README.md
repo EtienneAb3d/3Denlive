@@ -70,6 +70,7 @@
   [AI tools](ai-tools.md), [flows of the AI generators](operation-flows.md#flows-of-renderings)
 - **Settings, HDR, the machine, the assistant itself**: [settings](settings-and-hdr.md), [the assistant](chat-assistant.md),
   [act alone: decide by default, ask only without default](assistant-actions.md#act-alone),
+  [do only the task: nothing saved, opened, undone or deleted unasked](assistant-actions.md#do-only-the-task),
   [interface](interface-overview.md)
 
 ## Table of contents
