@@ -211,6 +211,36 @@ public class ProcessorsGUI extends CompositePanel {
 			return;
 		}
 		
+		//Head of the stack: its title and the "+" button that opens the library of the processors, a panel over the stack
+		Composite aHead = new Composite(container, SWT.NULL);
+		GridData aHGD = new GridData(GridData.FILL_HORIZONTAL);
+		aHGD.heightHint = tde.gui.h(25);
+		aHead.setLayoutData(aHGD);
+		tde.gui.applyColorFont(aHead);
+		GridLayout aHGL = new GridLayout(2, false);
+		tde.gui.applyNoMargin(aHGL);
+		aHead.setLayout(aHGL);
+		Label aHeadTitle = new Label(aHead, SWT.NONE);
+		tde.gui.applyColorFont(aHeadTitle);
+		aHeadTitle.setFont(tde.gui.fontsSwt.robotoBold);
+		aHeadTitle.setText(" "+tde.gui.lngs.get("Processor.StackTitle"));
+		aHeadTitle.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
+		CLabel aAdd = new CLabel(aHead, SWT.NONE);
+		aAdd.setImage(tde.gui.imgsSwt.getIcon("add.gif"));
+		aAdd.setAlignment(SWT.CENTER);
+		GridData aAddGD = new GridData(GridData.HORIZONTAL_ALIGN_END);
+		aAddGD.widthHint = 32;
+		aAddGD.heightHint = tde.gui.h(25);
+		aAdd.setLayoutData(aAddGD);
+		tde.gui.applyColorFont(aAdd);
+		tde.gui.tip(aAdd, "ProcAdd");
+		aAdd.setData(ProcessorLibGUI.ANCHOR, Boolean.TRUE);
+		aAdd.addListener(SWT.MouseDown, e -> {
+			if(e.button == 1) {
+				ProcessorLibGUI.toggle(tde, aAdd, container);
+			}
+		});
+
 		ScrolledComposite aSC = new ScrolledComposite(container, SWT.V_SCROLL);
 		aSC.setBackground(tde.gui.colorsSwt.WHITE);
 		aSC.setLayoutData(new GridData(GridData.FILL_BOTH));

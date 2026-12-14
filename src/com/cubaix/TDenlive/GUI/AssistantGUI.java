@@ -2801,7 +2801,8 @@ public class AssistantGUI {
 				//a new request otherwise
 				String aReq = aAnswersQuestion0 ? planner.requestAfterQuestion(aPrompt) : aPrompt;
 				history.add(new String[] {"user", aPrompt});
-				if(planner.run(aReq)) {
+				//The request written as code against the API of the application (-Dtde.assistantCode=on), else the state machine
+				if(AssistantCoder.on() ? new AssistantCoder(planner).run(aReq) : planner.run(aReq)) {
 					Assistant.log("REQUEST END in "+String.format("%.1f", (System.currentTimeMillis()-aReqT0)/1000.0)+" s: "
 							+(stopRequested ? "stopped" : "state machine"), null);
 					return;

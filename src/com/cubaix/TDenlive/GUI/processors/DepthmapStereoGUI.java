@@ -56,10 +56,10 @@ public class DepthmapStereoGUI extends ProcessorGUI {
 			aSelectedKey = 0;
 		}
 
-		//Depth map(s) computed from the clip (Depth Anything V2), and on its right the resume of an interrupted computation
+		//Depth map(s) computed from the clip (Depth Anything V2), and on its right their status and the computation of the
+		//part of the clip they miss (interrupted computation, clip made longer than its depth map)
 		Composite aDepthRow = new Composite(wgt, SWT.NONE);
 		aDepthRow.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
-		//Interrupted computation of the depth maps of the video: resumed from its last frame
 		boolean aPartial = pl.targetMedia instanceof Clip && ((Clip)pl.targetMedia).getMedia() instanceof com.cubaix.TDenlive.medias.StereoImage
 				&& com.cubaix.TDenlive.depth.ComputedDepthmap.partialModel(tde, (com.cubaix.TDenlive.medias.StereoImage)((Clip)pl.targetMedia).getMedia()) != null;
 		GridLayout aDRGL = new GridLayout(3, false);
@@ -72,17 +72,22 @@ public class DepthmapStereoGUI extends ProcessorGUI {
 				DepthmapConvertGUI.convert(tde, (Clip)pl.targetMedia, pl, true);
 			}
 		}.tip("DepthConvert");
-		//Status of the computed depth maps, right of the compute button
-		DepthmapConvertGUI.addState(tde, aDepthRow, () -> pl.computed, pl.targetMedia instanceof Clip ? (Clip)pl.targetMedia : null, "DepthConvert.StateNone");
 		if(aPartial) {
 			DepthmapConvertGUI.attachPartial(tde, (Clip)pl.targetMedia, pl);
-			new LabelImageButton(tde,aDepthRow,tde.gui.lngs.get("DepthConvert.Resume"),"play.gif") {
-				@Override
-				public void clicked() {
-					DepthmapConvertGUI.resume(tde, (Clip)pl.targetMedia, pl);
-				}
-			}.tip("DepthResume");
 		}
+		//Shown by the status while a part of the clip is missing
+		LabelImageButton aMissingB = new LabelImageButton(tde,aDepthRow,tde.gui.lngs.get("DepthConvert.Resume"),"play.gif") {
+			@Override
+			public void clicked() {
+				DepthmapConvertGUI.resume(tde, (Clip)pl.targetMedia, pl);
+			}
+		};
+		aMissingB.tip("DepthResume");
+		aMissingB.getContainer().setVisible(false);
+		((GridData)aMissingB.getContainer().getLayoutData()).exclude = true;
+		//Status of the computed depth maps, right of the compute button
+		DepthmapConvertGUI.addState(tde, aDepthRow, () -> pl.computed, pl.targetMedia instanceof Clip ? (Clip)pl.targetMedia : null, "DepthConvert.StateNone",
+				aMissingB.getContainer());
 
 		//Below: the depth map shown instead of the result, and on its right the holes shown unfilled
 		Composite aShowRow = new Composite(wgt, SWT.NONE);

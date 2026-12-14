@@ -571,6 +571,8 @@
 	<entry label="SelectAClip">Seleccione un clip en una línea de tiempo</entry>
 	<entry label="SeveralClips">%N% clips seleccionados: seleccione un solo clip para ver y modificar sus procesadores</entry>
 	<entry label="SelectOneClip">Hay varios clips seleccionados: seleccione un solo clip para añadirle un procesador</entry>
+	<entry label="StackTitle">Procesadores del clip</entry>
+	<entry label="LibTitle">Añadir un procesador</entry>
 	<entry label="HdrNotice">Estos ajustes llevan este clip SDR por encima del blanco SDR: se procesa como un clip HDR. Para el monitor (SDR), recibe la compresión HDR por defecto al final de sus procesadores, que también reduce valores por debajo del blanco: el monitor no muestra exactamente lo que dará un renderizado HDR. Añada un procesador « Compresión HDR » para ajustarla usted mismo.</entry>
 	<entry label="SelectAnAudioClip">Este procesador trabaja sobre el sonido: seleccione un clip con sonido (vídeo o audio)</entry>
 	<entry label="SelectAVideoClip">Este procesador trabaja sobre imágenes: seleccione un clip en una línea de tiempo de vídeo (V1, V2...)</entry>
@@ -1709,15 +1711,17 @@
 	<entry label="LicenceNonCommercial">Licencia CC-BY-NC-4.0: solo uso no comercial</entry>
 	<entry label="Runtime">El motor ONNX Runtime (%MB% MB) también se descarga una sola vez.</entry>
 	<entry label="Cache">El mapa de profundidad se guarda junto a la imagen o el vídeo, con el mismo nombre seguido de _3eDepthMap (en la carpeta WorkCache del proyecto si esa carpeta es de solo lectura). Se asocia al clip, se reutiliza y se empaqueta con el proyecto.</entry>
-	<entry label="VideoNote">Vídeo: se calcula la profundidad de cada fotograma, esto puede tardar mucho.</entry>
+	<entry label="VideoNote">Vídeo: se calcula la profundidad de cada fotograma de la parte del vídeo usada por el clip, esto puede tardar mucho.</entry>
 	<entry label="Convert">Calcular</entry>
 	<entry label="Cancel">Cancelar</entry>
 	<entry label="Starting">Iniciando...</entry>
 	<entry label="Canceling">Cancelando...</entry>
 	<entry label="Interrupt">Interrumpir</entry>
-	<entry label="Resume">Reanudar el cálculo</entry>
-	<entry label="Interrupted">Cálculo del mapa de profundidad interrumpido al %P% %: las imágenes hechas se conservan, el botón «Reanudar el cálculo» del procesador lo terminará.</entry>
-	<entry label="OfferResume">El cálculo de los mapas de profundidad de %N% clip(s) se interrumpió:%LIST%\n¿Reanudarlo ahora (uno tras otro)?</entry>
+	<entry label="Resume">Calcular la parte que falta</entry>
+	<entry label="Interrupted">Cálculo del mapa de profundidad interrumpido: %P% % del clip hecho. Las imágenes hechas se conservan, el botón «Calcular la parte que falta» del procesador lo terminará.</entry>
+	<entry label="OfferResume">Los mapas de profundidad de %N% clip(s) no cubren toda su duración (cálculo interrumpido, o clip alargado desde entonces):%LIST%\n¿Calcular ahora las partes que faltan (una tras otra)? Mientras tanto, la parte sin mapa de profundidad no se convierte.</entry>
+	<entry label="AskMissing">%N% clip(s) superan ahora su mapa de profundidad:%LIST%\n¿Calcular ahora la parte que falta? Mientras tanto, la parte sin mapa de profundidad no se convierte.</entry>
+	<entry label="MissingItem">%P% % calculado, faltan %S% s</entry>
 	<entry label="DownloadingRuntime">Descargando ONNX Runtime:</entry>
 	<entry label="DownloadingModel">Descargando el modelo %MODEL%:</entry>
 	<entry label="LoadingModel">Cargando el modelo %MODEL%...</entry>
@@ -1743,7 +1747,7 @@
 	<entry label="ShowHoles">Mostrar los huecos</entry>
 	<entry label="Computed">(calculado)</entry>
 	<entry label="StateDone">Mapas de profundidad calculados</entry>
-	<entry label="StatePartial">Cálculo parcial (%P% %): interrumpido</entry>
+	<entry label="StatePartial">Calculado para el %P% % del clip</entry>
 	<entry label="StateNone">No calculados</entry>
 	<entry label="StateNone2D">No calculado: la vista derecha del medio es el mapa de profundidad</entry>
 	<entry label="Replace">Ya existe un mapa de profundidad junto al medio: se reemplazará.</entry>
@@ -2244,6 +2248,7 @@
 	<entry label="KeySelect">Añade a la selección la clave bajo el cursor de tiempo o, si no hay, la más cercana a su izquierda (cuadrado amarillo). Un cambio de ajuste da el mismo valor a todas las claves seleccionadas, y los ajustes muestran los valores de la última clave seleccionada</entry>
 	<entry label="KeyUnselect">Deselecciona todas las claves: vuelta a la adición automática de claves (un cambio añade una clave en el cursor de tiempo, los ajustes muestran los valores interpolados en ese punto)</entry>
 	<entry label="ProcCollapseAll">Ocultar los ajustes de todos los procesadores</entry>
+	<entry label="ProcAdd">Añadir un procesador al clip: abre la biblioteca de procesadores sobre la pila</entry>
 	<entry label="ProcActive">Activar / desactivar este procesador</entry>
 	<entry label="ProcUp">Subir este procesador (se aplica antes)</entry>
 	<entry label="ProcDown">Bajar este procesador (se aplica después)</entry>
@@ -2253,7 +2258,7 @@
 	<entry label="ProcFocusOff">Dar el foco a este tratamiento: los cambios (formas y subtítulos editados en el monitor...) le concernirán. Un cambio en su panel también le da el foco</entry>
 	<entry label="ProcDelete">Quitar este procesador del clip</entry>
 
-	<entry label="ProcLib">Haga doble clic en un procesador para añadirlo al clip seleccionado</entry>
+	<entry label="ProcLib">Haga clic en un procesador para añadirlo al clip seleccionado (la flecha o un doble clic abre una carpeta)</entry>
 	<entry label="ProcLib_StereoAligner">Alinear las vistas izquierda y derecha (posición, tamaño, rotación)</entry>
 	<entry label="ProcLib_ColorAdapter">Adaptar los rojos y los cianes para reducir las imágenes fantasma de los anaglifos</entry>
 	<entry label="DepthShow">Mostrar el mapa de profundidad en el monitor en lugar del resultado (no en el renderizado)</entry>
@@ -2261,7 +2266,7 @@
 	<entry label="Inpaint">Método de relleno de los huecos descubiertos detrás del primer plano, para cada nivel de precisión (resolución de trabajo, pantalla completa, renderizado final): interpolación de sus bordes, o una inteligencia artificial (LaMa) precalculada en segundo plano o solo en el renderizado final.</entry>
 	<entry label="InpaintLight">Método de relleno de los huecos descubiertos detrás del primer plano, para cada nivel de precisión (resolución de trabajo, pantalla completa, renderizado final): interpolación de sus bordes, o una inteligencia artificial (light_inpaint_v1 de iw3) precalculada en segundo plano o solo en el renderizado final.</entry>
 	<entry label="DepthConvert">Calcular el/los mapa(s) de profundidad del clip con una inteligencia artificial (Depth Anything V2), en la carpeta WorkCache del proyecto</entry>
-	<entry label="DepthResume">Terminar el cálculo interrumpido del mapa de profundidad, desde la última imagen hecha (mismo modelo)</entry>
+	<entry label="DepthResume">Calcula el mapa de profundidad de la parte del clip que aún no lo tiene (cálculo interrumpido, clip alargado), con el mismo modelo; las imágenes hechas se conservan</entry>
 	<entry label="InpaintRecompute">Borrar las imágenes de relleno de huecos por IA de este clip y calcularlas de nuevo desde el principio</entry>
 	<entry label="InpaintState">Estado del precálculo del relleno de huecos por IA de este clip. Clic: la ventana de progreso (interrumpir / reanudar el cálculo), incluso después de cerrarla.</entry>
 	<entry label="ProcLib_Depthmap">Crear un par estéreo a partir de una imagen 2D y su mapa de profundidad</entry>

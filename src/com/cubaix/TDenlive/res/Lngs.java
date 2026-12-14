@@ -44,6 +44,21 @@ public class Lngs {
 		return LNGS.get(aLng.toUpperCase()+"."+aLabel);
 	}
 
+	/**
+	 * All the texts of the language aLng: label (Section.Key) -> text (the knowledge graph of the AI assistant takes the
+	 * names of the controls and processors in the 6 languages from them)
+	 */
+	public static java.util.Map<String,String> all(String aLng) {
+		String aPrefix = aLng.toUpperCase()+".";
+		java.util.TreeMap<String,String> aM = new java.util.TreeMap<String,String>();
+		for(java.util.Map.Entry<String,String> aE : LNGS.entrySet()) {
+			if(aE.getKey().startsWith(aPrefix)) {
+				aM.put(aE.getKey().substring(aPrefix.length()), aE.getValue());
+			}
+		}
+		return aM;
+	}
+
 	public String get(String aLabel) {
 		String aValue = LNGS.get(tde.config.lng.toUpperCase()+"."+aLabel);
 		if(aValue != null) {

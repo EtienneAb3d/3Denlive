@@ -571,6 +571,8 @@
 	<entry label="SelectAClip">Bitte wählen Sie einen Clip in einer Zeitleiste aus</entry>
 	<entry label="SeveralClips">%N% Clips ausgewählt: einen einzigen Clip auswählen, um seine Prozessoren zu sehen und zu ändern</entry>
 	<entry label="SelectOneClip">Mehrere Clips sind ausgewählt: einen einzigen Clip auswählen, um ihm einen Prozessor hinzuzufügen</entry>
+	<entry label="StackTitle">Prozessoren des Clips</entry>
+	<entry label="LibTitle">Prozessor hinzufügen</entry>
 	<entry label="HdrNotice">Diese Einstellungen heben diesen SDR-Clip über das SDR-Weiß: Er wird als HDR-Clip verarbeitet. Für den Monitor (SDR) erhält er am Ende seiner Prozessoren die Standard-HDR-Kompression, die auch Werte unter dem Weiß absenkt: Der Monitor zeigt also nicht genau, was ein HDR-Rendering ergibt. Fügen Sie einen Prozessor « HDR-Kompression » hinzu, um sie selbst einzustellen.</entry>
 	<entry label="SelectAnAudioClip">Dieser Prozessor bearbeitet Ton: Bitte wählen Sie einen Clip mit Ton aus (Video oder Audio)</entry>
 	<entry label="SelectAVideoClip">Dieser Prozessor bearbeitet Bilder: Bitte wählen Sie einen Clip in einer Videospur aus (V1, V2...)</entry>
@@ -1709,15 +1711,17 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="LicenceNonCommercial">Lizenz CC-BY-NC-4.0: nur nichtkommerzielle Nutzung</entry>
 	<entry label="Runtime">Die Engine ONNX Runtime (%MB% MB) wird ebenfalls einmalig heruntergeladen.</entry>
 	<entry label="Cache">Die Tiefenkarte wird neben das Bild oder Video geschrieben, mit demselben Namen gefolgt von _3eDepthMap (im Ordner WorkCache des Projekts, wenn dieser Ordner schreibgeschützt ist). Sie wird dem Clip zugeordnet, wiederverwendet und mit dem Projekt gepackt.</entry>
-	<entry label="VideoNote">Video: Die Tiefe jedes Frames wird berechnet, das kann lange dauern.</entry>
+	<entry label="VideoNote">Video: Die Tiefe jedes Frames des vom Clip verwendeten Teils des Videos wird berechnet, das kann lange dauern.</entry>
 	<entry label="Convert">Berechnen</entry>
 	<entry label="Cancel">Abbrechen</entry>
 	<entry label="Starting">Wird gestartet...</entry>
 	<entry label="Canceling">Wird abgebrochen...</entry>
 	<entry label="Interrupt">Unterbrechen</entry>
-	<entry label="Resume">Berechnung fortsetzen</entry>
-	<entry label="Interrupted">Berechnung der Tiefenkarte bei %P% % unterbrochen: die fertigen Bilder bleiben erhalten, die Schaltfläche „Berechnung fortsetzen“ des Prozessors beendet sie.</entry>
-	<entry label="OfferResume">Die Berechnung der Tiefenkarten von %N% Clip(s) wurde unterbrochen:%LIST%\nJetzt fortsetzen (nacheinander)?</entry>
+	<entry label="Resume">Fehlenden Teil berechnen</entry>
+	<entry label="Interrupted">Berechnung der Tiefenkarte unterbrochen: %P% % des Clips fertig. Die fertigen Bilder bleiben erhalten, die Schaltfläche „Fehlenden Teil berechnen“ des Prozessors beendet sie.</entry>
+	<entry label="OfferResume">Die Tiefenkarten von %N% Clip(s) decken nicht ihre ganze Dauer ab (Berechnung unterbrochen oder Clip seitdem verlängert):%LIST%\nDie fehlenden Teile jetzt berechnen (nacheinander)? Bis dahin wird der Teil ohne Tiefenkarte nicht umgewandelt.</entry>
+	<entry label="AskMissing">%N% Clip(s) reichen jetzt über ihre Tiefenkarte hinaus:%LIST%\nDen fehlenden Teil jetzt berechnen? Bis dahin wird der Teil ohne Tiefenkarte nicht umgewandelt.</entry>
+	<entry label="MissingItem">%P% % berechnet, %S% s fehlen</entry>
 	<entry label="DownloadingRuntime">ONNX Runtime wird heruntergeladen:</entry>
 	<entry label="DownloadingModel">Modell %MODEL% wird heruntergeladen:</entry>
 	<entry label="LoadingModel">Modell %MODEL% wird geladen...</entry>
@@ -1743,7 +1747,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="ShowHoles">Löcher zeigen</entry>
 	<entry label="Computed">(berechnet)</entry>
 	<entry label="StateDone">Tiefenkarten berechnet</entry>
-	<entry label="StatePartial">Teilweise berechnet (%P% %): unterbrochen</entry>
+	<entry label="StatePartial">Für %P% % des Clips berechnet</entry>
 	<entry label="StateNone">Nicht berechnet</entry>
 	<entry label="StateNone2D">Nicht berechnet: die rechte Ansicht des Mediums ist die Tiefenkarte</entry>
 	<entry label="Replace">Neben dem Medium existiert bereits eine Tiefenkarte: Sie wird ersetzt.</entry>
@@ -2244,6 +2248,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="KeySelect">Fügt der Auswahl den Keyframe unter der Zeitmarke hinzu, sonst den nächstgelegenen links davon (gelbes Quadrat). Eine geänderte Einstellung gibt allen ausgewählten Keyframes denselben Wert, und die Einstellungen zeigen die Werte des zuletzt ausgewählten Keyframes</entry>
 	<entry label="KeyUnselect">Hebt die Auswahl aller Keyframes auf: zurück zum automatischen Hinzufügen von Keyframes (eine Änderung fügt einen Keyframe an der Zeitmarke hinzu, die Einstellungen zeigen die dort interpolierten Werte)</entry>
 	<entry label="ProcCollapseAll">Einstellungen aller Prozessoren ausblenden</entry>
+	<entry label="ProcAdd">Dem Clip einen Prozessor hinzufügen: öffnet die Prozessorbibliothek über dem Stapel</entry>
 	<entry label="ProcActive">Diesen Prozessor aktivieren / deaktivieren</entry>
 	<entry label="ProcUp">Diesen Prozessor nach oben verschieben (früher angewendet)</entry>
 	<entry label="ProcDown">Diesen Prozessor nach unten verschieben (später angewendet)</entry>
@@ -2253,7 +2258,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="ProcFocusOff">Dieser Verarbeitung den Fokus geben: die Änderungen (auf dem Monitor bearbeitete Formen und Untertitel...) betreffen dann sie. Eine Änderung in ihrem Bereich gibt ihr auch den Fokus</entry>
 	<entry label="ProcDelete">Diesen Prozessor aus dem Clip entfernen</entry>
 
-	<entry label="ProcLib">Doppelklicken Sie auf einen Prozessor, um ihn dem ausgewählten Clip hinzuzufügen</entry>
+	<entry label="ProcLib">Klicken Sie auf einen Prozessor, um ihn dem ausgewählten Clip hinzuzufügen (der Pfeil oder ein Doppelklick öffnet einen Ordner)</entry>
 	<entry label="ProcLib_StereoAligner">Linke und rechte Ansicht ausrichten (Position, Größe, Drehung)</entry>
 	<entry label="ProcLib_ColorAdapter">Rot- und Cyantöne anpassen, um Geisterbilder bei Anaglyphen zu verringern</entry>
 	<entry label="DepthShow">Tiefenkarte statt des Ergebnisses im Monitor anzeigen (nicht beim Rendern)</entry>
@@ -2261,7 +2266,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Inpaint">Methode zum Füllen der hinter dem Vordergrund freigelegten Lücken, für jede Genauigkeitsstufe (Arbeitsauflösung, Vollbild, endgültiges Rendern): Interpolation ihrer Ränder oder eine künstliche Intelligenz (LaMa), im Hintergrund vorberechnet oder nur beim endgültigen Rendern.</entry>
 	<entry label="InpaintLight">Methode zum Füllen der hinter dem Vordergrund freigelegten Lücken, für jede Genauigkeitsstufe (Arbeitsauflösung, Vollbild, endgültiges Rendern): Interpolation ihrer Ränder oder eine künstliche Intelligenz (light_inpaint_v1 von iw3), im Hintergrund vorberechnet oder nur beim endgültigen Rendern.</entry>
 	<entry label="DepthConvert">Tiefenkarte(n) des Clips mit einer künstlichen Intelligenz (Depth Anything V2) berechnen, im Ordner WorkCache des Projekts</entry>
-	<entry label="DepthResume">Die unterbrochene Berechnung der Tiefenkarte ab dem letzten fertigen Bild beenden (gleiches Modell)</entry>
+	<entry label="DepthResume">Berechnet die Tiefenkarte des Teils des Clips, der noch keine hat (unterbrochene Berechnung, verlängerter Clip), mit dem gleichen Modell; die fertigen Bilder bleiben erhalten</entry>
 	<entry label="InpaintRecompute">Die Bilder der KI-Lückenfüllung dieses Clips löschen und von vorne neu berechnen</entry>
 	<entry label="InpaintState">Stand der Vorberechnung der KI-Lückenfüllung dieses Clips. Klick: das Fortschrittsfenster (Berechnung unterbrechen / fortsetzen), auch nachdem es geschlossen wurde.</entry>
 	<entry label="ProcLib_Depthmap">Stereopaar aus einem 2D-Bild und seiner Tiefenkarte erzeugen</entry>

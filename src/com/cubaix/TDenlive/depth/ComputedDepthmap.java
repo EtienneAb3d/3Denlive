@@ -22,6 +22,10 @@ import com.cubaix.TDenlive.xml.XmlObject;
  * next to its medias.
  * They are played by a media not in the media list (a video gets its work copy like any other), given to the clip
  * as a paired clip (Clip.addPairedClip()) with the orientation of the clip media (Clip.followsOrientation).
+ * A video is computed only on the media ranges of its clips (DepthRanges): its depth video is then
+ * <map>.partial.mp4 + its description, read through a time map (StereoMovie.timeMaps), and the images of a clip outside
+ * its pieces are not converted (covers()); a clip made longer gets the computation of its missing part proposed
+ * (GUI.DepthmapConvertGUI.offerMissing()).
  */
 public class ComputedDepthmap {
 	public static final String SUFFIX = "_3eDepthMap";
@@ -68,7 +72,8 @@ public class ComputedDepthmap {
 	}
 
 	/**
-	 * The depth map of a source file: next to it, else in the work folder; null if none
+	 * The depth map of a source file: next to it, else in the work folder; a video computed on parts of it (DepthRanges):
+	 * its partial depth video; null if none
 	 */
 	static String findDepth(TDenlive aTDe,String aSrc,boolean aVideo) {
 		for(String aDir : new String[] {null, aTDe.getWorkCacheDir()}) {
@@ -78,16 +83,10 @@ public class ComputedDepthmap {
 			}
 		}
 		if(aVideo) {
-			//Interrupted computation: its frames done so far (DepthConverter.videoPass())
 			for(String aDir : new String[] {null, aTDe.getWorkCacheDir()}) {
 				String aOut = depthPath(aSrc, aDir, aVideo);
-				String aP = partialPath(aOut);
-				if(!new File(aP).isFile()) {
-					//Interrupted before the partial files existed: made from its segments (joined, not encoded again)
-					DepthConverter.makePartial(aOut);
-				}
-				if(new File(aP).isFile()) {
-					return aP;
+				if(rangesOf(aOut) != null) {
+					return partialPath(aOut);
 				}
 			}
 		}
@@ -95,25 +94,95 @@ public class ComputedDepthmap {
 	}
 
 	/**
-	 * The frames of an interrupted depth video computed so far, joined (shown and used for that part, replaced by the
-	 * whole map at the end of the computation)
+	 * The depth video of a source on parts of it (frames of the clips, interrupted computation): <map>.partial.mp4,
+	 * described by DepthRanges.txtPath(); replaced by the whole map once all its frames are computed in order
 	 */
 	public static String partialPath(String aOut) {
 		return aOut.replaceAll("[.]mp4$", "")+".partial.mp4";
 	}
 
-	//One of the files is the part of an interrupted computation: beyond it, no depth (covers())
+	/**
+	 * The pieces computed of the depth video aOut of a source (an interrupted computation of an older version read into
+	 * them first), null if it is not computed on parts (whole, or nothing)
+	 */
+	public static DepthRanges rangesOf(String aOut) {
+		DepthConverter.migrateLegacy(aOut);
+		return DepthRanges.ofPartial(partialPath(aOut));
+	}
+
+	/** The pieces of a depth map file given to a clip (files), null: a whole file */
+	static DepthRanges rangesOfFile(String aFile) {
+		return aFile != null && aFile.endsWith(".partial.mp4") ? DepthRanges.ofPartial(aFile) : null;
+	}
+
+	//Pieces computed of each view {left, right} when its depth video is not whole, null: whole (or an image)
+	public DepthRanges[] ranges = {null, null};
+	//One of the files is computed on parts of its video only: beyond them, no depth (covers())
 	public boolean partial = false;
 
 	/**
-	 * The depth maps hold the image of aTarget at aTime (always, unless partial: up to the frames computed)
+	 * The depth maps hold the image of aTarget at aTime (always, unless partial: the frames computed)
 	 */
 	public boolean covers(Clip aTarget,long aTime) {
 		if(!partial || clip == null) {
 			return true;
 		}
-		long aDur = clip.getMedia().getDurationMS();
-		return aDur > 0 && aTarget.mediaTimeMS(aTime) < aDur-1;
+		long aMS = aTarget.mediaTimeMS(aTime);
+		for(DepthRanges aR : ranges) {
+			if(aR != null && !aR.covers(aMS)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Media times {start, end} (ms, end exclusive) of the video of a clip that it shows
+	 */
+	public static double[] mediaRange(Clip aC) {
+		double aS = Math.max(0, aC.mediaTimeD(aC.getStartTimeMS()));
+		double aE = aC.mediaTimeD(aC.getStartTimeMS()+aC.getDurationMS());
+		long aDur = aC.getMedia() == null ? -1 : aC.getMedia().getDurationMS();
+		if(aDur > 0) {
+			aE = Math.min(aE, aDur);
+		}
+		return new double[] {aS, Math.max(aS, aE)};
+	}
+
+	/**
+	 * Part (0..1) of the images of the clip aC that the depth maps of these pieces hold (1: all, also whole maps)
+	 */
+	static double coverage(DepthRanges[] aRs,Clip aC) {
+		double aMin = 1;
+		double[] aMS = mediaRange(aC);
+		long aDur = aC.getMedia().getDurationMS();
+		for(DepthRanges aR : aRs) {
+			if(aR == null) {
+				continue;
+			}
+			aMin = Math.min(aMin, aR.fraction(DepthRanges.startFrame(aMS[0], aR.fps), DepthRanges.endFrame(aMS[1], aR.fps, aDur),
+					(long)Math.ceil(aDur*aR.fps/1000)));
+		}
+		return aMin;
+	}
+
+	/** Part (0..1) of the images of the clip aC that these depth maps hold (see coverage(DepthRanges[], Clip)) */
+	public double coverage(Clip aC) {
+		return partial ? coverage(ranges, aC) : 1;
+	}
+
+	/**
+	 * Part (0..1) of the images of the clip aC that the depth map files of its media hold, -1 if it has none
+	 */
+	public static double coverage(TDenlive aTDe,Clip aC) {
+		if(!(aC.getMedia() instanceof StereoMovie)) {
+			return aC.getMedia() instanceof StereoImage && find(aTDe, (StereoImage)aC.getMedia()) != null ? 1 : -1;
+		}
+		String[] aFiles = find(aTDe, (StereoImage)aC.getMedia());
+		if(aFiles == null) {
+			return -1;
+		}
+		return coverage(new DepthRanges[] {rangesOfFile(aFiles[0]), rangesOfFile(aFiles[1])}, aC);
 	}
 
 	/**
@@ -138,51 +207,36 @@ public class ComputedDepthmap {
 	}
 
 	/**
-	 * Interrupted computation of the depth maps of a video (see DepthConverter.videoPass()): the id of its model, ""
-	 * if unknown (a file done, the other not started), null if none (never started, or complete)
+	 * Depth maps of a video computed on parts of it only (DepthRanges: the frames of its clips, an interrupted
+	 * computation): the id of their model, "" if unknown (a file of two done, the other not started), null if none
+	 * (never computed, or whole)
 	 */
 	public static String partialModel(TDenlive aTDe,StereoImage aSI) {
 		if(!(aSI instanceof StereoMovie)) {
 			return null;
 		}
-		//Complete: every whole map there (the partial ones do not count)
-		boolean aAll = true;
-		for(String aSrc : sources(aSI)) {
-			aAll &= new File(depthPath(aSrc, writeDir(aTDe.getWorkCacheDir(), aSrc), true)).isFile()
-					|| new File(depthPath(aSrc, aTDe.getWorkCacheDir(), true)).isFile();
-		}
-		if(aAll) {
-			return null;
-		}
 		String aModel = null;
-		boolean aSomeDone = false;
+		boolean aSomeWhole = false, aAllWhole = true;
 		for(String aSrc : sources(aSI)) {
-			String aOut = depthPath(aSrc, writeDir(aTDe.getWorkCacheDir(), aSrc), true);
-			String aM = DepthConverter.partModel(aOut);
-			if(aM != null) {
-				aModel = aM;
-			}
-			aSomeDone |= new File(aOut).isFile();
-		}
-		return aModel != null ? aModel : (aSomeDone ? "" : null);
-	}
-
-	/**
-	 * Part of the depth maps of a video already computed (0..1) when interrupted, -1 if unknown
-	 */
-	public static double partialFraction(TDenlive aTDe,StereoImage aSI) {
-		String[] aSrcs = sources(aSI);
-		double aSum = 0;
-		for(String aSrc : aSrcs) {
-			String aOut = depthPath(aSrc, writeDir(aTDe.getWorkCacheDir(), aSrc), true);
-			if(new File(aOut).isFile()) {
-				aSum += 1;
+			boolean aWhole = new File(depthPath(aSrc, writeDir(aTDe.getWorkCacheDir(), aSrc), true)).isFile()
+					|| new File(depthPath(aSrc, aTDe.getWorkCacheDir(), true)).isFile();
+			aSomeWhole |= aWhole;
+			aAllWhole &= aWhole;
+			if(aWhole) {
 				continue;
 			}
-			double aF = DepthConverter.partFraction(aOut, aSI.getDurationMS());
-			aSum += Math.max(0, aF);
+			for(String aDir : new String[] {writeDir(aTDe.getWorkCacheDir(), aSrc), aTDe.getWorkCacheDir()}) {
+				DepthRanges aR = rangesOf(depthPath(aSrc, aDir, true));
+				if(aR != null) {
+					aModel = aR.model;
+					break;
+				}
+			}
 		}
-		return aSum/aSrcs.length;
+		if(aAllWhole) {
+			return null;
+		}
+		return aModel != null ? aModel : (aSomeWhole ? "" : null);
 	}
 
 	/**
@@ -202,6 +256,8 @@ public class ComputedDepthmap {
 				else {
 					aSI = new StereoImage(aTDe);
 				}
+				//Computed on parts of the video: each view read at the time of the same frame in its file
+				setTimeMaps(aSI, aFiles);
 				if(aStereo == 1) {
 					aSI.loadImageX(aFiles[0], com.cubaix.TDenlive.TDConfig.PROCESSING_MODE_RENDER, 0);
 				}
@@ -213,8 +269,30 @@ public class ComputedDepthmap {
 				}
 				medias.put(aKey, aSI);
 			}
+			else {
+				setTimeMaps(aSI, aFiles);
+			}
 			return aSI;
 		}
+	}
+
+	/**
+	 * The time in each depth file of a time of the source, for the files computed on parts of their video (DepthRanges);
+	 * the same object for both views when they are the same pieces (the right reader then follows the left one)
+	 */
+	static void setTimeMaps(StereoImage aSI,String[] aFiles) {
+		if(!(aSI instanceof StereoMovie)) {
+			return;
+		}
+		DepthRanges aL = rangesOfFile(aFiles[0]);
+		DepthRanges aR = aFiles[1].equals(aFiles[0]) ? aL : rangesOfFile(aFiles[1]);
+		if(aL == null && aR == null) {
+			((StereoMovie)aSI).timeMaps = null;
+			return;
+		}
+		StereoMovie.TimeMap aML = aL == null ? null : aL::fileTime;
+		StereoMovie.TimeMap aMR = aR == aL ? aML : (aR == null ? null : aR::fileTime);
+		((StereoMovie)aSI).timeMaps = new StereoMovie.TimeMap[] {aML, aMR};
 	}
 
 	/**
@@ -255,7 +333,8 @@ public class ComputedDepthmap {
 		ComputedDepthmap aCD = new ComputedDepthmap();
 		aCD.files = aFiles;
 		aCD.target = aTarget;
-		aCD.partial = aFiles[0].endsWith(".partial.mp4") || aFiles[1].endsWith(".partial.mp4");
+		aCD.ranges = new DepthRanges[] {rangesOfFile(aFiles[0]), rangesOfFile(aFiles[1])};
+		aCD.partial = aCD.ranges[0] != null || aCD.ranges[1] != null;
 		aCD.clip = aTarget.addPairedClip(loadMedia(aTDe, aFiles, layoutOf(aSI)), 1);
 		aCD.clip.followsOrientation = true;
 		return aCD;
@@ -290,7 +369,15 @@ public class ComputedDepthmap {
 	 * Copy the files that are in a work folder into another one (save as)
 	 */
 	public void copyFromWorkDir(String aFromDir,String aToDir) {
+		java.util.ArrayList<String> aPaths = new java.util.ArrayList<String>();
 		for(String aPath : files) {
+			aPaths.add(aPath);
+			if(rangesOfFile(aPath) != null) {
+				//Computed on parts of its video: their description
+				aPaths.add(DepthRanges.txtPath(aPath));
+			}
+		}
+		for(String aPath : aPaths) {
 			try {
 				File aFrom = new File(aPath);
 				File aTo = new File(aToDir, aFrom.getName());

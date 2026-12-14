@@ -1,0 +1,266 @@
+{
+ "about": "Held-out requests of the knowledge graph (AssistantGraph): other words than cases.json, written before measuring; same format as cases.json.",
+ "cases": [
+  {
+   "id": "h01",
+   "cat": "effect",
+   "lng": "FR",
+   "project": "demo",
+   "request": "Assombris un peu la vidéo de la plage",
+   "expect": [
+    "add_processor name=BrightnessContrast clip=Beach.mp4",
+    "set_value key=Brightness value=-1500..-500"
+   ]
+  },
+  {
+   "id": "h02",
+   "cat": "effect",
+   "lng": "ES",
+   "project": "demo",
+   "request": "Pon la playa en blanco y negro",
+   "expect": [
+    "add_processor name=HueSaturation clip=Beach.mp4",
+    "set_value key=Saturation value=-10000..-9000"
+   ]
+  },
+  {
+   "id": "h03",
+   "cat": "effect",
+   "lng": "IT",
+   "project": "demo",
+   "request": "Rendi la spiaggia molto più luminosa",
+   "expect": [
+    "add_processor name=BrightnessContrast clip=Beach.mp4",
+    "set_value key=Brightness value=2500..5000"
+   ]
+  },
+  {
+   "id": "h04",
+   "cat": "effect",
+   "lng": "DE",
+   "project": "demo",
+   "request": "Mach die Musik ein bisschen leiser",
+   "expect": [
+    "add_processor name=Volume clip=Music.mp3",
+    "set_value key=Gain value=2000..9000"
+   ]
+  },
+  {
+   "id": "h05",
+   "cat": "effect",
+   "lng": "EN",
+   "project": "demo",
+   "request": "Silence the music clip",
+   "expect": [
+    "add_processor name=Volume clip=Music.mp3",
+    "set_value key=Gain value=0..0"
+   ]
+  },
+  {
+   "id": "h06",
+   "cat": "effect",
+   "lng": "PT",
+   "project": "demo",
+   "request": "Deixa a praia mais quente",
+   "expect": [
+    "add_processor name=ColorTemperature clip=Beach.mp4",
+    "set_value key=ColorTemperature_kelvin value=3000..6000"
+   ]
+  },
+  {
+   "id": "h07",
+   "cat": "effect",
+   "lng": "FR",
+   "project": "demo",
+   "request": "Passe la plage au ralenti",
+   "expect": [
+    "add_processor name=Speed clip=Beach.mp4",
+    "type key=SpeedPercent text=50"
+   ]
+  },
+  {
+   "id": "h08",
+   "cat": "effect",
+   "lng": "DE",
+   "project": "demo",
+   "request": "Spiel die Musik doppelt so schnell ab",
+   "expect": [
+    "add_processor name=Speed clip=Music.mp3",
+    "type key=SpeedPercent text=200"
+   ]
+  },
+  {
+   "id": "h09",
+   "cat": "3d",
+   "lng": "ES",
+   "project": "demo",
+   "request": "Haz que el logo dé tres vueltas durante su clip",
+   "expect": [
+    "edit_3d_clip clip=Logo3D rotate=1080 axis=y"
+   ]
+  },
+  {
+   "id": "h10",
+   "cat": "3d",
+   "lng": "IT",
+   "project": "demo",
+   "request": "Fai fare una capriola al logo durante la clip",
+   "expect": [
+    "edit_3d_clip clip=Logo3D rotate=360 axis=x"
+   ]
+  },
+  {
+   "id": "h11",
+   "cat": "3d",
+   "lng": "EN",
+   "project": "demo",
+   "request": "Make the logo turn once like a wheel during its clip",
+   "expect": [
+    "edit_3d_clip clip=Logo3D rotate=360 axis=z"
+   ]
+  },
+  {
+   "id": "h12",
+   "cat": "edit",
+   "lng": "DE",
+   "project": "demo",
+   "request": "Füge der Musik eine Ausblendung von 2 Sekunden hinzu",
+   "expect": [
+    "select_clip name=Music.mp3 line=A1",
+    "type key=ClipFadeOut text=00:00:02:00"
+   ]
+  },
+  {
+   "id": "h13",
+   "cat": "edit",
+   "lng": "PT",
+   "project": "demo",
+   "request": "Faz um fundido de entrada de 1 segundo no logo",
+   "expect": [
+    "select_clip name=Logo3D line=V3",
+    "type key=ClipFadeIn text=00:00:01:00"
+   ]
+  },
+  {
+   "id": "h14",
+   "cat": "edit",
+   "lng": "IT",
+   "project": "demo",
+   "request": "Taglia la musica a 6 secondi",
+   "expect": [
+    "set_time time=00:00:06:00",
+    "select_clip name=Music.mp3 line=A1",
+    "click key=CutAtPos"
+   ]
+  },
+  {
+   "id": "h15",
+   "cat": "edit",
+   "lng": "EN",
+   "project": "demo",
+   "request": "Split the beach clip at 4 seconds",
+   "expect": [
+    "set_time time=00:00:04:00",
+    "select_clip name=Beach.mp4 line=V2",
+    "click key=CutAtPos"
+   ]
+  },
+  {
+   "id": "h16",
+   "cat": "effect",
+   "lng": "ES",
+   "project": "demo",
+   "request": "Haz la playa más nítida",
+   "expect": [
+    "add_processor name=Sharpen clip=Beach.mp4",
+    "set_value key=Sharpen_amount value=110..400"
+   ]
+  },
+  {
+   "id": "h17",
+   "cat": "edit",
+   "lng": "DE",
+   "project": "demo",
+   "request": "Lösche den Logo-Clip",
+   "expect": [
+    "delete_clip clip=Logo3D line=V3"
+   ]
+  },
+  {
+   "id": "h18",
+   "cat": "effect",
+   "lng": "EN",
+   "project": "trip",
+   "request": "The ski video comes out of the screen too much, push the screen plane back",
+   "expect": [
+    "add_processor name=StereoAligner clip=Ski_SBS.mp4",
+    "..."
+   ]
+  },
+  {
+   "id": "h19",
+   "cat": "effect",
+   "lng": "PT",
+   "project": "trip",
+   "request": "Converte a foto do lago em 3D",
+   "expect": [
+    "add_processor name=Depthmap clip=Lake.jpg"
+   ]
+  },
+  {
+   "id": "h20",
+   "cat": "effect",
+   "lng": "IT",
+   "project": "trip",
+   "request": "Rendi più fredda l'immagine del lago",
+   "expect": [
+    "add_processor name=ColorTemperature clip=Lake.jpg",
+    "set_value key=ColorTemperature_kelvin value=7000..10000"
+   ]
+  },
+  {
+   "id": "h21",
+   "cat": "effect",
+   "lng": "FR",
+   "project": "demo",
+   "request": "Baisse un peu le son de la musique",
+   "expect": [
+    "add_processor name=Volume clip=Music.mp3",
+    "set_value key=Gain value=5000..9000"
+   ]
+  },
+  {
+   "id": "h22",
+   "cat": "effect",
+   "lng": "EN",
+   "project": "demo",
+   "request": "Give the beach video more contrast",
+   "expect": [
+    "add_processor name=BrightnessContrast clip=Beach.mp4",
+    "set_value key=Contrast value=300..1200"
+   ]
+  },
+  {
+   "id": "h23",
+   "cat": "effect",
+   "lng": "ES",
+   "project": "demo",
+   "request": "Acelera la música al doble de velocidad",
+   "expect": [
+    "add_processor name=Speed clip=Music.mp3",
+    "type key=SpeedPercent text=200"
+   ]
+  },
+  {
+   "id": "h24",
+   "cat": "3d",
+   "lng": "FR",
+   "project": "demo",
+   "request": "Fais tourner le logo deux fois pendant son clip",
+   "expect": [
+    "edit_3d_clip clip=Logo3D rotate=720 axis=y"
+   ]
+  }
+ ],
+ "verify": []
+}

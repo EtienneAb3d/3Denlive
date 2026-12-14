@@ -571,6 +571,8 @@
 	<entry label="SelectAClip">Veuillez sélectionner un clip dans une ligne de temps</entry>
 	<entry label="SeveralClips">%N% clips sélectionnés : sélectionnez un seul clip pour voir et modifier ses processeurs</entry>
 	<entry label="SelectOneClip">Plusieurs clips sont sélectionnés : sélectionnez un seul clip pour lui ajouter un processeur</entry>
+	<entry label="StackTitle">Traitements du clip</entry>
+	<entry label="LibTitle">Ajouter un traitement</entry>
 	<entry label="HdrNotice">Ces réglages font dépasser le blanc SDR à ce clip SDR : il est traité comme un clip HDR. Pour le moniteur (SDR), il reçoit la compression HDR par défaut à la fin de ses processeurs, qui réduit aussi des valeurs sous le blanc : le moniteur ne montre donc pas exactement ce que donnera un rendu HDR. Ajoutez un processeur « Compression HDR » pour la régler vous-même.</entry>
 	<entry label="SelectAnAudioClip">Ce traitement agit sur le son : veuillez sélectionner un clip qui a du son (vidéo ou audio)</entry>
 	<entry label="SelectAVideoClip">Ce traitement agit sur l'image : veuillez sélectionner un clip dans une ligne de temps vidéo (V1, V2...)</entry>
@@ -1709,15 +1711,17 @@ Calculer les cartes de profondeur des deux vues à partir du clip (intelligence 
 	<entry label="LicenceNonCommercial">Licence CC-BY-NC-4.0 : usage non commercial uniquement</entry>
 	<entry label="Runtime">Le moteur ONNX Runtime (%MB% Mo) est aussi téléchargé une seule fois.</entry>
 	<entry label="Cache">La carte de profondeur est écrite à côté de l'image ou de la vidéo, avec le même nom suivi de _3eDepthMap (dans le dossier WorkCache du projet si ce dossier est en lecture seule). Elle est associée au clip, réutilisée, et incluse dans le Pack du projet.</entry>
-	<entry label="VideoNote">Vidéo : la profondeur de chaque image est calculée, cela peut être long.</entry>
+	<entry label="VideoNote">Vidéo : la profondeur de chaque image de la partie de la vidéo utilisée par le clip est calculée, cela peut être long.</entry>
 	<entry label="Convert">Calculer</entry>
 	<entry label="Cancel">Annuler</entry>
 	<entry label="Starting">Démarrage...</entry>
 	<entry label="Canceling">Annulation...</entry>
 	<entry label="Interrupt">Interrompre</entry>
-	<entry label="Resume">Reprendre le calcul</entry>
-	<entry label="Interrupted">Calcul de la carte de profondeur interrompu à %P% % : les images faites sont gardées, le bouton « Reprendre le calcul » du processeur le terminera.</entry>
-	<entry label="OfferResume">Le calcul des cartes de profondeur de %N% clip(s) a été interrompu :%LIST%\nLe reprendre maintenant (l'un après l'autre) ?</entry>
+	<entry label="Resume">Calculer la partie manquante</entry>
+	<entry label="Interrupted">Calcul de la carte de profondeur interrompu : %P% % du clip fait. Les images faites sont gardées, le bouton « Calculer la partie manquante » du processeur le terminera.</entry>
+	<entry label="OfferResume">Les cartes de profondeur de %N% clip(s) ne couvrent pas toute leur durée (calcul interrompu, ou clip allongé depuis) :%LIST%\nCalculer les parties manquantes maintenant (l'une après l'autre) ? D'ici là, la partie sans carte de profondeur n'est pas convertie.</entry>
+	<entry label="AskMissing">%N% clip(s) dépassent maintenant leur carte de profondeur :%LIST%\nCalculer la partie manquante maintenant ? D'ici là, la partie sans carte de profondeur n'est pas convertie.</entry>
+	<entry label="MissingItem">%P% % calculés, %S% s manquantes</entry>
 	<entry label="DownloadingRuntime">Téléchargement d'ONNX Runtime :</entry>
 	<entry label="DownloadingModel">Téléchargement du modèle %MODEL% :</entry>
 	<entry label="LoadingModel">Chargement du modèle %MODEL%...</entry>
@@ -1743,7 +1747,7 @@ Calculer les cartes de profondeur des deux vues à partir du clip (intelligence 
 	<entry label="ShowHoles">Montrer les trous</entry>
 	<entry label="Computed">(calculée)</entry>
 	<entry label="StateDone">Cartes de profondeur calculées</entry>
-	<entry label="StatePartial">Calcul partiel (%P% %) : interrompu</entry>
+	<entry label="StatePartial">Calculée pour %P% % du clip</entry>
 	<entry label="StateNone">Non calculées</entry>
 	<entry label="StateNone2D">Non calculée : la vue droite du média sert de carte de profondeur</entry>
 	<entry label="Replace">Une carte de profondeur existe déjà à côté du média : elle sera remplacée.</entry>
@@ -2244,6 +2248,7 @@ Calculer les cartes de profondeur des deux vues à partir du clip (intelligence 
 	<entry label="KeySelect">Ajoute à la sélection la clef sous le curseur de temps, sinon la plus proche à sa gauche (carré jaune). Une modification d'un réglage donne la même valeur à toutes les clefs sélectionnées, et les réglages montrent les valeurs de la dernière clef sélectionnée</entry>
 	<entry label="KeyUnselect">Désélectionne toutes les clefs : retour à l'ajout automatique de clef (une modification ajoute une clef au curseur de temps, les réglages montrent les valeurs interpolées à cet endroit)</entry>
 	<entry label="ProcCollapseAll">Masquer les réglages de tous les traitements</entry>
+	<entry label="ProcAdd">Ajouter un traitement au clip : ouvre la bibliothèque des traitements par-dessus la pile</entry>
 	<entry label="ProcActive">Activer / désactiver ce traitement</entry>
 	<entry label="ProcUp">Monter ce traitement (appliqué plus tôt)</entry>
 	<entry label="ProcDown">Descendre ce traitement (appliqué plus tard)</entry>
@@ -2253,7 +2258,7 @@ Calculer les cartes de profondeur des deux vues à partir du clip (intelligence 
 	<entry label="ProcFocusOff">Donner le focus à ce traitement : les modifications (formes et sous-titres édités sur le moniteur...) le concerneront. Une modification dans son panneau lui donne aussi le focus</entry>
 	<entry label="ProcDelete">Retirer ce traitement du clip</entry>
 
-	<entry label="ProcLib">Double-cliquer sur un traitement pour l'ajouter au clip sélectionné</entry>
+	<entry label="ProcLib">Cliquer sur un traitement pour l'ajouter au clip sélectionné (la flèche ou un double-clic ouvre un dossier)</entry>
 	<entry label="ProcLib_StereoAligner">Aligner les vues gauche et droite (position, taille, rotation)</entry>
 	<entry label="ProcLib_ColorAdapter">Adapter les rouges et les cyans pour réduire les images fantômes des anaglyphes</entry>
 	<entry label="DepthShow">Afficher la carte de profondeur sur le moniteur à la place du résultat (pas au rendu)</entry>
@@ -2261,7 +2266,7 @@ Calculer les cartes de profondeur des deux vues à partir du clip (intelligence 
 	<entry label="Inpaint">Méthode de bouchage des vides découverts derrière le premier plan, pour chaque niveau de précision (résolution de travail, plein écran, rendu final) : interpolation de leurs bords, ou intelligence artificielle (LaMa) précalculée en arrière-plan ou seulement au rendu final.</entry>
 	<entry label="InpaintLight">Méthode de bouchage des vides découverts derrière le premier plan, pour chaque niveau de précision (résolution de travail, plein écran, rendu final) : interpolation de leurs bords, ou intelligence artificielle (light_inpaint_v1 d'iw3) précalculée en arrière-plan ou seulement au rendu final.</entry>
 	<entry label="DepthConvert">Calculer la ou les cartes de profondeur du clip avec une intelligence artificielle (Depth Anything V2), dans le dossier WorkCache du projet</entry>
-	<entry label="DepthResume">Terminer le calcul interrompu de la carte de profondeur, à partir de la dernière image faite (même modèle)</entry>
+	<entry label="DepthResume">Calcule la carte de profondeur de la partie du clip qui n'en a pas encore (calcul interrompu, clip allongé), avec le même modèle ; les images faites sont gardées</entry>
 	<entry label="InpaintRecompute">Effacer les images de désoclusion de ce clip et les calculer à nouveau depuis le début</entry>
 	<entry label="InpaintState">État du précalcul du remplissage IA des trous de ce clip. Clic : la fenêtre de progression (interrompre / reprendre le calcul), même après l'avoir fermée.</entry>
 	<entry label="ProcLib_Depthmap">Construire une paire stéréo à partir d'une image 2D et de sa carte de profondeur</entry>

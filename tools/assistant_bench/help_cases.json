@@ -1,0 +1,405 @@
+{
+ "about": "Help requests (questions on the use of the application) and the sections of distrib/Assistant that answer them (file.md#start of the anchor; 'file.md#' = any section of the file), with what the answer must say (regular expressions, one of them per line is enough). 'en': the question in English as the assistant rewrites it (the bench of the retrieval alone). 'do': true = a request to DO something written as a question (it must NOT be taken for a request for help).",
+ "cases": [
+  {
+   "id": "q01",
+   "lng": "FR",
+   "project": "board",
+   "request": "Comment je commence avec 3Denlive ? Quelles sont les étapes de base ?",
+   "en": "How do I start with 3Denlive? What are the basic steps?",
+   "sections": [
+    "quick-start.md#"
+   ],
+   "answer": [
+    "(?i)m[ée]dia",
+    "(?i)(ligne|timeline)"
+   ]
+  },
+  {
+   "id": "q02",
+   "lng": "EN",
+   "project": "board",
+   "request": "What are the main panels of the window?",
+   "en": "What are the main panels of the window?",
+   "sections": [
+    "quick-start.md#the-main-window",
+    "interface-overview.md#map"
+   ],
+   "answer": [
+    "(?i)monitor",
+    "(?i)time ?line"
+   ]
+  },
+  {
+   "id": "q03",
+   "lng": "DE",
+   "project": "board",
+   "request": "Wie importiere ich ein Foto im Side-by-Side-Format?",
+   "en": "How do I import a photo in side by side format?",
+   "sections": [
+    "medias.md#add-photos",
+    "quick-start.md#step-1",
+    "recipes.md#add-a-media-file"
+   ],
+   "answer": [
+    "(?i)(\\+|AddMedia|parallel|OpenP)"
+   ]
+  },
+  {
+   "id": "q04",
+   "lng": "ES",
+   "project": "board",
+   "request": "¿Cómo pongo un vídeo en la línea de tiempo?",
+   "en": "How do I put a video on the time line?",
+   "sections": [
+    "quick-start.md#step-2",
+    "timelines.md#add-a-media",
+    "recipes.md#put-a-media-on-a-given-line"
+   ],
+   "answer": [
+    "(?i)(doble|double|clic)"
+   ]
+  },
+  {
+   "id": "q05",
+   "lng": "IT",
+   "project": "board",
+   "request": "Come si allineano le due viste di una foto stereo?",
+   "en": "How do I align the two views of a stereo photo?",
+   "sections": [
+    "processors-stereo.md#stereoaligner",
+    "quick-start.md#step-3",
+    "depth-and-3d-conversion.md#stereo-alignment"
+   ],
+   "answer": [
+    "(?i)(automati|AutoAlign|StereoAligner)"
+   ]
+  },
+  {
+   "id": "q06",
+   "lng": "PT",
+   "project": "board",
+   "request": "Como faço um fade in num clip?",
+   "en": "How do I make a fade in on a clip?",
+   "sections": [
+    "recipes.md#fade-in",
+    "editing-basics.md#fades",
+    "processors.md#fades-of-a-clip",
+    "processors-composition-sound.md#the-clip-panel"
+   ],
+   "answer": [
+    "(?i)(fade|ClipFadeIn|entrada)"
+   ]
+  },
+  {
+   "id": "q07",
+   "lng": "FR",
+   "project": "board",
+   "request": "Comment rendre une vidéo plus lumineuse ?",
+   "en": "How do I make a video brighter?",
+   "sections": [
+    "recipes.md#make-a-clip-brighter",
+    "processors-colors-image.md#brightnesscontrast"
+   ],
+   "answer": [
+    "(?i)(BrightnessContrast|luminosit)"
+   ]
+  },
+  {
+   "id": "q08",
+   "lng": "EN",
+   "project": "board",
+   "request": "How do I convert a 2D video to 3D?",
+   "en": "How do I convert a 2D video to 3D?",
+   "sections": [
+    "recipes.md#convert-a-2d-photo",
+    "processors-stereo.md#depthmap",
+    "depth-and-3d-conversion.md#convert"
+   ],
+   "answer": [
+    "(?i)(Depthmap|depth map|2D)"
+   ]
+  },
+  {
+   "id": "q09",
+   "lng": "DE",
+   "project": "board",
+   "request": "Wie exportiere ich den Film als Video?",
+   "en": "How do I export the film as a video?",
+   "sections": [
+    "rendering.md#render-the-montage",
+    "recipes.md#render-the-montage",
+    "quick-start.md#step-6"
+   ],
+   "answer": [
+    "(?i)(Render|Rendern|rendu)"
+   ]
+  },
+  {
+   "id": "q10",
+   "lng": "FR",
+   "project": "board",
+   "request": "À quoi servent les images clés ?",
+   "en": "What are key frames for?",
+   "sections": [
+    "processors.md#settings-and-key-frames",
+    "quick-start.md#step-5"
+   ],
+   "answer": [
+    "(?i)(cl[ée]|key)"
+   ]
+  },
+  {
+   "id": "q11",
+   "lng": "EN",
+   "project": "board",
+   "request": "How do I cut a clip in two?",
+   "en": "How do I cut a clip in two?",
+   "sections": [
+    "recipes.md#cut-a-clip",
+    "editing-basics.md#cut",
+    "timelines.md#move-cut-delete"
+   ],
+   "answer": [
+    "(?i)(cut|CutAtPos)"
+   ]
+  },
+  {
+   "id": "q12",
+   "lng": "ES",
+   "project": "board",
+   "request": "¿Cómo hago una cámara lenta?",
+   "en": "How do I make a slow motion?",
+   "sections": [
+    "recipes.md#slow-down",
+    "processors-composition-sound.md#speed",
+    "timelines.md#speed"
+   ],
+   "answer": [
+    "(?i)(Speed|velocidad|50)"
+   ]
+  },
+  {
+   "id": "q13",
+   "lng": "IT",
+   "project": "board",
+   "request": "Come posso mettere dei sottotitoli?",
+   "en": "How can I add subtitles?",
+   "sections": [
+    "processors-composition-sound.md#subtitles",
+    "3d-models-and-shapes.md#subtitles"
+   ],
+   "answer": [
+    "(?i)(Subtitles|sottotitol|srt)"
+   ]
+  },
+  {
+   "id": "q14",
+   "lng": "PT",
+   "project": "board",
+   "request": "Como mudo a ordem das linhas da timeline?",
+   "en": "How do I change the order of the lines of the time line?",
+   "sections": [
+    "timelines.md#lines",
+    "interface-overview.md#9-time-lines"
+   ],
+   "answer": [
+    "(?i)(seta|arrow|flecha|amarel|cima|baixo|\\bup\\b|\\bdown\\b)"
+   ]
+  },
+  {
+   "id": "q15",
+   "lng": "FR",
+   "project": "board",
+   "request": "Comment voir le montage en anaglyphe dans le moniteur ?",
+   "en": "How do I see the montage as an anaglyph in the monitor?",
+   "sections": [
+    "monitor-and-playback.md#stereo-view-modes",
+    "recipes.md#change-the-stereo-view"
+   ],
+   "answer": [
+    "(?i)(lunette|Glasses|anaglyph)"
+   ]
+  },
+  {
+   "id": "q16",
+   "lng": "EN",
+   "project": "board",
+   "request": "How do I make a 3D text?",
+   "en": "How do I make a 3D text?",
+   "sections": [
+    "recipes.md#create-a-3d-object",
+    "3d-models-and-shapes.md#3d-modeler"
+   ],
+   "answer": [
+    "(?i)(modeler|text)"
+   ]
+  },
+  {
+   "id": "q17",
+   "lng": "DE",
+   "project": "board",
+   "request": "Wie mache ich das Bild schwarzweiß?",
+   "en": "How do I make the image black and white?",
+   "sections": [
+    "processors-colors-image.md#huesaturation",
+    "recipes.md#any-setting"
+   ],
+   "answer": [
+    "(?i)(HueSaturation|S[äa]ttigung|Saturation)"
+   ]
+  },
+  {
+   "id": "q18",
+   "lng": "FR",
+   "project": "board",
+   "request": "Comment recadrer l'image ?",
+   "en": "How do I crop the image?",
+   "sections": [
+    "processors-composition-sound.md#cropper",
+    "quick-start.md#step-4"
+   ],
+   "answer": [
+    "(?i)(Cropper|recadr)"
+   ]
+  },
+  {
+   "id": "q19",
+   "lng": "ES",
+   "project": "board",
+   "request": "¿Cómo guardo el proyecto?",
+   "en": "How do I save the project?",
+   "sections": [
+    "projects.md#save",
+    "quick-start.md#step-6"
+   ],
+   "answer": [
+    "(?i)(guard|save|SaveProject)"
+   ]
+  },
+  {
+   "id": "q20",
+   "lng": "EN",
+   "project": "board",
+   "request": "What does the X slider of the alignment do?",
+   "en": "What does the X slider of the alignment do?",
+   "sections": [
+    "processors-stereo.md#stereoaligner",
+    "quick-start.md#step-3"
+   ],
+   "answer": [
+    "(?i)(depth|screen|horizontal)"
+   ]
+  },
+  {
+   "id": "q21",
+   "lng": "IT",
+   "project": "board",
+   "request": "Come aggiungo uno sfondo nero?",
+   "en": "How do I add a black background?",
+   "sections": [
+    "recipes.md#add-a-black-background",
+    "3d-models-and-shapes.md#color-backgrounds"
+   ],
+   "answer": [
+    "(?i)(colore|color|V1)"
+   ]
+  },
+  {
+   "id": "q22",
+   "lng": "FR",
+   "project": "board",
+   "request": "Comment générer une musique avec l'IA ?",
+   "en": "How do I generate a music with the AI?",
+   "sections": [
+    "ai-tools.md#"
+   ],
+   "answer": [
+    "(?i)(MusicGen|musique|music)"
+   ]
+  },
+  {
+   "id": "q23",
+   "lng": "PT",
+   "project": "board",
+   "request": "Como se faz uma transição entre dois clips?",
+   "en": "How do I make a transition between two clips?",
+   "sections": [
+    "editing-basics.md#joins",
+    "processors-composition-sound.md#transparency"
+   ],
+   "answer": [
+    "(?i)(sobrep|fade|transpar|fundido|opaci)"
+   ]
+  },
+  {
+   "id": "q24",
+   "lng": "DE",
+   "project": "board",
+   "request": "Was bedeutet Parallaxe?",
+   "en": "What does parallax mean?",
+   "sections": [
+    "stereoscopy.md#depth--parallax"
+   ],
+   "answer": [
+    "(?i)(Ansicht|view|links|rechts|left|right)"
+   ]
+  },
+  {
+   "id": "d01",
+   "lng": "FR",
+   "project": "demo",
+   "request": "Peux-tu mettre la plage en noir et blanc ?",
+   "do": true
+  },
+  {
+   "id": "d02",
+   "lng": "EN",
+   "project": "demo",
+   "request": "Can you add a fade in to the logo?",
+   "do": true
+  },
+  {
+   "id": "d03",
+   "lng": "DE",
+   "project": "demo",
+   "request": "Kannst du das Strandvideo heller machen?",
+   "do": true
+  },
+  {
+   "id": "d04",
+   "lng": "ES",
+   "project": "demo",
+   "request": "¿Puedes cortar el clip de la playa a 5 segundos?",
+   "do": true
+  },
+  {
+   "id": "d05",
+   "lng": "IT",
+   "project": "demo",
+   "request": "Puoi aggiungere uno sfondo nero?",
+   "do": true
+  },
+  {
+   "id": "d06",
+   "lng": "PT",
+   "project": "demo",
+   "request": "Podes guardar o projeto?",
+   "do": true
+  },
+  {
+   "id": "d07",
+   "lng": "FR",
+   "project": "demo",
+   "request": "Où est le projet Vacances2024 ?",
+   "do": true
+  },
+  {
+   "id": "d08",
+   "lng": "EN",
+   "project": "demo",
+   "request": "Could you put the music on a new audio line?",
+   "do": true
+  }
+ ]
+}

@@ -259,8 +259,16 @@ public class ProjectFiles {
 			Vector<String[]> aDepths = new Vector<String[]>();
 			for(boolean aVideo : new boolean[] {false, true}) {
 				String aD = ComputedDepthmap.depthPath(aPath, null, aVideo);
+				String aToD = ComputedDepthmap.depthPath(aDest.getPath(), null, aVideo, com.cubaix.TDenlive.ffmpeg.Ffmpeg.isAnaglyph(aPath));
 				if(new File(aD).isFile()) {
-					aDepths.add(new String[] {aD, ComputedDepthmap.depthPath(aDest.getPath(), null, aVideo, com.cubaix.TDenlive.ffmpeg.Ffmpeg.isAnaglyph(aPath))});
+					aDepths.add(new String[] {aD, aToD});
+				}
+				else if(aVideo && ComputedDepthmap.rangesOf(aD) != null) {
+					//Computed on parts of the video: the partial depth video and its description
+					String aP = ComputedDepthmap.partialPath(aD);
+					String aToP = ComputedDepthmap.partialPath(aToD);
+					aDepths.add(new String[] {aP, aToP});
+					aDepths.add(new String[] {com.cubaix.TDenlive.depth.DepthRanges.txtPath(aP), com.cubaix.TDenlive.depth.DepthRanges.txtPath(aToP)});
 				}
 			}
 			boolean aDone = transfer(aSrc, aDest, aMove);

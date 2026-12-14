@@ -74,11 +74,17 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
    "Done" clicked: the window of the medias is closed at the end of the step; if the step says a question is open,
    answer it, then click Done (`CloseWindow`)).
    - Layout not said: `2d`, unless the name tells (`_SBS`, `_LR` = parallel); say it ("decided: flat 2D file").
+   - One file per eye ("left.mp4 and right.mp4, one per eye"): ONE step for both,
+     `add_media layout=left_right path=<left file> right=<right file>`; never one step per eye.
    - Path: relative to `~/3Denlive`, else absolute.
 2. Question "File outside the project folder" (saved project, file outside it): DEFAULT in automatic mode = COPY into the
    project (first button, "Yes"); leave it in place only if the user said so.
    [Why and details](medias.md#import-a-file-copied).
 3. Message "3De prepares a work copy..." (OK only): closed by the assistant.
+4. "Add X AND put it in the timeline / on V1" said in the same sentence: after the import, `select_line` of the line
+   asked (if any), then `add_to_timeline name=<its name>` (see [Put a media on a given line](#put-a-media-on-a-given-line)).
+   Nothing said about the time lines (no word timeline, time lines, line, V1 / A1, track, montage): the media stays in
+   the library.
 - Without `path`: the file chooser stays open; `type` the path into "File name:", then `click` "Done" (`CloseWindow`).
 
 ## Import a video, an image or a sound of another project
@@ -116,7 +122,8 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
 
 ## Put a media on a given line
 
-1. `select_line` (V1, V2... A1... for a sound).
+1. `select_line` (V1, V2... A1... for a sound): only when the request names a line (V2, "the audio line", "a new
+   track", "above"...). "Put it in the timeline" / "on the time lines" names none → no `select_line`.
 2. `add_to_timeline` the media → end of that line (after the selected clip of that line).
 3. The new clip is selected: what the SAME request says of it is done now, in its clip panel:
    - its start: a time said → `type key=ClipStartTime`; relative to another clip ("after the video", "during its fade
@@ -162,6 +169,8 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
 
 - Do the other requested actions in the current new project.
 - Then `save_project_as name=X` (→ `~/3Denlive/X/X.3De`).
+- "Create the project X ... and save" = two uses: the creation saves it under X, the save at the end is a plain
+  `save_project` (no other name: never a word of the request taken as its name).
 
 ## Make a clip brighter, darker, more contrasted
 
@@ -177,10 +186,12 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
    - The window "Calcul de carte de profondeur" (model choice) opens: `click` its button "Calculer" (the model Depth Anything V2
      Small is already checked: Apache-2.0, free for commercial use). The driver clicks it by itself after each step; if it did
      not, `click id=<the button Calculer>` (the controls are listed; the other button is "Annuler" = cancel, there is no "OK").
-3. The progress window shows the computation (a video: long); the next steps wait for the end. Tell the user the model and where to follow it.
+3. The progress window shows the computation (a video: long; only the part shown by the clip); the next steps wait for the end. Tell the user the model and where to follow it.
 - The conversion was asked ("2D to 3D"): start it. Not asked (only adding the processor): click "Annuler".
 
 ## Cut a clip at a time
+
+- "Cut X at N seconds", "split X at N s" = TWO clips, both kept (not a shorter clip: [Shorten a clip](recipes.md#shorten-a-clip-limit-it-to-n-seconds-end-it-at-a-time-trim-its-beginning)).
 
 1. `set_time time=00:00:12:50` (or `seconds=12.5`).
 2. `select_clip`. Look: clip panel.
@@ -193,6 +204,8 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
 - "End at 20 s" = `type key=ClipEndTime text=00:00:20:00`. "Skip the first 10 s" = `type key=ClipShift text=00:00:10:00`.
 - Not `add_to_timeline` (it adds the clip again). Start time on the time lines = a move: [Put a media on a given line](recipes.md#put-a-media-on-a-given-line).
 - Fields: [clip times](editing-basics.md#clip-times-start-end-duration-shift).
+- A clip with a depth effect made LONGER than its depth map: question "compute the missing part?" → answered Yes by
+  the application: [part of a video](depth-and-3d-conversion.md#depth-map-of-a-part-of-a-video-clip-made-longer-missing-part).
 
 ## Delete a clip
 
@@ -212,6 +225,9 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
   (same plan; 1 second).
 - A clip put on the time lines with its fades in the same request ("add X to V1 with a 1 s fade-in"): the fades are
   typed right after `add_to_timeline` ([put on a line](recipes.md#put-a-media-on-a-given-line)).
+- A fade-in that overlaps another clip (a cross-fade: "a 1 s fade-in overlapping the V2 clip on its fade-out"): the
+  clip starts where the other one starts its fade out: `type key=ClipStartTime` (that time), then the fade
+  ([joins, overlaps](editing-basics.md#joins-overlaps-and-cross-fades)).
 
 ## Any setting of a processor
 
@@ -237,8 +253,18 @@ The whole sequence of the import (windows, questions, END state): [flows of the 
 
 ## Create a 3D object (3D text, objects, materials)
 
-- Example: "3D text "3Denlive" in brushed aluminum inlaid in a wooden board".
-- ONE gesture (opens the modeler if needed, saves; adds the clip only when the time lines / montage are asked, else `add_to_timeline=false`):
+- Write the objects of what the request names, nothing more: a title or a text alone = ONE text object; no board, floor or background unless asked; a thing made of parts gets its parts (a table = a top and four legs).
+- ONE gesture (opens the modeler if needed, saves; adds the clip only when the time lines / montage are asked, else `add_to_timeline=false`).
+- Example 1: "a 3D title Welcome" = one object:
+
+```
+ACTIONS <one sentence in the language of the user: "I build the 3D title in the 3D modeler.">
+build_3d_model name=Welcome
+object shape=text text=Welcome thickness=0.2 position=0,0,0
+LOOK
+```
+
+- Example 2: "3D text "3Denlive" in brushed aluminum inlaid in a wooden board" = two objects:
 
 ```
 ACTIONS <one sentence in the language of the user: "I build the 3D logo in the 3D modeler.">
@@ -277,8 +303,9 @@ LOOK
   - `edit_3d_clip clip=<media> rotate=360 axis=y` (720 = two turns; `axis=x` head over heels, `z` like a wheel).
   - Keys at the start, the end and every 90° between (one key per 360° would not turn).
   - Follows the duration of the clip; the model itself unchanged.
-- **Turn all the time** ("continuously", "without end"): auto rotation of the model, all its clips:
+- **Turn all the time** ("continuously", "without end", a speed: "one turn every 5 seconds"): auto rotation of the model, all its clips:
   - one turn in N s: `edit_3d_model name=<media> spin=<360 / N>` (5 s: `spin=72`).
+  - "one turn every N s" = a speed (this), never a turn over the clip.
 - **Size of a 3D model in the montage** ("3D objects" of its clip):
   - goal ("fill without touching edges", "half the screen"): `edit_3d_clip clip=<media> at=middle fill=0.95`
     (or `fill=0.5`); scale computed
@@ -310,6 +337,8 @@ LOOK
   - one step per part ("board in oak, text in aluminum" = two steps)
   - `target=all` only for the whole model
   - `describe name=<media>`: objects and textures of now
+  - the names of the objects (`target=`): as in the tree of the modeler ("Cube 2", "Text « 3Denlive »"); a part
+    of the name is enough ("Cube")
 - **Photo or video smaller / larger** (no own size): Placer, slider S.
   - S: 0 = unchanged; -1340 = 75 %; -2930 = 50 %; +1000 = 116 %
   - `add_processor name=Placer clip=<media>`, `set_value key=PlaceS value=-2930`

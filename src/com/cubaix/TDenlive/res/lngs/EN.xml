@@ -571,6 +571,8 @@
 	<entry label="SelectAClip">Please select a clip in a time line</entry>
 	<entry label="SeveralClips">%N% clips selected: select a single clip to see and change its processors</entry>
 	<entry label="SelectOneClip">Several clips are selected: select a single clip to add a processor to it</entry>
+	<entry label="StackTitle">Processors of the clip</entry>
+	<entry label="LibTitle">Add a processor</entry>
 	<entry label="HdrNotice">These settings take this SDR clip above the SDR white: it is processed as an HDR clip. For the monitor (SDR), it gets the default HDR compression at the end of its processors, which also lowers values below the white: the monitor does not show exactly what an HDR rendering will give. Add an « HDR compression » processor to set it yourself.</entry>
 	<entry label="SelectAnAudioClip">This processor works on sound: please select a clip with a sound (video or audio)</entry>
 	<entry label="SelectAVideoClip">This processor works on images: please select a clip in a video time line (V1, V2...)</entry>
@@ -1709,15 +1711,17 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="LicenceNonCommercial">CC-BY-NC-4.0 licence: non commercial use only</entry>
 	<entry label="Runtime">The ONNX Runtime engine (%MB% MB) is also downloaded once.</entry>
 	<entry label="Cache">The depth map is written next to the image or video, with the same name followed by _3eDepthMap (in the WorkCache folder of the project if that folder is read-only). It is associated with the clip, reused, and packed with the project.</entry>
-	<entry label="VideoNote">Video: the depth of every frame is computed, this may take a long time.</entry>
+	<entry label="VideoNote">Video: the depth of every frame of the part of the video used by the clip is computed, this may take a long time.</entry>
 	<entry label="Convert">Compute</entry>
 	<entry label="Cancel">Cancel</entry>
 	<entry label="Starting">Starting...</entry>
 	<entry label="Canceling">Canceling...</entry>
 	<entry label="Interrupt">Interrupt</entry>
-	<entry label="Resume">Resume the computation</entry>
-	<entry label="Interrupted">Computation of the depth map interrupted at %P% %: the frames done are kept, the button "Resume the computation" of the processor finishes it.</entry>
-	<entry label="OfferResume">The computation of the depth maps of %N% clip(s) was interrupted:%LIST%\nResume it now (one after the other)?</entry>
+	<entry label="Resume">Compute the missing part</entry>
+	<entry label="Interrupted">Computation of the depth map interrupted: %P% % of the clip done. The frames done are kept, the button "Compute the missing part" of the processor finishes it.</entry>
+	<entry label="OfferResume">The depth maps of %N% clip(s) do not cover their whole duration (computation interrupted, or clip made longer since):%LIST%\nCompute the missing parts now (one after the other)? Until then, the part without depth map is not converted.</entry>
+	<entry label="AskMissing">%N% clip(s) now go beyond their depth map:%LIST%\nCompute the missing part now? Until then, the part without depth map is not converted.</entry>
+	<entry label="MissingItem">%P% % computed, %S% s missing</entry>
 	<entry label="DownloadingRuntime">Downloading ONNX Runtime:</entry>
 	<entry label="DownloadingModel">Downloading the %MODEL% model:</entry>
 	<entry label="LoadingModel">Loading the %MODEL% model...</entry>
@@ -1743,7 +1747,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="ShowHoles">Show the holes</entry>
 	<entry label="Computed">(computed)</entry>
 	<entry label="StateDone">Depth maps computed</entry>
-	<entry label="StatePartial">Partly computed (%P% %): interrupted</entry>
+	<entry label="StatePartial">Computed for %P% % of the clip</entry>
 	<entry label="StateNone">Not computed</entry>
 	<entry label="StateNone2D">Not computed: the right view of the media is the depth map</entry>
 	<entry label="Replace">A depth map already exists next to the media: it will be replaced.</entry>
@@ -2244,6 +2248,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="KeySelect">Adds to the selection the key under the time cursor, or else the nearest one on its left (yellow square). A change of a setting gives the same value to all the selected keys, and the settings show the values of the last selected key</entry>
 	<entry label="KeyUnselect">Unselects all the keys: back to the automatic key adding (a change adds a key at the time cursor, the settings show the values interpolated there)</entry>
 	<entry label="ProcCollapseAll">Hide the settings of all the processors</entry>
+	<entry label="ProcAdd">Add a processor to the clip: opens the library of the processors over the stack</entry>
 	<entry label="ProcActive">Enable / disable this processor</entry>
 	<entry label="ProcUp">Move this processor up (applied earlier)</entry>
 	<entry label="ProcDown">Move this processor down (applied later)</entry>
@@ -2253,7 +2258,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="ProcFocusOff">Give the focus to this processor: the changes (shapes and subtitles edited on the monitor...) will be for it. A change in its panel also gives it the focus</entry>
 	<entry label="ProcDelete">Remove this processor from the clip</entry>
 
-	<entry label="ProcLib">Double-click a processor to add it to the selected clip</entry>
+	<entry label="ProcLib">Click a processor to add it to the selected clip (the arrow or a double click opens a folder)</entry>
 	<entry label="ProcLib_StereoAligner">Align the left and right views (position, size, rotation)</entry>
 	<entry label="ProcLib_ColorAdapter">Adapt the reds and cyans to reduce the ghosting of anaglyphs</entry>
 	<entry label="DepthShow">Show the depth map on the monitor instead of the result (not in the rendering)</entry>
@@ -2261,7 +2266,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Inpaint">Method that fills the holes uncovered behind the foreground, for each precision level (work resolution, full screen, final rendering): interpolation of their edges, or an artificial intelligence (LaMa) precomputed in background or only at the final rendering.</entry>
 	<entry label="InpaintLight">Method that fills the holes uncovered behind the foreground, for each precision level (work resolution, full screen, final rendering): interpolation of their edges, or an artificial intelligence (light_inpaint_v1 of iw3) precomputed in background or only at the final rendering.</entry>
 	<entry label="DepthConvert">Compute the depth map(s) of the clip with an artificial intelligence (Depth Anything V2), into the WorkCache folder of the project</entry>
-	<entry label="DepthResume">Finish the interrupted computation of the depth map, from the last frame done (same model)</entry>
+	<entry label="DepthResume">Computes the depth map of the part of the clip that has none yet (interrupted computation, clip made longer), with the same model; the frames done are kept</entry>
 	<entry label="InpaintRecompute">Remove the images of the AI hole filling of this clip and compute them again from the start</entry>
 	<entry label="InpaintState">State of the precomputation of the AI hole filling of this clip. Click: the progress window (interrupt / resume the computation), also after it was closed.</entry>
 	<entry label="ProcLib_Depthmap">Build a stereo pair from a 2D image and its depth map</entry>

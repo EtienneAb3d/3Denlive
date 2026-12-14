@@ -10,7 +10,8 @@
   - Click on a row → fills "Project file:"; double click or "Open" → opens.
   - "Browse...": file chooser for a project elsewhere.
 - Unsaved changes → save asked first.
-- After opening, possible questions (windows of the application): AI hole filling, depth maps to resume, 3D scenes.
+- After opening, possible questions (windows of the application): AI hole filling, depth maps with a missing part
+  (interrupted, clip made longer), 3D scenes.
 
 ## Where the projects are stored
 

@@ -84,7 +84,8 @@ technical ones; no section of documentation copied here (the long recipes stay i
 ## add_media
 
 - group: medias, files
-- card: add_media path=<file> layout=2d|parallel|crossed|left_right|anaglyph|sound — add a file of the disk to the media list (not to the time lines). A question about copying the file into the project folder is answered by the application itself: COPY (add copy=no only if the task says to leave the file where it is). Never ask. layout: 2d = flat video or photo (default); parallel = ONE file with the two views side by side (SBS); crossed = one file, views crossed; left_right = TWO files, one per eye (path = the left one); anaglyph = red / cyan file; sound = music or voice. path is required.
+- card: add_media path=<file> layout=2d|parallel|crossed|anaglyph|sound — add a file of the disk to the media list (not to the time lines). A question about copying the file into the project folder is answered by the application itself: COPY (add copy=no only if the task says to leave the file where it is). Never ask. layout: 2d = flat video or photo (default); parallel = ONE file with the two views side by side (SBS); crossed = one file, views crossed; anaglyph = red / cyan file; sound = music or voice. path is required.
+- card: add_media layout=left_right path=<file of the left eye> right=<file of the right eye> — ONE media made of TWO files, one per eye: both files in ONE step (never one step per eye).
 - then: add_to_timeline name=<the file name>
 - when: the task also asks to put the media on the time lines (the montage), for example on the line V2
 - only: the task only asks to add the media to the media list
@@ -259,7 +260,8 @@ technical ones; no section of documentation copied here (the long recipes stay i
 ## try_3d
 
 - group: model3d, look
-- card: try_3d clip=<media> at=middle forward=0.1,0.2,0.3 — what each value gives (size, edges); the largest value touching no edge (read only).
+- card: try_3d clip=<media> at=middle forward=<several values, with commas> — what each value of forward gives (size, edges); the largest value touching no edge (read only).
+- card: try_3d clip=<media> at=middle scale=<several values, with commas> — what each value of scale gives (size, edges); the largest value touching no edge (read only).
 
 ## capture
 

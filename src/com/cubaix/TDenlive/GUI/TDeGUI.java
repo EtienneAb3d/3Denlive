@@ -94,6 +94,7 @@ public class TDeGUI {
 	public MontagePropsGUI montagePropsGUI = null;
 	public LinePropsGUI linePropsGUI = null;
 	
+	//The library of the processors while its panel is open (the "+" above the processors of a clip), else null
 	public ProcessorLibGUI processorLibGUI = null;
 	
 	public TimeLineStackGUI timeLinesGUI = null;
@@ -607,7 +608,8 @@ public class TDeGUI {
 			multiPropsPanel = null;
 			propsGUI = null;
 			processorGUI = null;
-			processorLibGUI = null;
+			//Its panel is a window of its own (not a child control of the main window)
+			ProcessorLibGUI.close(tde);
 			timeLinesGUI = null;
 			createContents();
 			sashFormH.setWeights(aWeightsH);
@@ -1147,12 +1149,12 @@ public class TDeGUI {
 		setMultiMonitorPanel(MULTIMONITORPANEL_BROWSER);
 		assistantGUI.followPanel(multiMonitorPanel.getContainer());
 		
+		//Right column: the media / clip / montage / line panel; the library of the processors is a panel of the "+" button
+		//above the processors of a clip (ProcessorLibGUI), the column getting the width the library had
 		multiPropsPanel = new CompositePanel(tde, aSashFormH);
 		setMultiPropsPanel(MULTIPROPSPANEL_PROPS);
-		
-		processorLibGUI = new ProcessorLibGUI(tde,aSashFormH);
 
-		aSashFormH.setWeights(new int[] {1,6,2,1});
+		aSashFormH.setWeights(new int[] {1,6,3});
 
 		timeLinesGUI = new TimeLineStackGUI(tde,aSashFormV);
 
@@ -1446,6 +1448,12 @@ public class TDeGUI {
 
 	/** Keys of the GTK window: Ctrl + Shift + letter */
 	boolean gtkKey(int aKeyval,int aState) {
+		//Esc closes the panel of the library of the processors: the canvases (time lines...) take it before the display
+		//filter of the panel
+		if(aKeyval == 0xff1b && ProcessorLibGUI.isOpen(tde)) {
+			display.asyncExec(() -> ProcessorLibGUI.close(tde));
+			return true;
+		}
 		int aNeeded = com.cubaix.TDenlive.utils.GtkKeyHook.GDK_CONTROL | com.cubaix.TDenlive.utils.GtkKeyHook.GDK_SHIFT;
 		if((aState & aNeeded) != aNeeded || shell == null || shell.isDisposed()) {
 			return false;

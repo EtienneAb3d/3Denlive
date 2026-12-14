@@ -2,26 +2,27 @@
 
 - 3Denlive: stereoscopic (3D) photos and videos; every image = left view + right view.
 - This page: map of the main window, help keys (`key=`), page of each part.
+- First steps with the application: [Quick Start](quick-start.md).
 
 ## Map of the main window
 
 ```
 +---------------------------------------------------------------------------------------------+
 | (1) Main toolbar: Demos Open Save Pack Settings Machine SaveView Render  Undo Redo ... Copy News Guide Web |
-+--------------+-------------------------------------------+------------------+---------------+
-| (3) Media    | (5) Monitor toolbar: ratio, resolution,   | (7) Properties / | (8) Processor |
-|     list     |     SDR/HDR, quality, glasses, grid,      |     processors   |     library   |
-| Medias    +  |     edges, snapshot, range clip, full     |     panel        |  > Stereo     |
-| [palette]    |     screen, fps                           |                  |  > Colors     |
-| [shapes]     | (6) Monitor: the image at the time cursor |  (media panel,   |  > Image      |
-| [cube] [AI]  |     (or a web page / this documentation)  |   clip panel and |  > Composition|
-| rows of the  |     monitor ruler (whole duration)        |   its processors,|  > Design     |
-| medias       |     player controls: play, clock, steps,  |   montage or     |  > Video      |
-+--------------+     clip start / end, zoom                |   line props)    |  > Sound      |
-| (4) Montages |                                           |                  |  > Monitor    |
-| Montages  +  |                                           |                  |  > Expert     |
-| Master       |                                           |                  |               |
-+--------------+-------------------------------------------+------------------+---------------+
++--------------+-------------------------------------------+---------------------------------+
+| (3) Media    | (5) Monitor toolbar: ratio, resolution,   | (7) Properties / processors     |
+|     list     |     SDR/HDR, quality, glasses, grid,      |     panel                       |
+| Medias    +  |     edges, snapshot, range clip, full     | (a clip: "Processors of the     |
+| [palette]    |     screen, fps                           |  clip  +"; the "+" opens        |
+| [shapes]     | (6) Monitor: the image at the time cursor |  (8) the processor library      |
+| [cube] [AI]  |     (or a web page / this documentation)  |  over the stack)                |
+| rows of the  |     monitor ruler (whole duration)        |  media panel, clip panel and    |
+| medias       |     player controls: play, clock, steps,  |  its processors, montage or     |
++--------------+     clip start / end, zoom                |  line props                     |
+| (4) Montages |                                           |                                 |
+| Montages  +  |                                           |                                 |
+| Master       |                                           |                                 |
++--------------+-------------------------------------------+---------------------------------+
 | (9) Time lines: [+video line] [+audio line] [menu] | ruler 00:00:00:00 ...                    |
 |   V2  head (thumbnail, title, sound, active, arrows, trash) | clips of V2 ...                 |
 |   V1  head                                                  | clips of V1 (bottom video line) |
@@ -115,12 +116,15 @@
   - right: `MonitorZoomOut`, `MonitorZoomPercent`, `MonitorZoomIn`, `MonitorZoomFit`
 - [monitor-and-playback.md](monitor-and-playback.md).
 
-## (7) Properties / processors panel (right of the monitor)
+## (7) Properties / processors panel (right column, right of the monitor)
 
 - Content = what was clicked last:
   - media → **media panel** (width, rotations, name, uses, metadata). [medias.md](medias.md).
-  - clip → **clip panel** (TimeController: start, shift, duration, end, fades, `CutAtPos`, `TrashClip`, line
-    above / below, duplicate, sound, new montage), then its **processors** in order.
+  - clip → head "Processors of the clip" with the "+" (`ProcAdd`: opens the
+    [processor library](interface-overview.md#8-processor-library)), then the **clip panel** (TimeController: start,
+    shift, duration, end, fades, `CutAtPos`, `TrashClip`, line above / below, duplicate, sound, new montage), then its
+    **processors** in order.
+  - several clips selected → a message only (no "+", no processors).
   - montage → its properties (name, rendering, inclusions). [montages.md](montages.md).
   - line head → line properties (title, clips). [timelines.md](timelines.md).
 - Each processor:
@@ -131,10 +135,19 @@
 - [processors.md](processors.md); recipes: [stereo](processors-stereo.md),
   [colors and image](processors-colors-image.md), [composition and sound](processors-composition-sound.md).
 
-## (8) Processor library (right column)
+## (8) Processor library (panel of the "+" above the processors of a clip)
 
-- Tree by folder (`ProcLib`): Stereo, Colors, Image, Composition, Design, Video, Sound, Monitor, Expert.
-- Double click → added to the selected clip: `add_processor name=<class name>`. [processors.md](processors.md).
+- No column of its own: "+" (`ProcAdd`) at the top of the processors of the selected clip opens it over the stack,
+  as wide as the panel (7); "+" again closes it.
+- Title "Add a processor", tree by folder (`ProcLib`): Stereo, Colors, Image, Composition, Design, Video, Sound,
+  Monitor, Expert.
+  - Folder: its arrow or a double click opens it; folders opened stay open at the next opening (session).
+  - Help on hover: what the processor does.
+- One click on a processor → panel closed, processor added to the selected clip (its panel open at the end of the
+  stack); refused (wrong kind of clip, one per clip): a message says why.
+- Closed without adding: a click outside it, Esc.
+- Assistant: `add_processor name=<class name> clip=<media>` does it all (the "+", then the processor).
+  [processors.md](processors.md#add-a-processor).
 
 ## (9) Time lines (bottom)
 

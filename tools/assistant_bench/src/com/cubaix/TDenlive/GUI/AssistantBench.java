@@ -44,6 +44,9 @@ public class AssistantBench {
 			public String exec(String aSystem,String aUser,List<String> aImages,List<String> aTools,List<String> aHeads) throws Exception {
 				return aA.chatExec(aSystem, aUser, aImages, AssistantExecutor.MAX_TOKENS, aTools, aHeads);
 			}
+			public List<Object> batch(List<Map<String,Object>> aItems) throws Exception {
+				return aA.batch(aItems);
+			}
 		};
 		int aN = 0, aOk = 0, aActOk = 0;
 		Map<String,int[]> aByCat = new TreeMap<String,int[]>();
@@ -66,14 +69,14 @@ public class AssistantBench {
 				long aT = System.currentTimeMillis();
 				List<String> aGot;
 				try {
-					aGot = aP.dryRun((String)aC.get("request"));
+					aGot = AssistantCoder.on() ? new AssistantCoder(aP).dryRun((String)aC.get("request")) : aP.dryRun((String)aC.get("request"));
 				}
 				catch(Throwable t) {
 					aGot = List.of("ERROR "+t);
 				}
 				long aMS = System.currentTimeMillis()-aT;
-				boolean aPass = match(aGot, 0, aExp, 0);
-				boolean aActs = match(actions(aGot), 0, actions(aExp), 0);
+				boolean aPass = match(normalized(aGot), 0, normalized(aExp), 0);
+				boolean aActs = match(actions(normalized(aGot)), 0, actions(normalized(aExp)), 0);
 				aN++;
 				aOk += aPass ? 1 : 0;
 				aActOk += aActs ? 1 : 0;
@@ -230,6 +233,29 @@ public class AssistantBench {
 				return aL;
 			}
 		};
+	}
+
+	/**
+	 * The lines without the selections that change nothing: a select_clip of the clip a select_clip just before selected,
+	 * with only changes of that clip between them (its fields, its sliders), applied to the lines planned and expected
+	 */
+	static List<String> normalized(List<String> aL) {
+		List<String> aR = new ArrayList<String>();
+		String aLast = null;
+		for(String aS : aL) {
+			String aT = aS.trim();
+			if(aT.startsWith("select_clip ")) {
+				if(aT.equals(aLast)) {
+					continue;
+				}
+				aLast = aT;
+			}
+			else if(!(aT.startsWith("type ") || aT.startsWith("set_value ") || aT.startsWith("click key=Clip"))) {
+				aLast = null;
+			}
+			aR.add(aS);
+		}
+		return aR;
 	}
 
 	/** Only the action of each line ("executor" and "answer" kept, "..." kept) */

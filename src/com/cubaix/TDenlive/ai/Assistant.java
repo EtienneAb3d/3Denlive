@@ -247,7 +247,10 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			else {
 				long[][] aG = nvidiaFree();
 				aC = onGpus(aForced, aG);
-				Model aQ = aC == null && aForced.quant == 0 ? quantOf(aForced) : null;
+				//-Dtde.assistantFull=on (the benches): the full precision kept, spread over the GPUs allowed, whatever the
+				//memory declared for its id (a Qwen3.5 of another folder needs less: its cache is mostly a recurrent state)
+				boolean aFull = "on".equals(System.getProperty("tde.assistantFull"));
+				Model aQ = aC == null && aForced.quant == 0 && !aFull ? quantOf(aForced) : null;
 				if(aQ != null && (aC = onGpus(aQ, aG)) != null) {
 					//Not enough memory: its 4-bit version (the same files), which fits (the full 4B chosen with one
 					//card of 12 GB went out of memory at the first long request: 17000 to 20000 tokens)
@@ -609,13 +612,32 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		beforeLoad(key());
 		setResident(this);
 		File aDir = model.getDir(tdeDir);
+		//The benches: another model of the same precision (a model made for code: -Dtde.assistantModelDir=<folder>)
+		if(System.getProperty("tde.assistantModelDir") != null) {
+			aDir = new File(System.getProperty("tde.assistantModelDir"));
+		}
 		File aScript = copyScript("assistant_chat.py", aDir);
+		//The LoRA adapters of the decisions (assistant_lora.py, imported by the script when an adapter is given)
+		try(java.io.InputStream aIS = Assistant.class.getResourceAsStream("/com/cubaix/TDenlive/res/ai/assistant_lora.py")) {
+			java.nio.file.Files.copy(aIS, new File(aDir, "assistant_lora.py").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		}
 		Vector<String> aCmd = pythonCommand(aScript);
 		aCmd.add("--model-dir"); aCmd.add(aDir.getAbsolutePath());
 		aCmd.add("--max-tokens"); aCmd.add(""+MAX_TOKENS);
 		aCmd.add("--device"); aCmd.add(cpu ? "cpu" : "auto");
 		if(model.quant > 0 && !cpu) {
 			aCmd.add("--quant"); aCmd.add(""+model.quant);
+		}
+		//An adapter trained on the decisions (tools/assistant_bench/lora): its folder (-Dtde.assistantLora), every decision
+		//with it (-Dtde.assistantLoraMode=decide, default) or only those the model alone does not decide (arbitrate, below
+		//-Dtde.assistantLoraArbP); the benches only, nothing in the interface
+		if(System.getProperty("tde.assistantLora") != null) {
+			aCmd.add("--lora"); aCmd.add(System.getProperty("tde.assistantLora"));
+			aCmd.add("--lora-mode"); aCmd.add(System.getProperty("tde.assistantLoraMode", "decide"));
+			if(System.getProperty("tde.assistantLoraArbP") != null) {
+				aCmd.add("--lora-arb-p"); aCmd.add(System.getProperty("tde.assistantLoraArbP"));
+			}
+			log("LORA ADAPTER", System.getProperty("tde.assistantLora")+" ("+System.getProperty("tde.assistantLoraMode", "decide")+")");
 		}
 		if(gpusArg() != null) {
 			aCmd.add("--gpus"); aCmd.add(gpusArg());
@@ -783,8 +805,10 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		}
 		finally {
 			nextDecide = null;
+			//REQUEST: the decision as sent (exact: the options of a Map printed by Java cannot be read back when their texts hold
+			//", "), for the training data of the decisions (tools/assistant_bench/lora)
 			log("DECISION ("+aType+") in "+(System.currentTimeMillis()-aT0)+" ms: "+aQuestion, "STATE: "+aState+"\nOPTIONS: "
-					+aOptions+(aImage != null ? "\nIMAGE: "+aImage : "")+"\nPROBABILITIES: "+aR);
+					+aOptions+(aImage != null ? "\nIMAGE: "+aImage : "")+"\nPROBABILITIES: "+aR+"\nREQUEST: "+aD);
 		}
 		if(aR == null) {
 			return null;
@@ -797,6 +821,76 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			}
 		}
 		return aP;
+	}
+
+	//The items of the next request as a batch (a JSON list), null: not a batch; consumed by the next chatNow()
+	volatile String nextBatch = null;
+
+	/**
+	 * Several requests read in one pass by the script (runBatch() of assistant_chat.py): each item a decision
+	 * ({"decide": {"type", "state", "question", "options", "image"}}) or a generation (the fields of a request: "system",
+	 * "messages" [{"role", "text"}], "images", "max_tokens", "exec" / "exec_heads" / "steps", "prefill" (the start of
+	 * the answer), "stop" (texts that end it), "code" (the names a code may call), "parse": "python" (the code parsed into
+	 * its statements), "temperature", "top_p", "seed"). The start the items share (rules, state, screenshot) is read once.
+	 * @return the results in the order of the items: a decision = key -> probability (Map), a generation = its text, or
+	 * {"text", "trace", "error"} when parsed; null if closed meanwhile
+	 */
+	@SuppressWarnings("unchecked")
+	public List<Object> batch(List<Map<String,Object>> aItems) throws Exception {
+		long aT0 = System.currentTimeMillis();
+		String aJ = toJson(aItems);
+		nextBatch = aJ;
+		String aR = null;
+		try {
+			aR = chatNow("", List.of(), null, 1);
+		}
+		finally {
+			nextBatch = null;
+			log("BATCH of "+aItems.size()+" in "+(System.currentTimeMillis()-aT0)+" ms"+(lastTiming != null ? " ("+lastTiming+")" : ""),
+					"ITEMS: "+aJ+"\nRESULTS: "+aR);
+		}
+		if(aR == null) {
+			return null;
+		}
+		Object aO = com.cubaix.TDenlive.model3d.Gltf.Json.parse(aR);
+		return aO instanceof List ? (List<Object>)aO : null;
+	}
+
+	/** A value as JSON: Map, List, String, Number, Boolean, null */
+	public static String toJson(Object aO) {
+		StringBuilder aSB = new StringBuilder();
+		toJson(aO, aSB);
+		return aSB.toString();
+	}
+
+	static void toJson(Object aO,StringBuilder aSB) {
+		if(aO == null) {
+			aSB.append("null");
+		}
+		else if(aO instanceof Map) {
+			aSB.append("{");
+			int i = 0;
+			for(Map.Entry<?,?> aE : ((Map<?,?>)aO).entrySet()) {
+				aSB.append(i++ > 0 ? ", " : "").append("\"").append(PromptExtender.quote(String.valueOf(aE.getKey()))).append("\": ");
+				toJson(aE.getValue(), aSB);
+			}
+			aSB.append("}");
+		}
+		else if(aO instanceof List) {
+			aSB.append("[");
+			int i = 0;
+			for(Object aX : (List<?>)aO) {
+				aSB.append(i++ > 0 ? ", " : "");
+				toJson(aX, aSB);
+			}
+			aSB.append("]");
+		}
+		else if(aO instanceof Number || aO instanceof Boolean) {
+			aSB.append(aO);
+		}
+		else {
+			aSB.append("\"").append(PromptExtender.quote(String.valueOf(aO))).append("\"");
+		}
 	}
 
 	/** The same with several images (in their order, with the last message) */
@@ -845,7 +939,11 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		synchronized(LOG_LOCK) {
 			try {
 				boolean aNew = logFile == null;
-				if(aNew) {
+				if(aNew && System.getProperty("tde.assistantLog") != null) {
+					//Its own file (two benches at the same time)
+					logFile = new File(System.getProperty("tde.assistantLog"));
+				}
+				else if(aNew) {
 					File aDir = new File("../log");
 					if(!aDir.isDirectory()) {
 						aDir = new File(System.getProperty("user.home"), "3Denlive/log");
@@ -853,11 +951,15 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 					}
 					logFile = new File(aDir, "Assistant.log");
 				}
+				String aImages = imageCopies(aText);
 				try(java.io.Writer aW = new java.io.OutputStreamWriter(new java.io.FileOutputStream(logFile, !aNew), StandardCharsets.UTF_8)) {
 					aW.write("\n===== "+new java.text.SimpleDateFormat("HH:mm:ss.SSS").format(new java.util.Date())+" "+aTitle+"\n");
 					if(aText != null && !aText.isEmpty()) {
 						aW.write(aText);
 						aW.write(aText.endsWith("\n") ? "" : "\n");
+					}
+					if(aImages != null) {
+						aW.write("IMAGES: "+aImages+"\n");
 					}
 				}
 			}
@@ -865,6 +967,52 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 				t.printStackTrace(System.err);
 			}
 		}
+	}
+
+	//The images of the assistant named by a section of the log (screenshots, checks: files of the temporary folder written
+	//again at each request) copied into the folder -Dtde.assistantImageLog (the real benches: the images of the case, kept
+	//with its log), named by the hash of their content: the exact image of each decision for the training data
+	static final java.util.regex.Pattern IMAGE_PATH = java.util.regex.Pattern.compile("(/[^\\s\"]*3De_assistant_[^\\s\"]*\\.png)");
+
+	/** "path=file path=file" of the images named by aText, copied (null: none, or no folder given) */
+	static String imageCopies(String aText) {
+		String aDir = System.getProperty("tde.assistantImageLog");
+		if(aDir == null || aText == null || !aText.contains("3De_assistant_")) {
+			return null;
+		}
+		StringBuilder aSB = new StringBuilder();
+		java.util.Set<String> aSeen = new java.util.HashSet<String>();
+		java.util.regex.Matcher aM = IMAGE_PATH.matcher(aText);
+		while(aM.find()) {
+			String aPath = aM.group(1);
+			if(!aSeen.add(aPath)) {
+				continue;
+			}
+			try {
+				File aF = new File(aPath);
+				if(!aF.isFile()) {
+					continue;
+				}
+				byte[] aBytes = java.nio.file.Files.readAllBytes(aF.toPath());
+				byte[] aH = java.security.MessageDigest.getInstance("SHA-1").digest(aBytes);
+				StringBuilder aName = new StringBuilder();
+				for(int i = 0;i < 8;i++) {
+					aName.append(String.format("%02x", aH[i]));
+				}
+				aName.append(".png");
+				File aD = new File(aDir);
+				aD.mkdirs();
+				File aOut = new File(aD, aName.toString());
+				if(!aOut.exists()) {
+					java.nio.file.Files.write(aOut.toPath(), aBytes);
+				}
+				aSB.append(aSB.length() > 0 ? " " : "").append(aPath).append('=').append(aName);
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+			}
+		}
+		return aSB.length() > 0 ? aSB.toString() : null;
 	}
 
 	String chatNow(String aSystem,List<String[]> aMessages,List<String> aImages,int aMaxTokens) throws Exception {
@@ -886,6 +1034,9 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			aReq.append(", \"stop_file\": \"").append(PromptExtender.quote(aStop.getAbsolutePath())).append("\"");
 			if(nextDecide != null) {
 				aReq.append(", \"decide\": ").append(nextDecide);
+			}
+			if(nextBatch != null) {
+				aReq.append(", \"batch\": ").append(nextBatch);
 			}
 			List<String> aExec = nextExec;
 			if(aExec != null && !aExec.isEmpty()) {

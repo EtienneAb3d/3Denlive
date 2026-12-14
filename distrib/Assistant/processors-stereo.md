@@ -39,7 +39,10 @@
 
 - `add_processor name=Depthmap` on a 2D media clip.
 - AI depth map proposed (window: model, GPU / CPU, download): start only if the user asked the conversion.
-- `DepthConvert`: compute again. `DepthResume`: finish an interrupted video.
+- A video: depth of the part shown by the clip only (a shortened clip: its duration).
+- `DepthConvert`: compute again. `DepthResume` ("Compute the missing part", shown with "Computed for P % of the
+  clip"): the frames of the clip without depth (interrupted, clip made longer):
+  [part of a video](depth-and-3d-conversion.md#depth-map-of-a-part-of-a-video-clip-made-longer-missing-part).
 
 | Control | Key | Scale | Effect |
 | --- | --- | --- | --- |

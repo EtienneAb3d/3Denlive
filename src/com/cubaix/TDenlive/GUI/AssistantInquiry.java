@@ -71,9 +71,9 @@ public class AssistantInquiry {
 			return (aBytes/1024)+" KB";
 		}
 		if(aBytes < 1024L*1024*1024) {
-			return String.format("%.1f MB", aBytes/(1024.0*1024));
+			return String.format(java.util.Locale.ROOT, "%.1f MB", aBytes/(1024.0*1024));
 		}
-		return String.format("%.2f GB", aBytes/(1024.0*1024*1024));
+		return String.format(java.util.Locale.ROOT, "%.2f GB", aBytes/(1024.0*1024*1024));
 	}
 
 	static String date(long aMS) {
@@ -350,7 +350,10 @@ public class AssistantInquiry {
 			}
 			aSB.append(", ").append(madeBy == null ? "original file (filmed or brought by the user)" : madeBy);
 			aSB.append(refs < 0 ? ", in the folder of the project, not one of its medias"
-					: refs == 0 ? ", a media of the project not used in its montage" : ", used in the montage of the project ("+refs+" time(s))");
+					: refs == 0 ? ", a media of the project not used in its montage"
+					//What the project shows: "the main video clip of the project" (as the user validated for Demos/Remix; the
+					//4B chose the original 0.81 for "main" without it, x19 of the real benches)
+					: ", used in the montage of the project ("+refs+" time(s)): what the project shows, its main video, its clip");
 			return aSB.toString();
 		}
 	}

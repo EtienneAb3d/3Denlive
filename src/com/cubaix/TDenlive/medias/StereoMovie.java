@@ -41,6 +41,27 @@ public class StereoMovie extends StereoImage {
 	String stripKey = null;
 	//No sound track used (e.g. a depth map video: the sound is the one of the clip)
 	public boolean noSound = false;
+
+	/** Time in the file of a view for a time of the media it goes with (aProcessingMode: the original or a work copy) */
+	public interface TimeMap {
+		long fileTime(int aProcessingMode,long aMediaMS);
+	}
+	//A video holding only parts of another one (depth maps computed on the ranges of the clips, depth.DepthRanges): the
+	//time in each file {left, right} for a time of the other video, null: the same time
+	public volatile TimeMap[] timeMaps = null;
+
+	/** The time read in the file of a view for the time aTime asked */
+	long fileTime(boolean aIsLeft,int aProcessingMode,long aTime) {
+		TimeMap[] aMaps = timeMaps;
+		TimeMap aM = aMaps == null ? null : aMaps[aIsLeft ? 0 : 1];
+		return aM == null ? aTime : aM.fileTime(aProcessingMode, aTime);
+	}
+
+	/** The right reader seeks where the left one is, unless their files hold other times (timeMaps) */
+	VideoReader syncOfRight() {
+		TimeMap[] aMaps = timeMaps;
+		return aMaps != null && aMaps[0] != aMaps[1] ? null : leftReader;
+	}
 	//Readers of the texture copies (VHS height), for the 3D models textured by this video (textureViews()): one
 	//pair {left, right} per stream (loop range of a face), the most recently used last, TEX_STREAMS at most
 	final java.util.LinkedHashMap<String, VideoReader[]> texReaders = new java.util.LinkedHashMap<String, VideoReader[]>(8, 0.75f, true);
@@ -87,13 +108,13 @@ public class StereoMovie extends StereoImage {
 				//Start decoding the sound track in background
 				getAudioReader();
 			}
-			aBI = leftReader.getImage(aProcessingMode,aTime);
+			aBI = leftReader.getImage(aProcessingMode,fileTime(true, aProcessingMode, aTime));
 		}
 		else if(!aIsLeft) {
 			if(rightReader == null) {
-				rightReader = new VideoReader(tde,aPath,leftReader);
+				rightReader = new VideoReader(tde,aPath,syncOfRight());
 			}
-			aBI = rightReader.getImage(aProcessingMode,aTime);
+			aBI = rightReader.getImage(aProcessingMode,fileTime(false, aProcessingMode, aTime));
 		}
 		//Size of the file (first image decoded at full size by the reader), not of the image read: in the work
 		//modes it comes from the work copy (1024x576 for a 4K video)
@@ -130,15 +151,15 @@ public class StereoMovie extends StereoImage {
 			//Two files read (an anaglyph: one file, both views from it)
 			if(origStereo == 0 && pathR != null && !com.cubaix.TDenlive.utils.Anaglyph.isAnaglyph(anaglyph)) {
 				if(rightReader == null) {
-					rightReader = new VideoReader(tde,pathR,leftReader);
+					rightReader = new VideoReader(tde,pathR,syncOfRight());
 				}
 				aR = rightReader;
 			}
 		}
 		//Outside the lock of the media: decoding the first image takes a while
-		aL.prefetch(aProcessingMode, aTime);
+		aL.prefetch(aProcessingMode, fileTime(true, aProcessingMode, aTime));
 		if(aR != null) {
-			aR.prefetch(aProcessingMode, aTime);
+			aR.prefetch(aProcessingMode, fileTime(false, aProcessingMode, aTime));
 		}
 	}
 

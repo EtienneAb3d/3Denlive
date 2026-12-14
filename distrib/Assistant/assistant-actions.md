@@ -92,7 +92,7 @@ cH area "time lines: ..."
 | `select` | `id`, `item` | item of a combo, list, tree (folders opened), table, tabs; exact or contained text |
 | `open_item` | `id`, `item` | double click an item (open, add) |
 | `check` | `id`, `value` (true / false) | checkbox / radio set if not already |
-| `set_value` | `id`, `value` | slider dragged (min..max), or number field typed |
+| `set_value` | `id` (or `key`), `value`, optional `processor` | slider dragged (min..max), or number field typed; `processor=<Class>`: its panel opened by its title when closed (the selected clip) |
 | `key` | `key`, optional `id` or `on` (`timelines`, `medias`) | `Enter`, `Escape`, `Delete`, `Space`, `Tab`, a character; `key key=Delete on=timelines` deletes selected clips ([shortcuts](timelines.md#keyboard-shortcuts)) |
 | `close_window` | `id` (`w` id) | close a secondary window (never the main one) |
 | `wait` | `ms` | wait (max 10000) |
@@ -146,6 +146,7 @@ cH area "time lines: ..."
 - No time: `scale` multiplies every key.
 - Each 3D change reports "NOW: it takes 87 % of the frame, inside": read it.
 - Compare values first: `try_3d clip=<media> at=middle forward=0.1,0.2,0.3,0.4,0.5` (or `scale=0.8,0.9,1.1,1.2`).
+  - Only `try_3d` takes several values; `edit_3d_clip` takes ONE (a list is refused).
   - All at once, nothing changed: size, edges (whole turn if spinning), depth; ends with the largest value
     touching no edge.
   - Then the change ONCE with it. No captures, no trial and error.
@@ -171,11 +172,11 @@ cH area "time lines: ..."
 
 | Gesture | Fields | Does |
 | --- | --- | --- |
-| `add_media` | `layout`: `2d` (default), `parallel` (side by side, MPO), `crossed`, `left_right` (two files), `anaglyph`, `sound`; `path` (optional) | "+" of the media list, layout button, file chooser; with `path`: typed into "File name:", then "Done" (`CloseWindow`, the window of the medias is closed by the step), all in one step; the question of the copy is answered by default and a message with only OK ("preparing a working copy") is closed, the step says so; without: fill the chooser next turn (look). A file outside the project folder opens a question (copy it into the project folder / leave it): the step says so. Default in automatic mode: COPY into the project (first button), unless the task says to leave the file |
+| `add_media` | `layout`: `2d` (default), `parallel` (side by side, MPO), `crossed`, `left_right` (two files), `anaglyph`, `sound`; `path` (optional); `right` = the file of the right eye with `left_right` (`path` = the left one) | "+" of the media list, layout button, file chooser; with `path`: typed into "File name:" (with `left_right` and `right`: the right file typed into the second chooser, which opens after the left one), then "Done" (`CloseWindow`, the window of the medias is closed by the step), all in one step; the question of the copy is answered by default and a message with only OK ("preparing a working copy") is closed, the step says so; without: fill the chooser next turn (look). A file outside the project folder opens a question (copy it into the project folder / leave it): the step says so. Default in automatic mode: COPY into the project (first button), unless the task says to leave the file |
 | `select_media` | `name` | click the media: alone in the monitor, panel shown |
 | `add_to_timeline` | `name` | double click the media: clip after the selected clip, else end of the selected line, else end of V1; clip selected |
 | `select_clip` | `name`, optional `line` (V1, A1...), `index` (1 = first match), `add` (true = Shift + click) | click the clip: selected, processors shown |
-| `add_processor` | `name`, `clip` (selected first) | double click the processor (class name: `Placer`, `Depthmap`...); then its keys: `set_value key=PlaceS value=-2930` |
+| `add_processor` | `name`, `clip` (selected first) | "+" above the processors (`ProcAdd`), then a click on the processor in the library panel (class name: `Placer`, `Depthmap`...); then its keys: `set_value key=PlaceS value=-2930` |
 | `go_to` | `clip` or `of=montage`; `at` = `start`, `end`, `middle`, `25%` | cursor at start / end (`ClipStart` / `ClipEnd`, `MontageStart` / `MontageEnd`) or that part (ruler click); never a computed clock time ([Move the time cursor](monitor-and-playback.md#move-the-time-cursor)) |
 | `set_time` | `time` (hh:mm:ss:cc) or `seconds=5` | clock typed + Enter; only for an exact time given by the user |
 | `select_line` | `line` (V1, V2, A1...) | click the line head: line + clips selected (next media goes there) |

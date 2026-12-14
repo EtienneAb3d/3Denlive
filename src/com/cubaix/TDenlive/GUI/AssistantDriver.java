@@ -497,7 +497,7 @@ public class AssistantDriver {
 			put(aM, g.multiPropsPanel.container, "Properties / processors panel (right of the monitor)");
 		}
 		if(g.processorLibGUI != null) {
-			put(aM, g.processorLibGUI.container, "Processor library (right column)");
+			put(aM, g.processorLibGUI.container, "Processor library (panel of the + button above the processors of the clip)");
 		}
 		return aM;
 	}
@@ -886,6 +886,11 @@ public class AssistantDriver {
 		}
 		Shell aS = aC.getShell();
 		if(aS == tde.gui.shell || aS.getData(OWN) != null) {
+			return false;
+		}
+		//A panel that never takes the focus (the library of the processors): always in front, made active it would
+		//take the place of the main window (its panel closed by the main window deactivated)
+		if((aS.getStyle() & SWT.NO_FOCUS) != 0) {
 			return false;
 		}
 		Shell aActive = aS.getDisplay().getActiveShell();
@@ -1283,6 +1288,10 @@ public class AssistantDriver {
 			return Double.parseDouble(String.valueOf(aO).trim().replace(',', '.'));
 		}
 		catch(Throwable t) {
+			//Several values (the list of try_3d given to edit_3d_clip, x18 of Gemma 4 E4B): said so, with the tool that takes them
+			if(String.valueOf(aO).matches("\\s*-?[0-9.]+\\s*(,\\s*-?[0-9.]+\\s*)+")) {
+				throw new StepException("\""+aKey+"\" must be ONE number, not a list (to compare several values without changing anything: try_3d)");
+			}
 			throw new StepException("\""+aKey+"\" must be a number");
 		}
 	}
@@ -1305,16 +1314,15 @@ public class AssistantDriver {
 			String aKey = str(aStep, "key");
 			Object[] aF;
 			try {
-				aF = ui(() -> {
-					Control aC = findByKey(aKey);
-					return aC == null ? null : new Object[] {aC, aC.getData(LabelScale.ASSISTANT_KEY)};
-				});
+				aF = ui(() -> keyed(findByKey(aKey)));
 				if(aF == null && CLIP_PANEL_KEYS.contains(aKey) && openClipPanel()) {
 					//A field or button of the clip panel: the panel opened by its title (as the user does), then again
-					aF = ui(() -> {
-						Control aC = findByKey(aKey);
-						return aC == null ? null : new Object[] {aC, aC.getData(LabelScale.ASSISTANT_KEY)};
-					});
+					aF = ui(() -> keyed(findByKey(aKey)));
+				}
+				if(aF == null && str(aStep, "processor") != null && openProcessorPanel(str(aStep, "processor"))) {
+					//A setting of a processor of the selected clip whose panel is closed (processor=<name>): opened by its
+					//title, then again
+					aF = ui(() -> keyed(findByKey(aKey)));
 				}
 			}
 			catch(StepException e) {
@@ -1852,7 +1860,9 @@ public class AssistantDriver {
 	}
 
 	String setValue(Map<String,Object> aStep) throws Exception {
+		panelOpened = null;
 		Object aO = control(aStep);
+		String aOpened = panelOpened != null ? " (the panel of "+panelOpened+" opened by its title first)" : "";
 		double aV = num(aStep, "value");
 		if(aO instanceof LabelScale) {
 			LabelScale aS = (LabelScale)aO;
@@ -1861,7 +1871,7 @@ public class AssistantDriver {
 			int aGot = ui(() -> aS.getSelection());
 			//The processor of the slider: the one focused by the click in its panel (checked after the round)
 			touchedProcessor = ui(() -> tde.selected.clips.isEmpty() ? null : tde.selected.clips.lastElement().getFocused());
-			return "dragged the slider "+(str(aStep, "id") != null ? str(aStep, "id") : str(aStep, "key"))+" to "+aGot;
+			return "dragged the slider "+(str(aStep, "id") != null ? str(aStep, "id") : str(aStep, "key"))+" to "+aGot+aOpened;
 		}
 		if(aO instanceof Scale) {
 			Scale aS = (Scale)aO;
@@ -1975,6 +1985,22 @@ public class AssistantDriver {
 	}
 
 	/** A visible control of the windows of the application with the help key aKey (main window first) */
+	/**
+	 * A control found by its help key, and the slider (LabelScale) it is a part of: its letter, its bar and its buttons
+	 * carry the key of the slider too; on UI thread
+	 */
+	static Object[] keyed(Control aC) {
+		if(aC == null) {
+			return null;
+		}
+		for(Control aP = aC;aP != null;aP = aP.getParent()) {
+			if(aP.getData(LabelScale.ASSISTANT_KEY) != null) {
+				return new Object[] {aC, aP.getData(LabelScale.ASSISTANT_KEY)};
+			}
+		}
+		return new Object[] {aC, null};
+	}
+
 	Control findByKey(String aKey) {
 		List<Shell> aShells = new ArrayList<Shell>();
 		aShells.add(tde.gui.shell);
@@ -1998,8 +2024,14 @@ public class AssistantDriver {
 			if(!shown(aC) || aC.getData(OWN) != null) {
 				continue;
 			}
+			//A slider (LabelScale): its container, a plain Composite, IS the control (the rule below for the parts that
+			//do nothing skipped it, so set_value found the letter of the slider and failed: "not a slider or a
+			//number", for every slider of every processor, since that rule)
+			if(aKey.equals(aC.getData(TIP_KEY)) && aC.getData(LabelScale.ASSISTANT_KEY) != null) {
+				return aC;
+			}
 			if(aKey.equals(aC.getData(TIP_KEY)) && !(aC instanceof Composite && ((Composite)aC).getChildren().length > 0
-					&& aC.getData(LabelScale.ASSISTANT_KEY) == null && !(aC instanceof Canvas))
+					&& !(aC instanceof Canvas))
 					//Not a part that does nothing (the separators of a LabelImageButton carry its key too: a click on
 					//one of them did not open the file chooser of add_media)
 					&& !(aC.getClass() == Composite.class && !aC.isListening(SWT.MouseDown) && !aC.isListening(SWT.MouseUp))) {
@@ -2131,20 +2163,32 @@ public class AssistantDriver {
 		if(!aFile.isFile()) {
 			throw new StepException("no file "+aPath+" (the file chooser is open: fill it, or find the file with find_files)");
 		}
-		Control aName = ui(() -> {
-			for(Text aT : controlsOf(aChooser, Text.class)) {
-				if("FileName".equals(aT.getData(TIP_KEY))) {
-					return aT;
-				}
-			}
-			return null;
-		});
-		if(aName == null) {
-			throw new StepException("no field \"File name:\" in the file chooser (look)");
+		//Two files, one per eye: both checked before the first is typed (the chooser of the right view opens when the left
+		//one is chosen; without right=, it stayed open and the next step failed on it: "one video per eye" never worked)
+		String aRight = "OpenLR".equals(aKey) ? str(aStep, "right") : null;
+		File aRightFile = aRight == null || aRight.trim().isEmpty() ? null : AppDialog.typedPath(aRight.trim());
+		if(aRightFile != null && !aRightFile.isFile()) {
+			throw new StepException("no file "+aRight+" for the right view (the file chooser of the left view is open: fill it, or find the file with find_files)");
 		}
-		typeInto(aName, AppDialog.shownPath(aFile), true);
-		if(waitFor(() -> aChooser.isDisposed() ? Boolean.TRUE : null, 4000) == null) {
-			throw new StepException("the file chooser is still open after the path was typed (look)");
+		typeIntoChooser(aChooser, aFile);
+		if("OpenLR".equals(aKey)) {
+			Shell aChooser2 = waitFor(() -> {
+				for(Shell aS : windows()) {
+					if(!aBefore.contains(aS) && aS != aChooser && !aS.isDisposed() && isModal(aS) && fileNameField(aS) != null) {
+						aS.moveAbove(null);
+						aS.forceActive();
+						return aS;
+					}
+				}
+				return null;
+			}, 4000);
+			if(aChooser2 != null) {
+				if(aRightFile == null) {
+					return "left view "+aFile.getName()+" chosen; the file chooser of the RIGHT view is open: fill it (look), "
+						+"or give both files to add_media (right=<file of the right view>)";
+				}
+				typeIntoChooser(aChooser2, aRightFile);
+			}
 		}
 		sleep(500);
 		//A question of the application with a default answer (copy the file into the project folder): answered by default
@@ -2193,9 +2237,33 @@ public class AssistantDriver {
 		if(aDone != null) {
 			clickControl(aDone, false);
 		}
-		return "media "+aFile.getName()+" added to the media list (its name in the list: "+aFile.getName()+"); the window of the medias closed"
+		String aListed = aRightFile == null ? aFile.getName() : aFile.getName()+" / "+aRightFile.getName();
+		return "media "+aListed+" added to the media list"+(aRightFile == null ? "" : " (left view "+aFile.getName()+", right view "+aRightFile.getName()+")")
+			+" (its name in the list: "+aListed+"); the window of the medias closed"
 			+(aDecided.isEmpty() ? "" : " (the application asked a question, answered by default: "+String.join("; ", aDecided)+")")
 			+(aInfos.isEmpty() ? "" : " (a message closed with OK: \""+String.join("; ", aInfos).replace("\n", " ")+"\")");
+	}
+
+	/** The field "File name:" of a file chooser of the application, null when aS is not one (UI thread) */
+	Text fileNameField(Shell aS) {
+		for(Text aT : controlsOf(aS, Text.class)) {
+			if("FileName".equals(aT.getData(TIP_KEY))) {
+				return aT;
+			}
+		}
+		return null;
+	}
+
+	/** The path of aFile typed into "File name:" of the file chooser aChooser as the user (Enter opens it), then its closing waited for */
+	void typeIntoChooser(Shell aChooser,File aFile) throws Exception {
+		Control aName = ui(() -> fileNameField(aChooser));
+		if(aName == null) {
+			throw new StepException("no field \"File name:\" in the file chooser (look)");
+		}
+		typeInto(aName, AppDialog.shownPath(aFile), true);
+		if(waitFor(() -> aChooser.isDisposed() ? Boolean.TRUE : null, 4000) == null) {
+			throw new StepException("the file chooser is still open after the path was typed (look)");
+		}
 	}
 
 	/**
@@ -2493,7 +2561,8 @@ public class AssistantDriver {
 	}
 
 	/**
-	 * Double click on the processor in the library (with the selected clip)
+	 * The "+" above the processors of the selected clip clicked (the library of the processors, a panel over them),
+	 * then the processor clicked in it
 	 */
 	String addProcessor(Map<String,Object> aStep) throws Exception {
 		String aName = str(aStep, "name");
@@ -2520,7 +2589,22 @@ public class AssistantDriver {
 					+"(factor of the size of now)");
 		}
 		int aBefore = ui(() -> tde.selected.clips.isEmpty() ? -1 : tde.selected.clips.lastElement().getProcessors().size());
-		Tree aT = tde.gui.processorLibGUI.tree;
+		//The library: the panel of the "+" button above the processors of the clip
+		if(!ui(() -> ProcessorLibGUI.isOpen(tde))) {
+			Control aPlus = ui(() -> findByKey("ProcAdd"));
+			if(aPlus == null) {
+				throw new StepException("the \"+\" button above the processors (key ProcAdd) is not shown: select_clip first");
+			}
+			clickControl(aPlus, false);
+			for(int i = 0;i < 20 && !ui(() -> ProcessorLibGUI.isOpen(tde));i++) {
+				sleep(100);
+			}
+			if(!ui(() -> ProcessorLibGUI.isOpen(tde))) {
+				throw new StepException("the library of the processors did not open (\"+\" above the processors, key ProcAdd)");
+			}
+			sleep(300);
+		}
+		Tree aT = ui(() -> tde.gui.processorLibGUI.tree);
 		TreeItem aI = ui(() -> {
 			TreeItem aF = findItemByData(aT, aName);
 			if(aF == null) {
@@ -2529,12 +2613,21 @@ public class AssistantDriver {
 			return aF != null && aF.getData() instanceof String ? aF : null;
 		});
 		if(aI == null) {
+			ui(() -> {
+				ProcessorLibGUI.close(tde);
+				return null;
+			});
 			throw new StepException("no processor \""+aName+"\" in the library");
 		}
 		java.util.Set<com.cubaix.TDenlive.processors.Processor> aBeforeProcs = ui(() -> tde.selected.clips.isEmpty()
 				? new java.util.HashSet<com.cubaix.TDenlive.processors.Processor>()
 				: new java.util.HashSet<com.cubaix.TDenlive.processors.Processor>(tde.selected.clips.lastElement().getProcessors()));
-		boolean aDone = clickTreeItem(aT, aI, true);
+		boolean aDone = clickTreeItem(aT, aI, false);
+		//The panel closed and the processor added after the click (its questions included): waited for
+		ui(() -> null);
+		for(int i = 0;i < 20 && ui(() -> ProcessorLibGUI.isOpen(tde));i++) {
+			sleep(100);
+		}
 		//The processor added: checked after the round (AssistantGUI)
 		touchedProcessor = ui(() -> {
 			if(tde.selected.clips.isEmpty()) {
@@ -2548,16 +2641,16 @@ public class AssistantDriver {
 			return null;
 		});
 		if(!aDone) {
-			return "double clicked "+aName+" in the library: a message or a window opened, look at it";
+			return "clicked "+aName+" in the library: a message or a window opened, look at it";
 		}
 		int aAfter = ui(() -> tde.selected.clips.isEmpty() ? -1 : tde.selected.clips.lastElement().getProcessors().size());
 		if(aBefore < 0) {
-			return "double clicked "+aName+" in the library, but no clip was selected (a message said so)";
+			return "clicked "+aName+" in the library, but no clip was selected (a message said so)";
 		}
 		if(aAfter <= aBefore) {
-			throw new StepException("the processor "+aName+" was not added (refused by the application)");
+			throw new StepException("the processor "+aName+" was not added (refused by the application: a message says why)");
 		}
-		return "double clicked "+aName+" in the library: added to the selected clip";
+		return "clicked + above the processors, then "+aName+" in the library: added to the selected clip";
 	}
 
 	/**
@@ -3451,6 +3544,47 @@ public class AssistantDriver {
 	}
 
 	/** The panel of the processor "3D objects": opened by its title when closed, scrolled into view */
+	/**
+	 * The panel of the processor aName (its class, as add_processor names it) of the selected clip opened by a click on its
+	 * title, as the user does, when it is closed
+	 * @return true when a panel was opened
+	 */
+	//The processor whose panel the last set_value opened (openProcessorPanel()), null: none
+	String panelOpened = null;
+
+	boolean openProcessorPanel(String aName) throws StepException {
+		try {
+			CLabel aTitle = ui(() -> {
+				for(Shell aS : windows()) {
+					for(Composite aC : controlsOf(aS, Composite.class)) {
+						Object aP = aC.getData(ProcessorsGUI.PROC_BOX);
+						if(aP != null && !aC.isDisposed() && aC.getData() == null && aP.getClass().getSimpleName().equalsIgnoreCase(aName)) {
+							for(CLabel aL : controlsOf(aC, CLabel.class)) {
+								if(aL.getData() == aP) {
+									return aL;
+								}
+							}
+						}
+					}
+				}
+				return null;
+			});
+			if(aTitle == null) {
+				return false;
+			}
+			clickControl(aTitle, false);
+			sleep(500);
+			panelOpened = aName;
+			return true;
+		}
+		catch(StepException e) {
+			throw e;
+		}
+		catch(Exception e) {
+			throw new StepException(e.getMessage());
+		}
+	}
+
 	com.cubaix.TDenlive.GUI.processors.Objects3DGUI openObjects3D(com.cubaix.TDenlive.processors.Objects3D aOb) throws Exception {
 		Composite aBox = ui(() -> {
 			for(Shell aS : windows()) {
@@ -3940,7 +4074,7 @@ public class AssistantDriver {
 			typeInto(aG.spinSpinner, ""+aSpin, false);
 			sleep(300);
 			aSB.append(" auto rotation ").append(aSpin).append(" degrees per second (a turn in ")
-				.append(aSpin == 0 ? "never" : String.format("%.1f s", 360.0/Math.abs(aSpin))).append(");");
+				.append(aSpin == 0 ? "never" : String.format(java.util.Locale.ROOT, "%.1f s", 360.0/Math.abs(aSpin))).append(");");
 		}
 	}
 

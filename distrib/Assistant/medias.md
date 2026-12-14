@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | `OpenP` | parallel: left view left, right view right; MPO too | `parallel` |
 | `OpenX` | crossed: right view left | `crossed` |
-| `OpenLR` | two files: left view, then right view | `left_right` |
+| `OpenLR` | two files: left view, then right view (two choosers in a row) | `left_right` (`path` = left, `right` = right: both in one step) |
 | `OpenFlat` | 2D image / video (convert later) | `2d` |
 | `OpenAnaglyph` | anaglyph, combo of the colors | `anaglyph` |
 | `OpenAudio` | sound (music, voice) | `sound` |
@@ -27,6 +27,8 @@
   - sounds: wav, mp3, m4a, flac, ogg...
   - HDR (HLG / PQ) read in HDR.
 - Drag from the file manager onto the list: layout asked.
+- A file named by its name only, already a media of the list (same name): nothing to import, it is there.
+  - "Put Forest.mp4 on the time lines" = `add_to_timeline` of that media, no import.
 - Videos: work copies (smaller, 15 fps) made in the background; progress at top left of the monitor.
 
 ## Import a file: copied into the project folder by default (automatic mode)
@@ -58,6 +60,11 @@
 ## Rows of the list
 
 - Thumbnail + badges: kind (image, video, sound, shapes, 3D model), 2D / 3D.
+- Name of the row:
+  - one file (2D, side by side, anaglyph, sound) = its file name: `Beach.mp4`;
+  - two files (left + right) = both: `left.jpg / right.jpg`;
+  - a name given in the [media panel](medias.md#media-panel) replaces it.
+  - `select_media` / `add_to_timeline` / `select_clip`: `name=` this name.
 - Click: select → shown alone in the monitor (Play plays it alone), media panel shown. Action `select_media`.
 - Double click: added to the time lines after the selected clip. Action `add_to_timeline`.
 - Drag onto a line: placed at the time of the mouse.

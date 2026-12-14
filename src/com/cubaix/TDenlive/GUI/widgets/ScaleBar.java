@@ -57,6 +57,7 @@ public abstract class ScaleBar extends Widget {
 	 * the bar there
 	 */
 	public int xOf(int aValue) {
+		geometry();
 		if(max == min) {
 			return lineX;
 		}
@@ -198,6 +199,7 @@ public abstract class ScaleBar extends Widget {
 	}
 	
 	void selectFromPos(int aX) {
+		geometry();
 		selection = (int)(min+(max-min)*(aX - lineX)/(double)lineW);
 		if(selection < min) {
 			selection = min;
@@ -214,9 +216,8 @@ public abstract class ScaleBar extends Widget {
 //		aGC.setBackground(tde.gui.colors.CUBAIX_PINK);
 //		aGC.fillRectangle(aCR);
 		aGC.setForeground(tde.gui.colorsSwt.CUBAIX_BLUE);
-		lineX = aCR.x+10;
+		geometry();
 		int aLineY = aCR.y+aCR.height/2;
-		lineW = aCR.width-20;
 		aGC.drawLine(lineX, aLineY, lineX+lineW, aLineY);
 		aGC.drawLine(lineX, aLineY-5, lineX, aLineY+5);
 //		aGC.drawLine(getX2Pos(min/2), aLineY-2, getX2Pos(min/2), aLineY);
@@ -233,6 +234,22 @@ public abstract class ScaleBar extends Widget {
 		}
 	}
 	
+	/**
+	 * The line of the bar from the size of its container now: set only by the paint before, a bar never painted (a
+	 * processor added low in its panel, out of sight) kept a line of 100 px, and the assistant dragged its slider to
+	 * -6521 instead of 1500
+	 */
+	void geometry() {
+		if(container.isDisposed()) {
+			return;
+		}
+		Rectangle aCR = container.getClientArea();
+		if(aCR.width > 20) {
+			lineX = aCR.x+10;
+			lineW = aCR.width-20;
+		}
+	}
+
 	int getX2Pos(int aX) {
 		return lineX+(int)(lineW*(aX-min)/(double)(max-min)); 
 	}

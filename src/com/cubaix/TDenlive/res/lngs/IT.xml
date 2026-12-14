@@ -571,6 +571,8 @@
 	<entry label="SelectAClip">Seleziona una clip in una linea temporale</entry>
 	<entry label="SeveralClips">%N% clip selezionate: selezionare una sola clip per vedere e modificare i suoi processori</entry>
 	<entry label="SelectOneClip">Sono selezionate più clip: selezionare una sola clip per aggiungerle un processore</entry>
+	<entry label="StackTitle">Processori della clip</entry>
+	<entry label="LibTitle">Aggiungi un processore</entry>
 	<entry label="HdrNotice">Queste impostazioni portano questo clip SDR oltre il bianco SDR: viene elaborato come un clip HDR. Per il monitor (SDR), riceve la compressione HDR predefinita alla fine dei suoi processori, che riduce anche valori sotto il bianco: il monitor non mostra quindi esattamente ciò che darà un rendering HDR. Aggiungete un processore « Compressione HDR » per regolarla voi stessi.</entry>
 	<entry label="SelectAnAudioClip">Questo processore agisce sull'audio: seleziona una clip con audio (video o audio)</entry>
 	<entry label="SelectAVideoClip">Questo processore agisce sulle immagini: seleziona una clip in una linea temporale video (V1, V2...)</entry>
@@ -1709,15 +1711,17 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="LicenceNonCommercial">Licenza CC-BY-NC-4.0: solo uso non commerciale</entry>
 	<entry label="Runtime">Anche il motore ONNX Runtime (%MB% MB) viene scaricato una sola volta.</entry>
 	<entry label="Cache">La mappa di profondità viene scritta accanto all'immagine o al video, con lo stesso nome seguito da _3eDepthMap (nella cartella WorkCache del progetto se quella cartella è in sola lettura). È associata alla clip, riutilizzata e archiviata con il progetto.</entry>
-	<entry label="VideoNote">Video: viene calcolata la profondità di ogni fotogramma, può richiedere molto tempo.</entry>
+	<entry label="VideoNote">Video: viene calcolata la profondità di ogni fotogramma della parte del video usata dalla clip, può richiedere molto tempo.</entry>
 	<entry label="Convert">Calcola</entry>
 	<entry label="Cancel">Annulla</entry>
 	<entry label="Starting">Avvio...</entry>
 	<entry label="Canceling">Annullamento...</entry>
 	<entry label="Interrupt">Interrompi</entry>
-	<entry label="Resume">Riprendi il calcolo</entry>
-	<entry label="Interrupted">Calcolo della mappa di profondità interrotto al %P% %: le immagini fatte sono conservate, il pulsante «Riprendi il calcolo» del processore lo completerà.</entry>
-	<entry label="OfferResume">Il calcolo delle mappe di profondità di %N% clip è stato interrotto:%LIST%\nRiprenderlo ora (una dopo l'altra)?</entry>
+	<entry label="Resume">Calcola la parte mancante</entry>
+	<entry label="Interrupted">Calcolo della mappa di profondità interrotto: %P% % della clip fatto. Le immagini fatte sono conservate, il pulsante «Calcola la parte mancante» del processore lo completerà.</entry>
+	<entry label="OfferResume">Le mappe di profondità di %N% clip non coprono tutta la loro durata (calcolo interrotto, o clip allungata da allora):%LIST%\nCalcolare ora le parti mancanti (una dopo l'altra)? Fino ad allora, la parte senza mappa di profondità non viene convertita.</entry>
+	<entry label="AskMissing">%N% clip vanno ora oltre la loro mappa di profondità:%LIST%\nCalcolare ora la parte mancante? Fino ad allora, la parte senza mappa di profondità non viene convertita.</entry>
+	<entry label="MissingItem">%P% % calcolato, mancano %S% s</entry>
 	<entry label="DownloadingRuntime">Download di ONNX Runtime:</entry>
 	<entry label="DownloadingModel">Download del modello %MODEL%:</entry>
 	<entry label="LoadingModel">Caricamento del modello %MODEL%...</entry>
@@ -1743,7 +1747,7 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="ShowHoles">Mostra i buchi</entry>
 	<entry label="Computed">(calcolata)</entry>
 	<entry label="StateDone">Mappe di profondità calcolate</entry>
-	<entry label="StatePartial">Calcolo parziale (%P% %): interrotto</entry>
+	<entry label="StatePartial">Calcolata per il %P% % della clip</entry>
 	<entry label="StateNone">Non calcolate</entry>
 	<entry label="StateNone2D">Non calcolata: la vista destra del media è la mappa di profondità</entry>
 	<entry label="Replace">Esiste già una mappa di profondità accanto al media: verrà sostituita.</entry>
@@ -2244,6 +2248,7 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="KeySelect">Aggiunge alla selezione la chiave sotto il cursore temporale, altrimenti la più vicina alla sua sinistra (quadrato giallo). Una modifica di un'impostazione dà lo stesso valore a tutte le chiavi selezionate, e le impostazioni mostrano i valori dell'ultima chiave selezionata</entry>
 	<entry label="KeyUnselect">Deseleziona tutte le chiavi: ritorno all'aggiunta automatica delle chiavi (una modifica aggiunge una chiave al cursore temporale, le impostazioni mostrano i valori interpolati in quel punto)</entry>
 	<entry label="ProcCollapseAll">Nascondi le impostazioni di tutti i processori</entry>
+	<entry label="ProcAdd">Aggiungi un processore alla clip: apre la libreria dei processori sopra la pila</entry>
 	<entry label="ProcActive">Attiva / disattiva questo processore</entry>
 	<entry label="ProcUp">Sposta in alto questo processore (applicato prima)</entry>
 	<entry label="ProcDown">Sposta in basso questo processore (applicato dopo)</entry>
@@ -2253,7 +2258,7 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="ProcFocusOff">Dare il focus a questo trattamento: le modifiche (forme e sottotitoli modificati sul monitor...) lo riguarderanno. Una modifica nel suo pannello gli dà anche il focus</entry>
 	<entry label="ProcDelete">Rimuovi questo processore dalla clip</entry>
 
-	<entry label="ProcLib">Fai doppio clic su un processore per aggiungerlo alla clip selezionata</entry>
+	<entry label="ProcLib">Fai clic su un processore per aggiungerlo alla clip selezionata (la freccia o un doppio clic apre una cartella)</entry>
 	<entry label="ProcLib_StereoAligner">Allinea le viste sinistra e destra (posizione, dimensione, rotazione)</entry>
 	<entry label="ProcLib_ColorAdapter">Adatta i rossi e i ciano per ridurre le immagini fantasma degli anaglifi</entry>
 	<entry label="DepthShow">Mostra la mappa di profondità sul monitor invece del risultato (non nel rendering)</entry>
@@ -2261,7 +2266,7 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="Inpaint">Metodo di riempimento dei vuoti scoperti dietro il primo piano, per ogni livello di precisione (risoluzione di lavoro, schermo intero, rendering finale): interpolazione dei loro bordi, o un'intelligenza artificiale (LaMa) precalcolata in background o solo al rendering finale.</entry>
 	<entry label="InpaintLight">Metodo di riempimento dei vuoti scoperti dietro il primo piano, per ogni livello di precisione (risoluzione di lavoro, schermo intero, rendering finale): interpolazione dei loro bordi, o un'intelligenza artificiale (light_inpaint_v1 di iw3) precalcolata in background o solo al rendering finale.</entry>
 	<entry label="DepthConvert">Calcola la mappa o le mappe di profondità della clip con un'intelligenza artificiale (Depth Anything V2), nella cartella WorkCache del progetto</entry>
-	<entry label="DepthResume">Completare il calcolo interrotto della mappa di profondità, dall'ultima immagine fatta (stesso modello)</entry>
+	<entry label="DepthResume">Calcola la mappa di profondità della parte della clip che non ne ha ancora una (calcolo interrotto, clip allungata), con lo stesso modello; le immagini fatte sono conservate</entry>
 	<entry label="InpaintRecompute">Cancellare le immagini del riempimento dei vuoti con l'IA di questa clip e calcolarle di nuovo dall'inizio</entry>
 	<entry label="InpaintState">Stato del precalcolo del riempimento dei vuoti con l'IA di questa clip. Clic: la finestra di avanzamento (interrompere / riprendere il calcolo), anche dopo averla chiusa.</entry>
 	<entry label="ProcLib_Depthmap">Crea una coppia stereo da un'immagine 2D e dalla sua mappa di profondità</entry>

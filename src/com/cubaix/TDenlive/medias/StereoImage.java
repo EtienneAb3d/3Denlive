@@ -284,8 +284,11 @@ public class StereoImage extends Media {
 			origRatio = aWidth/(double)aHeight;
 		}
 		
-		fileName = new File(pathL).getName()+" / "+new File(pathR).getName();
-		
+		//One file (a 2D media, an anaglyph: the same file for both views): its name; two files: both. "Beach.mp4 /
+		//Beach.mp4" was shown in the lists and read by the AI assistant, and the subtitles of the AI looked for files
+		//named after " Beach" (the end after the "/")
+		fileName = pathL.equals(pathR) ? new File(pathL).getName() : new File(pathL).getName()+" / "+new File(pathR).getName();
+
 		buildThumb();
 		
 		addMetaData(pathL);

@@ -243,6 +243,8 @@ public class History {
 			current = states.size()-1;
 			lastView = aView;
 			updateButtons();
+			//A clip made longer than its computed depth map: the missing part proposed
+			DepthmapConvertGUI.projectChanged(tde);
 		}
 		catch(Throwable t) {
 			t.printStackTrace(System.err);
@@ -428,6 +430,7 @@ public class History {
 		}
 		lastView = captureView();
 		updateButtons();
+		DepthmapConvertGUI.projectChanged(tde);
 		aGUI.mediaListGUI.redraw();
 		if(aGUI.montageListGUI != null) {
 			aGUI.montageListGUI.redraw();

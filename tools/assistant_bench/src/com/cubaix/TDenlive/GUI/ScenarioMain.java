@@ -214,6 +214,14 @@ public class ScenarioMain {
 				aChat.append("  | ").append(aM).append("\n");
 			}
 			aOut.append("CHAT:\n").append(aChat);
+			//What the chat must say (an answer to a question: the state does not change)
+			if(aR.get("expectChat") != null) {
+				for(Object aCO : (List<Object>)aR.get("expectChat")) {
+					String aRe = (String)aCO;
+					boolean aOk = Pattern.compile(aRe, Pattern.DOTALL).matcher(aChat).find();
+					aOut.append(aOk ? "CHECK ok   " : "CHECK FAIL ").append("chat: ").append(aRe).append("\n");
+				}
+			}
 			//Files that must exist after the request (name begins with, anywhere under the project folder)
 			if(aR.get("expectFiles") != null) {
 				for(Object aFO : (List<Object>)aR.get("expectFiles")) {

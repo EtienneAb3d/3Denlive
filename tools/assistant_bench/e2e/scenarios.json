@@ -36,6 +36,7 @@
   {"id": "s10", "project": "jasmine", "about": "the same request in French",
    "requests": [
     {"text": "Ajoute le clip 3D en V1 avec un fondu d'entrée d'une seconde qui chevauche le clip de V2 pendant son fondu de sortie, et un fondu de sortie d'une seconde", "expect": ["V1:[^\\n]*3Denlive logo \\([^)\\n]*7\\.0-12\\.0 s[^)\\n]*fade in 1\\.0 s[^)\\n]*fade out 1\\.0 s", "V2:[^\\n]*Jasmine clip\\.mp4 \\([^)\\n]*0\\.0-8\\.0 s"], "forbid": ["3Denlive logo[^\\n]*3Denlive logo"]}
-   ]}
+   ]},
+  {"id": "s11", "project": "board", "about": "a question about the first steps: answered from the Quick Start (quick-start.md), nothing changed", "requests": [{"text": "Comment je commence avec 3Denlive ? Quelles sont les étapes de base ?", "expect": ["V1:[^\\n]*Color"], "expectChat": ["(?i)(m[ée]dia|fichier|import)", "(?i)(ligne|timeline|time line)", "(?i)align"], "forbid": ["[VA]\\d:[^\\n]*Jasmine"]}]}
  ]
 }

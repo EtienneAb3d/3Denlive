@@ -458,9 +458,16 @@ public class TDenlive {
 					String aPacked = aFiles.get(aSrcs[i]);
 					if(aPacked != null && new File(aDepth).isFile() && !aDepthFiles.containsKey(aDepth)) {
 						String aPackedSub = new File(aPacked).getParent();
-						aDepthFiles.put(aDepth, (aPackedSub == null ? "" : aPackedSub.replace(File.separatorChar, '/')+"/")
-								+new File(ComputedDepthmap.depthPath(aPacked, "", aDepth.toLowerCase().endsWith(".mp4"),
-										new File(aDepth).getName().contains(ComputedDepthmap.SUFFIX_ANAGLYPH))).getName());
+						String aDepthDir = aPackedSub == null ? "" : aPackedSub.replace(File.separatorChar, '/')+"/";
+						String aDepthName = new File(ComputedDepthmap.depthPath(aPacked, "", aDepth.toLowerCase().endsWith(".mp4"),
+								new File(aDepth).getName().contains(ComputedDepthmap.SUFFIX_ANAGLYPH))).getName();
+						if(aDepth.endsWith(".partial.mp4")) {
+							//Computed on parts of the video (depth.DepthRanges): the partial depth video and its description
+							aDepthName = ComputedDepthmap.partialPath(aDepthName);
+							aDepthFiles.put(com.cubaix.TDenlive.depth.DepthRanges.txtPath(aDepth),
+									aDepthDir+com.cubaix.TDenlive.depth.DepthRanges.txtPath(aDepthName));
+						}
+						aDepthFiles.put(aDepth, aDepthDir+aDepthName);
 					}
 				}
 			}

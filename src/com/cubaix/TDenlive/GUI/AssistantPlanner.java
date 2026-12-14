@@ -3,6 +3,7 @@ package com.cubaix.TDenlive.GUI;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,6 +49,10 @@ class AssistantPlanner {
 		String chat(String aSystem,List<String[]> aMessages,List<String> aImages,int aMaxTokens,List<String> aSteps) throws Exception;
 		/** A turn of the executor: ONE line, STEP <tool> ..., DONE, FAIL, ASK or ANSWER (AssistantExecutor) */
 		String exec(String aSystem,String aUser,List<String> aImages,List<String> aTools,List<String> aHeads) throws Exception;
+		/** Several decisions and generations read in one pass (Assistant.batch()); null: stopped */
+		default List<Object> batch(List<Map<String,Object>> aItems) throws Exception {
+			throw new UnsupportedOperationException("no batch");
+		}
 	}
 
 	/** A thing of the project the decisions choose among: a media, a clip or a line */
@@ -107,6 +112,13 @@ class AssistantPlanner {
 		default List<AssistantInquiry.ProjectFile> projectFiles(String aPlace) {
 			return null;
 		}
+		/**
+		 * The objects of the 3D model aMedia (not its groups): {name in the tree of the modeler, the object as the user may
+		 * say it (objectText()), its texture (English name, "plain color")}; null: not a 3D model (the bench: none)
+		 */
+		default List<String[]> modelObjects(String aMedia) throws Exception {
+			return null;
+		}
 	}
 
 	AssistantPlanner(AssistantGUI aG) {
@@ -121,6 +133,9 @@ class AssistantPlanner {
 			public String exec(String aSystem,String aUser,List<String> aImages,List<String> aTools,List<String> aHeads) throws Exception {
 				aG.status(aG.tde.gui.lngs.get("Assistant.Thinking"));
 				return aG.model.chatExec(aSystem, aUser, aImages, AssistantExecutor.MAX_TOKENS, aTools, aHeads);
+			}
+			public List<Object> batch(List<Map<String,Object>> aItems) throws Exception {
+				return aG.model.batch(aItems);
 			}
 		};
 		world = new AppWorld(aG);
@@ -173,6 +188,32 @@ class AssistantPlanner {
 					aL.add(aE);
 				}
 				return aL;
+			});
+		}
+
+		public List<String[]> modelObjects(String aMedia) throws Exception {
+			return g.driver.ui(() -> {
+				for(Media aM : g.tde.mediaList.mediaList) {
+					if(aM instanceof com.cubaix.TDenlive.medias.Model3DMedia aMM && aMM.displayName().equals(aMedia) && aMM.getModel() != null) {
+						List<String[]> aL = new ArrayList<String[]>();
+						for(com.cubaix.TDenlive.model3d.Object3D aO : aMM.getModel().objects) {
+							if(aO.type == com.cubaix.TDenlive.model3d.Object3D.GROUP) {
+								continue;
+							}
+							Map<String,Object> aOb = new HashMap<String,Object>();
+							if(aO.type == com.cubaix.TDenlive.model3d.Object3D.TEXT) {
+								aOb.put("text", aO.text);
+							}
+							else {
+								aOb.put("shape", com.cubaix.TDenlive.model3d.Object3D.TYPE_NAMES[aO.type].toLowerCase());
+								aOb.put("size", aO.sx+","+aO.sy+","+aO.sz);
+							}
+							aL.add(new String[] {Model3DGUI.nodeLabel(g.tde, aMM.getModel(), aO), objectText(aOb), textureName(aO.texture)});
+						}
+						return aL;
+					}
+				}
+				return null;
 			});
 		}
 
@@ -314,7 +355,8 @@ class AssistantPlanner {
 			+"Do not add actions that are not asked. Only the lines, nothing else.\n"
 			+"Examples:\n'Créer un projet X avec un fond bleu' ->\ncreate a project named X\nadd a blue background\n"
 			+"'Crée un titre 3D Bonjour en rouge' ->\ncreate a red 3D title Bonjour\n"
-			+"'Ouvre Plage, rends-la plus lumineuse et exporte' ->\nopen the project Plage\nmake the video brighter\nexport the montage to a video\n"
+			+"'Ouvre Demo7, rends-la plus lumineuse et exporte' ->\nopen the project Demo7\nmake the video brighter\nexport the montage to a video\n"
+
 			+"'Créer un clip 3D avec un texte Bonjour en alu brossé sur une planche en bois' ->\ncreate a 3D model: text Bonjour in brushed aluminium on a wooden board\n"
 			+"'Mets le clip 3D en V1 au début' ->\nmove the 3D clip to the line V1 at 0 s\n"
 			+"'Comment on rend le montage ?' ->\nexplain how to render the montage";
@@ -330,8 +372,10 @@ class AssistantPlanner {
 		ACTIONS.put("add_to_timeline", "put a media of the media list (not yet on the time lines) on the time lines, on a line V1, V2...");
 		ACTIONS.put("move_clip", "move a clip ALREADY on the time lines to another line (V1, V2...), above / below another clip, or to another start time (also relative to another clip: after it, during its fade out, overlapping its end)");
 		ACTIONS.put("delete_clip", "delete or remove a clip");
-		ACTIONS.put("clip_time", "change the length of a clip on the time lines or where it ends: shorten it, limit it to N seconds, make it N seconds long, end it at N seconds, skip its beginning (not its start time on the time lines: that is a move)");
-		ACTIONS.put("cut_clip", "cut or split a clip at a time");
+		ACTIONS.put("clip_time", "change the length of a clip on the time lines or where it ends, the clip staying ONE clip: shorten it, limit it to N seconds, make it N seconds long, end it at N seconds, skip its beginning (not its start time on the time lines: that is a move)");
+		//"cut X at N seconds" read as its end by Gemma 4 E4B (t04, x07, h14: clip_time 0.99 even in the duel); measured on the
+		//CPU on 6 cuts and 6 changes of length in 5 languages (both orders): Gemma 7 -> 9 / 12 (the cuts 1 -> 3 / 6), the 4B 12 / 12
+		ACTIONS.put("cut_clip", "cut or split a clip in two at a time (\"cut X at N seconds\"): both parts stay on the time lines");
 		ACTIONS.put("fade", "a fade in or a fade out of a clip");
 		ACTIONS.put("processor", "change the image or the sound of a clip, add an effect to a clip: brightness, colors, warmer / cooler, black and white, 3D conversion, speed, volume, sharpness, vignette, grain, crop, size and place, subtitles, alignment of the views");
 		ACTIONS.put("build_3d_model", "build a NEW 3D object or 3D text from nothing, in the 3D modeler (not a conversion of a video or a photo to 3D)");
@@ -500,8 +544,14 @@ class AssistantPlanner {
 	/** A part of the request and its action */
 	static class Part {
 		String text;
+		//Its first line when the split gave several lines joined into it (joinReferring()): the pronoun of a joined line
+		//points into the task itself, not at the task before (refersBefore())
+		String firstText = null;
 		String action;
 		Map<String,Double> probs;
+		//The words of the task name the creation of a project (the graph: fn:new_project, "create a project X"): its
+		//save_project is another use than a later "save" of the same request (ONCE, onceKey())
+		boolean createsProject = false;
 		//The result the code planned, checked on the state of the project after the steps (verify()) instead of asking
 		//the model: the clip of that name (expectClip) after them, with each of expectHas in its entry of the state
 		//(", line V2,", ", 0.0-"), or gone (expectGone); null: none (asked to the model)
@@ -512,6 +562,12 @@ class AssistantPlanner {
 		boolean expectGone = false;
 		//The steps add a media to the library: one media more in the state afterwards (an import, a 3D model built)
 		boolean expectMedia = false;
+		//The steps change a media: {its name, a text of its entry in the state afterwards} (the auto rotation of a 3D
+		//model); found: done, known by the code; not found: left to the model, never a "no"
+		String[] expectMediaHas = null;
+		//The steps give an object of a 3D model a texture: {its model, its name in the tree, the texture}; found in the
+		//model afterwards: done, known by the code; not found: left to the model, never a "no"
+		String[] expectTexture = null;
 		//The last verify() was decided by the code (expectMedia, expectProject, expectClip), not by the model: only then a
 		//change judged not the task is undone
 		boolean byCode = false;
@@ -562,6 +618,60 @@ class AssistantPlanner {
 		return brain.decide(aType, aState, aQuestion, aOptions, aImage);
 	}
 
+	/**
+	 * Several closed decisions read in one pass ({type, state, question, options, image} each; Brain.batch(): the start
+	 * they share, the screen and the state, read once, and kept for the decisions that follow): the same prompts and
+	 * probabilities as ask() one by one (measured within 0.001), about a third of the time for 8. One by one when the
+	 * brain has no batch. Null: stopped
+	 */
+	@SuppressWarnings("unchecked")
+	List<LinkedHashMap<String,Double>> askAll(List<Object[]> aQs) throws Exception {
+		List<Map<String,Object>> aItems = new ArrayList<Map<String,Object>>();
+		for(Object[] aQ : aQs) {
+			Map<String,Object> aD = new LinkedHashMap<String,Object>();
+			boolean aScreen = aQ[4] == null && screen != null;
+			aD.put("type", aQ[0]);
+			aD.put("state", (aScreen ? SCREEN_NOTE : "")+aQ[1]);
+			aD.put("question", aQ[2]);
+			if(aQ[3] != null) {
+				aD.put("options", aQ[3]);
+			}
+			if(aQ[4] != null || aScreen) {
+				aD.put("image", aQ[4] != null ? aQ[4] : screen);
+			}
+			aItems.add(Map.of("decide", aD));
+		}
+		List<Object> aR;
+		try {
+			aR = brain.batch(aItems);
+		}
+		catch(UnsupportedOperationException e) {
+			List<LinkedHashMap<String,Double>> aL = new ArrayList<LinkedHashMap<String,Double>>();
+			for(Object[] aQ : aQs) {
+				LinkedHashMap<String,Double> aP = ask((String)aQ[0], (String)aQ[1], (String)aQ[2], aQ[3], (String)aQ[4]);
+				if(aP == null) {
+					return null;
+				}
+				aL.add(aP);
+			}
+			return aL;
+		}
+		if(aR == null) {
+			return null;
+		}
+		List<LinkedHashMap<String,Double>> aL = new ArrayList<LinkedHashMap<String,Double>>();
+		for(Object aO : aR) {
+			LinkedHashMap<String,Double> aP = new LinkedHashMap<String,Double>();
+			if(aO instanceof Map) {
+				for(Map.Entry<String,Object> aE : ((Map<String,Object>)aO).entrySet()) {
+					aP.put(aE.getKey(), ((Number)aE.getValue()).doubleValue());
+				}
+			}
+			aL.add(aP);
+		}
+		return aL;
+	}
+
 	/** The screen as it is now, for the decisions that follow */
 	void lookAtScreen() {
 		try {
@@ -578,13 +688,39 @@ class AssistantPlanner {
 
 	//Last media added by the plan (a later part puts it on the time lines)
 	String addedMedia = null;
+	//The files this request imported (their names): a later task that imports one again is done by it ("Add the two
+	//videos left.mp4 and right.mp4, one per eye" was split into one task per eye: the pair imported by the first)
+	final java.util.Set<String> addedFiles = new java.util.HashSet<String>();
 	//The medias this request put on the time lines (-> their line): a later task that names one again means that clip,
 	//not a second one; the clips offered to the later tasks say it (clipsNow(), clip())
 	final LinkedHashMap<String,String> placedNow = new LinkedHashMap<String,String>();
+	//The lines this request made (their names once made): a later task that speaks of "the new line" means it (Bonsai,
+	//n03: "add Statue on the new line", cut apart from its placement on the new bottom line V1, moved it to V3, the line
+	//options not saying which one was new)
+	final java.util.Set<String> newLinesNow = new java.util.HashSet<String>();
+	//The effects this request added ("<clip>|<line>|<processor>" -> the settings its steps set, as madeNodes(): "setting:K+",
+	//"setting:K-", "setting:K0"): a later task on the same effect of the same clip changes that effect, never adds a second
+	//one, and a setting already set in the same direction is the same change said again (processorSteps())
+	final Map<String,Set<String>> effectsNow = new java.util.HashMap<String,Set<String>>();
 	//The parts of the request being done (a creation looks whether a later part puts it on the time lines)
 	List<Part> parts = new ArrayList<Part>();
 	//The processor set by the plan, to check
 	List<String[]> toCheck = new ArrayList<String[]>();
+	//The bench on the real application (tools/assistant_bench, RealBench): what run() did, in the lines of dryRun() (the
+	//steps of the code, "executor[<groups>]: <task> (<action>)", "answer: <task>"), so that a real run is compared with
+	//the plans expected; traceExtra: what was done after the first pass (a second action, the control stage). Null
+	//outside the bench
+	List<String> trace = null, traceExtra = null;
+	boolean tracingExtra = false;
+	//The sections of the documentation the last answer was written from (the bench of the help on the real application)
+	List<String> lastHelpDocs = null;
+
+	void traced(List<String> aLines) {
+		List<String> aL = tracingExtra ? traceExtra : trace;
+		if(aL != null) {
+			aL.addAll(aLines);
+		}
+	}
 
 	/**
 	 * The request done: ORCHESTRATOR (this class) and EXECUTOR (AssistantExecutor).
@@ -603,8 +739,12 @@ class AssistantPlanner {
 	 */
 	boolean run(String aPrompt) throws Exception {
 		addedMedia = null;
+		addedFiles.clear();
 		placedNow.clear();
+		newLinesNow.clear();
+		effectsNow.clear();
 		toCheck.clear();
+		tracingExtra = false;
 		lookAtScreen();
 		//1. Plan
 		g.status(g.tde.gui.lngs.get("Assistant.Planning"));
@@ -614,6 +754,7 @@ class AssistantPlanner {
 		}
 		if(aParts.isEmpty()) {
 			Assistant.log("PLAN", "nothing planned: generative rounds");
+			traced(List.of("executor: "+aPrompt));
 			return false;
 		}
 		Assistant.log("PLAN", String.join("\n", aParts.stream().map(Part::toString).toList()));
@@ -623,23 +764,42 @@ class AssistantPlanner {
 		showTasks(aParts, null);
 		List<String> aDone = new ArrayList<String>();
 		Set<String> aSeen = new java.util.HashSet<String>();
-		//2. Execute
+		//2. Execute. A question of the executor for a task waits for the end: the other tasks go on, only those that depend
+		//on the task asking (a pronoun for it, an aspect of its 3D change) wait for the answer ("Remplace par une planche en
+		//bois clair. Déplace le clip au début de V2": the executor asked which texture, the move was never done; x13 of the
+		//4B on 2.0.159)
 		Part aPrevious = null;
+		Part aAsking = null;
+		Set<Part> aWaiting = new java.util.HashSet<Part>();
 		for(Part aP : aParts) {
 			if(g.stopRequested) {
 				return true;
+			}
+			if(aAsking != null && ((aPrevious != null && aWaiting.contains(aPrevious) && refersBefore(aP, aPrevious)) || (aP.after != null && aWaiting.contains(aP.after)))) {
+				aWaiting.add(aP);
+				Assistant.log("PLAN", "WAITS FOR THE ANSWER OF THE USER: "+aP.text+" (depends on: "+aAsking.text+")");
+				aPrevious = aP;
+				continue;
 			}
 			showTasks(aParts, aP);
 			execute(aP, aPrevious, aPrompt, aSeen, aDone);
 			aPrevious = aP;
-			if(aP.question != null) {
-				return askUser(aParts, aP);
+			if(aP.question != null && aAsking == null) {
+				aAsking = aP;
+				aWaiting.add(aP);
+				if(aParts.indexOf(aP) < aParts.size()-1) {
+					Assistant.log("PLAN", "QUESTION KEPT FOR THE END, THE OTHER TASKS GO ON: "+aP.question);
+				}
 			}
 		}
 		//3. Control
+		tracingExtra = true;
 		for(Part aP : aParts) {
 			if(g.stopRequested) {
 				return true;
+			}
+			if(aWaiting.contains(aP)) {
+				continue;
 			}
 			if(aP.status == UNVERIFIED || redo(aP)) {
 				showTasks(aParts, aP);
@@ -659,10 +819,17 @@ class AssistantPlanner {
 				//told what was done
 				Assistant.log("PART DONE AGAIN BY THE EXECUTOR", aP.text);
 				aP.status = byExecutor(aP, aPrompt, null) ? DONE : NOT_DONE;
-				if(aP.question != null) {
-					return askUser(aParts, aP);
+				if(aP.question != null && aAsking == null) {
+					aAsking = aP;
 				}
 			}
+		}
+		if(aAsking != null) {
+			//The question asked once the other tasks are done: the next message of the user answers it
+			if(!g.stopRequested) {
+				check(aPrompt);
+			}
+			return askUser(aParts, aAsking);
 		}
 		//4. Report
 		if(!g.stopRequested) {
@@ -701,8 +868,10 @@ class AssistantPlanner {
 			return aMessage;
 		}
 		String aState = "Question asked to the user: "+aQuestion+"\nMessage of the user: "+aMessage;
-		Map<String,Double> aY = ask("noul", aState, "Does the message answer the question?", null, null);
-		Map<String,Double> aN = ask("noul", aState, "Is the message a new request, not an answer to the question?", null, null);
+		//The question and its contrary in one pass
+		List<LinkedHashMap<String,Double>> aYN = askAll(List.of(new Object[] {"noul", aState, "Does the message answer the question?", null, null}, new Object[] {"noul", aState, "Is the message a new request, not an answer to the question?", null, null}));
+		Map<String,Double> aY = aYN == null ? null : aYN.get(0);
+		Map<String,Double> aN = aYN == null ? null : aYN.get(1);
 		if(aY == null || aN == null) {
 			throw new Assistant.StoppedException();
 		}
@@ -717,21 +886,63 @@ class AssistantPlanner {
 	//A task that points at what the task before found or made ("open it", "lower its volume"): the split writes English
 	static final java.util.regex.Pattern REFERS = java.util.regex.Pattern.compile("\\b(it|its|them|their|that one|this one)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
 
-	/** The task points at the result of the task before: the code cannot resolve it, the executor gets what was done before */
+	/**
+	 * The task points at the result of the task before: the code cannot resolve it, the executor gets what was done before.
+	 * Only a pronoun with no thing named before it in the task: "add a 1s fade-in overlapping the V2 clip on its fade-out"
+	 * (its = the V2 clip) went to the executor, which never typed the fade (j01 of the real benches); "lower its volume",
+	 * "put it in the timeline" still point at the task before
+	 */
 	static boolean refersBefore(Part aP,Part aPrevious) {
-		return aPrevious != null && aP.after == null && REFERS.matcher(aP.text).find();
+		if(aPrevious == null || aP.after != null) {
+			return false;
+		}
+		String aT = aP.firstText != null ? aP.firstText : aP.text;
+		Matcher aM = REFERS.matcher(aT);
+		while(aM.find()) {
+			if(!THING_NAMED.matcher(aT.substring(0, aM.start())).find()) {
+				return true;
+			}
+		}
+		return false;
 	}
+	//A thing of the project named in a task (the split writes English): what a pronoun after it may point at
+	static final Pattern THING_NAMED = Pattern.compile("\\b(clips?|videos?|images?|photos?|pictures?|sounds?|music|songs?|voices?|logos?|titles?"
+			+"|texts?|objects?|models?|projects?|files?|medias?|lines?|tracks?|[VA]\\d+)\\b", Pattern.CASE_INSENSITIVE);
 
 	/** One task done, its state set (execute() of the orchestrator) */
 	void execute(Part aP,Part aPrevious,String aPrompt,Set<String> aSeen,List<String> aDone) throws Exception {
 		//The screen after the tasks before
 		lookAtScreen();
 		if("question".equals(aP.action)) {
+			traced(List.of("answer: "+aP.text));
 			answer(aP, aPrompt);
 			aP.status = DONE;
 			return;
 		}
-		if(refersBefore(aP, aPrevious)) {
+		//Done by the tasks before: a split that cut one change into several tasks ("Crea una sfera d'oro su una colonna di
+		//marmo": the first task built both, the third added a Placer, refused on a 3D model; "Put Forest.mp4 on a new line
+		//above everything": the second task, the clip already there, moved it under the others)
+		if(aP.after == null) {
+			String aBefore = resultsBefore(aP);
+			boolean aOperation = aBefore.isEmpty() || stepsOfActionBefore(aP, aBefore);
+			if(!aOperation) {
+				Assistant.log("PLAN", "NOT DONE BEFORE: no step of "+aP.action+" in the tasks before ("+aP.text+")");
+			}
+			if(aOperation && !aBefore.isEmpty() && doneBefore(aP.text, aBefore)) {
+				Assistant.log("TASK ALREADY DONE BY THE TASKS BEFORE", aP.text);
+				aP.status = DONE;
+				return;
+			}
+		}
+		//"it" = the media the task before imported: known by the code (addedMedia), its placement planned by the code
+		//("Aggiungi il video ~/Video/gara.mp4 e mettilo nella timeline" split into "add the video ..." / "put it in the
+		//timeline": the second went to the executor)
+		boolean aItImported = "add_to_timeline".equals(aP.action) && addedMedia != null && aPrevious != null && aPrevious.expectMedia
+				&& (aPrevious.status == DONE || aPrevious.status == UNVERIFIED);
+		if(aItImported && refersBefore(aP, aPrevious)) {
+			Assistant.log("PLAN", "THE PRONOUN IS THE MEDIA THE TASK BEFORE IMPORTED: "+aP.text+" -> "+addedMedia);
+		}
+		if(!aItImported && refersBefore(aP, aPrevious)) {
 			aP.status = byExecutor(aP, aPrompt, "Before (the task says it, its, them for what this found or made): "+aPrevious.text
 					+(aPrevious.results.length() > 0 ? ". Steps done: "+aPrevious.results.toString().trim() : "")) ? DONE : NOT_DONE;
 			return;
@@ -760,8 +971,18 @@ class AssistantPlanner {
 			aP.expectGone = false;
 			aP.expectMedia = false;
 			aP.expectProject = null;
+			aP.expectMediaHas = null;
+			aP.expectTexture = null;
 			LinkedHashMap<String,String> aPoss = possible(aP.text, aPrompt, true);
 			aPoss.remove(aFirst);
+			//Never an action that removes work unless the words of the task name it: "make the beach bluer" after "make the
+			//beach colder" (the same setting) was decided again as an undo (0.93), which removed the effect of the task before
+			Set<String> aNamed = graphActions(aP.text);
+			for(String aA : UNDOING) {
+				if(!aNamed.contains(aA)) {
+					aPoss.remove(aA);
+				}
+			}
 			aP.probs = decideBoth(shortState()+"\nRequest of the user: "+aPrompt+"\nTask: "+aP.text+"\nAlready done before for this request: "
 					+(aPrevious == null ? "" : aPrevious.results.toString().trim()), "Which action does this Task need (this Task only: what was done before is done)?", aPoss);
 			aP.action = top(aP.probs);
@@ -783,6 +1004,7 @@ class AssistantPlanner {
 			return;
 		}
 		//The task done by its steps and verified; a change that is not the task undone, the second action tried once
+		traced(stepLines(aSteps));
 		int aV = doVerified(aP, aSteps, aPrompt, aDone);
 		if(aV < 0) {
 			if(!g.stopRequested) {
@@ -801,6 +1023,10 @@ class AssistantPlanner {
 				List<Map<String,Object>> aSteps2 = steps(aP, aPrompt);
 				Assistant.log("SECOND ACTION", aP.text+": "+aFirst+" -> "+aAlt+(aSteps2 == null ? " (not resolved)" : ""));
 				if(aSteps2 != null) {
+					boolean aWas = tracingExtra;
+					tracingExtra = true;
+					traced(stepLines(aSteps2));
+					tracingExtra = aWas;
 					doVerified(aP, aSteps2, aPrompt, aDone);
 				}
 			}
@@ -925,8 +1151,10 @@ class AssistantPlanner {
 		for(int i = 0;i < 3 && !aLeft.isEmpty() && !(g != null && g.stopRequested);i++) {
 			if(i > 0) {
 				String aS = aCtx+"\nGroups of tools already chosen: "+aChosen;
-				Map<String,Double> aY = ask("noul", aS, "Does the task also need tools of another group?", null, null);
-				Map<String,Double> aN = ask("noul", aS, "Are the tools already chosen enough for the task?", null, null);
+				//The question and its contrary in one pass
+				List<LinkedHashMap<String,Double>> aYN = askAll(List.of(new Object[] {"noul", aS, "Does the task also need tools of another group?", null, null}, new Object[] {"noul", aS, "Are the tools already chosen enough for the task?", null, null}));
+				Map<String,Double> aY = aYN == null ? null : aYN.get(0);
+				Map<String,Double> aN = aYN == null ? null : aYN.get(1);
 				if(aY == null || aN == null || (aY.get("1")+1-aN.get("1"))/2 < 0.5) {
 					break;
 				}
@@ -1342,6 +1570,7 @@ class AssistantPlanner {
 
 	boolean byExecutor(Part aP,String aPrompt,String aHint) throws Exception {
 		aP.groups = groupsOf(aP, aPrompt);
+		traced(List.of("executor["+String.join(",", aP.groups)+"]: "+aP.text+" ("+aP.action+")"));
 		List<AssistantCards.Card> aCards = AssistantCards.cardsOf(aP.groups);
 		if(aCards.isEmpty()) {
 			aCards = AssistantCards.cardsOf(List.of("controls", "look"));
@@ -1386,25 +1615,56 @@ class AssistantPlanner {
 	 * pages (the token limit), says it does not know when the documentation does not
 	 */
 	void answer(Part aP,String aPrompt) throws Exception {
-		List<String> aDocs = docsFor(aP.text+" (from the request: "+aPrompt+")");
-		String aTexts = g.docTexts(aDocs);
-		if(aTexts.length() > ANSWER_DOC_MAX) {
-			aTexts = aTexts.substring(0, ANSWER_DOC_MAX);
-		}
-		String aSystem = "You answer the questions of the user of the video editor 3Denlive. Answer in "+g.language()
-				+", at most 8 short lines: concrete steps with the buttons and fields as the user sees them. Use only the "
-				+"documentation below, never copy it. If it does not say, say you do not know. A greeting: greet back and say in one "
-				+"line what you can do. No JSON, no title.\n\n"
-				+"=== Documentation ===\n"+aTexts;
-		List<String[]> aMsgs = new ArrayList<String[]>();
-		aMsgs.add(new String[] {"user", aPrompt});
+		List<String> aDocs = helpDocs(aP.text, aPrompt);
+		lastHelpDocs = aDocs;
 		g.status(g.thinking());
-		String aAns = brain.chat(aSystem, aMsgs, null, ANSWER_TOKENS, null);
+		//In the language of the question (a question in French got its answer in English, the language of the interface)
+		String aLang = g.language();
+		String aCode = AssistantGraph.languageOf(aPrompt);
+		for(String[] aL : AssistantGUI.LANGUAGE_NAMES) {
+			if(aL[0].equalsIgnoreCase(aCode)) {
+				aLang = aL[1];
+			}
+		}
+		String aAns = answerText(aPrompt, aDocs, aLang);
 		if(aAns != null && !aAns.isBlank()) {
 			g.say(AssistantOverlay.ASSISTANT, aAns.trim());
 			g.history.add(new String[] {"assistant", "ANSWER "+aAns.trim()});
 		}
 		aP.answered = true;
+	}
+
+	/** Steps as lines: "do key=value...", the objects of a 3D model as "object ..." lines (dryRun(), the trace of run()) */
+	@SuppressWarnings("unchecked")
+	static List<String> stepLines(List<Map<String,Object>> aSteps) {
+		List<String> aL = new ArrayList<String>();
+		for(Map<String,Object> aS : aSteps) {
+			StringBuilder aSB = new StringBuilder(String.valueOf(aS.get("do")));
+			List<Object> aObjs = null;
+			for(Map.Entry<String,Object> aE : aS.entrySet()) {
+				if("do".equals(aE.getKey())) {
+					continue;
+				}
+				if("objects".equals(aE.getKey()) && aE.getValue() instanceof List) {
+					aObjs = (List<Object>)aE.getValue();
+					continue;
+				}
+				aSB.append(" ").append(aE.getKey()).append("=").append(aE.getValue());
+			}
+			aL.add(aSB.toString());
+			if(aObjs != null) {
+				for(Object aO : aObjs) {
+					StringBuilder aOB = new StringBuilder("object");
+					if(aO instanceof Map) {
+						for(Map.Entry<String,Object> aE : ((Map<String,Object>)aO).entrySet()) {
+							aOB.append(" ").append(aE.getKey()).append("=").append(aE.getValue());
+						}
+					}
+					aL.add(aOB.toString());
+				}
+			}
+		}
+		return aL;
 	}
 
 	/**
@@ -1415,7 +1675,10 @@ class AssistantPlanner {
 	@SuppressWarnings("unchecked")
 	List<String> dryRun(String aPrompt) throws Exception {
 		addedMedia = null;
+		addedFiles.clear();
 		placedNow.clear();
+		newLinesNow.clear();
+		effectsNow.clear();
 		toCheck.clear();
 		List<String> aL = new ArrayList<String>();
 		List<Part> aParts = plan(aPrompt);
@@ -1447,32 +1710,7 @@ class AssistantPlanner {
 			if(!aSeen.add(String.valueOf(aSteps))) {
 				continue;
 			}
-			for(Map<String,Object> aS : aSteps) {
-				StringBuilder aSB = new StringBuilder(String.valueOf(aS.get("do")));
-				List<Object> aObjs = null;
-				for(Map.Entry<String,Object> aE : aS.entrySet()) {
-					if("do".equals(aE.getKey())) {
-						continue;
-					}
-					if("objects".equals(aE.getKey()) && aE.getValue() instanceof List) {
-						aObjs = (List<Object>)aE.getValue();
-						continue;
-					}
-					aSB.append(" ").append(aE.getKey()).append("=").append(aE.getValue());
-				}
-				aL.add(aSB.toString());
-				if(aObjs != null) {
-					for(Object aO : aObjs) {
-						StringBuilder aOB = new StringBuilder("object");
-						if(aO instanceof Map) {
-							for(Map.Entry<String,Object> aE : ((Map<String,Object>)aO).entrySet()) {
-								aOB.append(" ").append(aE.getKey()).append("=").append(aE.getValue());
-							}
-						}
-						aL.add(aOB.toString());
-					}
-				}
-			}
+			aL.addAll(stepLines(aSteps));
 		}
 		return aL;
 	}
@@ -1527,8 +1765,14 @@ class AssistantPlanner {
 			aPart.byCode = true;
 		}
 		if(aPart != null && aPart.expectMedia) {
-			//An import, a 3D model built: one media more in the library (known by the code)
-			return mediaCount(aAfter) > mediaCount(aBefore) ? 1 : 0;
+			//An import, a 3D model built: one media more in the library (known by the code); also put on the time lines by
+			//the same task (alsoOnLines()): its clip checked below
+			if(mediaCount(aAfter) <= mediaCount(aBefore)) {
+				return 0;
+			}
+			if(aPart.expectClip == null) {
+				return 1;
+			}
 		}
 		if(aPart != null && aPart.expectProject != null) {
 			//The project named by the task is the one of the state: done, known by the code (the model judged "create a new
@@ -1538,6 +1782,22 @@ class AssistantPlanner {
 			java.util.regex.Matcher aM = Pattern.compile("(?m)^Project: (.*)$").matcher(aAfter);
 			if(aM.find() && aM.group(1).trim().replaceAll("(?i)\\.3De$", "").equalsIgnoreCase(aPart.expectProject)) {
 				return 1;
+			}
+		}
+		if(aPart != null && aPart.expectMediaHas != null) {
+			int aI = aAfter.indexOf("Medias:"), aJ = aAfter.indexOf("\nClips:");
+			for(String aE : (aI < 0 ? "" : aAfter.substring(aI+7, aJ > aI ? aJ : aAfter.length())).split(";")) {
+				if(aE.trim().startsWith(aPart.expectMediaHas[0]+" (") && aE.contains(aPart.expectMediaHas[1])) {
+					return 1;
+				}
+			}
+		}
+		if(aPart != null && aPart.expectTexture != null) {
+			List<String[]> aObjs = world.modelObjects(aPart.expectTexture[0]);
+			for(String[] aO : aObjs == null ? List.<String[]>of() : aObjs) {
+				if(aO[0].equals(aPart.expectTexture[1]) && aO[2].equalsIgnoreCase(aPart.expectTexture[2])) {
+					return 1;
+				}
 			}
 		}
 		if(aPart != null && aPart.expectClip != null) {
@@ -1565,8 +1825,10 @@ class AssistantPlanner {
 		}
 		String aState = "Request of the user: "+aPrompt+"\nTask: "+aTask+"\nChanges of the project after the steps:\n"
 				+(aGone.isEmpty() ? "" : "BEFORE: "+String.join("; ", aGone)+"\n")+(aNew.isEmpty() ? "" : "AFTER: "+String.join("; ", aNew)+"\n");
-		Map<String,Double> aY = ask("noul", aState, "Do these changes do the task?", null, null);
-		Map<String,Double> aN = ask("noul", aState, "Are these changes something else than the task (another thing changed, or the wrong one)?", null, null);
+		//The question and its contrary in one pass
+		List<LinkedHashMap<String,Double>> aYN = askAll(List.of(new Object[] {"noul", aState, "Do these changes do the task?", null, null}, new Object[] {"noul", aState, "Are these changes something else than the task (another thing changed, or the wrong one)?", null, null}));
+		Map<String,Double> aY = aYN == null ? null : aYN.get(0);
+		Map<String,Double> aN = aYN == null ? null : aYN.get(1);
 		if(aY == null || aN == null) {
 			throw new Assistant.StoppedException();
 		}
@@ -1705,12 +1967,206 @@ class AssistantPlanner {
 		if(sameWords(aP.text, aBefore.text)) {
 			return true;
 		}
+		//The same steps and the same things that act for the graph (the same setting in the same direction, the same effect,
+		//the same control): the same thing said with other words ("colder" then "bluer": both less ColorTemperature_kelvin;
+		//the choice below said "more" at 0.99, and the task was decided again as an undo)
+		Set<String> aActs = actingNodes(aP.text), aActsBefore = actingNodes(aBefore.text);
+		if(!aActs.isEmpty() && aActs.equals(aActsBefore)) {
+			Assistant.log("PLAN", "SAME THINGS FOR THE GRAPH: "+aActs);
+			return true;
+		}
+		//A task that only gives values the task before already used (its steps the same): nothing that acts beyond what the
+		//task before names, and each of its numbers in the results of the steps of the task before. "Lass das Logo ständig
+		//drehen, eine Umdrehung in 5 Sekunden" was split into "rotate the logo continuously" (auto rotation 72 degrees per
+		//second, "a turn in 5.0 s") and "one full rotation every 5 seconds", which names nothing that acts: "more" 0.9998
+		//below, decided again as a Speed effect on the 3D model, refused by the application (d04 of the 4B on 2.0.157)
+		//(the things of the action of the task only: Bonsai wrote "set the rotation duration to 5 seconds per turn", whose
+		//"duration" is the duration of a clip for the graph, while its action was edit_3d)
+		Set<String> aOwn = new java.util.TreeSet<String>();
+		try {
+			AssistantGraph aG = AssistantGraph.get();
+			for(String aId : aActs) {
+				AssistantGraph.Node aN = aG.nodes.get(aId);
+				if(aN == null || aP.action == null || aP.action.equals(aG.actionOf(aN))) {
+					aOwn.add(aId);
+				}
+			}
+		}
+		catch(Throwable t) {
+			aOwn = aActs;
+		}
+		//What it names that acts was made by the steps of the task before (the same effect, the same setting in the same
+		//direction), whatever that task said: "Mach das Strandvideo heller und füge eine Einblendung hinzu" was split by the
+		//4B into "open the beach video" (its steps: BrightnessContrast, Brightness 2000 on Beach.mp4) and "make the video
+		//brighter", whose steps were the same: "more" below, decided again as add_to_timeline, the video put a second
+		//time on the time lines (x03 of the 4B 4 bits on 2.0.159)
+		//(the words of the task without the setting decided appended, " [more, clear]": "clear" is the amount of a change)
+		Set<String> aMade = madeNodes(aBefore);
+		Set<String> aOwnBare = new java.util.TreeSet<String>();
+		try {
+			AssistantGraph aG = AssistantGraph.get();
+			for(String aId : actingNodes(aP.text.replaceAll("\\s*\\[[^\\]]*\\]\\s*$", ""))) {
+				AssistantGraph.Node aN = aG.nodes.get(aId);
+				if(aN != null && (aP.action == null || aP.action.equals(aG.actionOf(aN)))) {
+					aOwnBare.add(aId);
+				}
+			}
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+		if(!aOwnBare.isEmpty() && aMade.containsAll(aOwnBare)) {
+			Assistant.log("PLAN", "MADE BY THE STEPS OF THE TASK BEFORE: "+aP.text+" "+aOwnBare);
+			return true;
+		}
+		if(aActsBefore.containsAll(aOwn) && valuesUsedBefore(aP.text, aBefore.results.toString())) {
+			Assistant.log("PLAN", "ONLY VALUES THE TASK BEFORE USED: "+aP.text+" (results before: "+aBefore.results.toString().trim()+")");
+			return true;
+		}
 		LinkedHashMap<String,String> aOpts = new LinkedHashMap<String,String>();
 		aOpts.put("same", "the same thing as the task before, said again: nothing more to do");
 		aOpts.put("more", "something the task before did not do: another place, a start time, an overlap, a fade, another clip...");
 		String aB = best("Request of the user: "+aPrompt+"\nTask before: "+aBefore.text+"\nThis task: "+aP.text,
 				"What does this task ask, compared with the task before?", aOpts);
 		return "same".equals(aB);
+	}
+
+	/**
+	 * The nodes of the graph the steps of aP made: the effects added (proc:X) and the settings set, with their direction
+	 * (setting:K+ / K-, and K0 at a limit: muted, black and white)
+	 */
+	static Set<String> madeNodes(Part aP) {
+		Set<String> aS = new java.util.TreeSet<String>();
+		for(Map<String,Object> aSt : aP.stepsDone.keySet()) {
+			String aDo = String.valueOf(aSt.get("do"));
+			if(aDo.equals("add_processor") && aSt.get("name") != null) {
+				aS.add("proc:"+aSt.get("name"));
+			}
+			else if(aDo.equals("set_value") && aSt.get("key") != null) {
+				String aK = String.valueOf(aSt.get("key"));
+				for(List<Setting> aL : SETTINGS.values()) {
+					for(Setting aSe : aL) {
+						if(!aSe.key.equals(aK)) {
+							continue;
+						}
+						try {
+							double aV = Double.parseDouble(String.valueOf(aSt.get("value")).trim());
+							double aD = (aV-aSe.neutral)*aSe.sign;
+							if(aD > 0) {
+								aS.add("setting:"+aK+"+");
+							}
+							else if(aD < 0) {
+								aS.add("setting:"+aK+"-");
+							}
+							if(aV <= aSe.min || aV >= aSe.max) {
+								aS.add("setting:"+aK+"0");
+							}
+						}
+						catch(Throwable t) {
+						}
+					}
+				}
+			}
+		}
+		return aS;
+	}
+
+	/** aTask has numbers (written in digits), each of them among the numbers of aResults ("5" in "a turn in 5.0 s") */
+	static boolean valuesUsedBefore(String aTask,String aResults) {
+		Set<Double> aUsed = new java.util.HashSet<Double>();
+		//Numbers as words, as in the task (not the 1 of "V1", the 3 of "Logo3D")
+		Matcher aM = NUMBER.matcher(aResults);
+		while(aM.find()) {
+			if(aM.group(1) == null) {
+				aUsed.add(Double.parseDouble(aM.group().replace(',', '.')));
+			}
+		}
+		int aN = 0;
+		aM = NUMBER.matcher(aTask);
+		while(aM.find()) {
+			//A time in minutes and seconds: not compared
+			if(aM.group(1) != null) {
+				return false;
+			}
+			if(!aUsed.contains(Double.parseDouble(aM.group().replace(',', '.')))) {
+				return false;
+			}
+			aN++;
+		}
+		return aN > 0;
+	}
+
+	//The actions that remove work: decided again for a task only when its words name them
+	static final Set<String> UNDOING = Set.of("undo", "delete_clip");
+
+	/** The nodes of the graph that act (a setting and its direction, an effect, a control...) named by the words of aText */
+	Set<String> actingNodes(String aText) {
+		Set<String> aS = new java.util.TreeSet<String>();
+		if(GRAPH.equals("off")) {
+			return aS;
+		}
+		try {
+			AssistantGraph aG = AssistantGraph.get();
+			for(AssistantGraph.Mention aM : aG.qualify(aText, null, world).mentions) {
+				if(aG.acts(aM.label.node)) {
+					aS.add(aM.label.node.id);
+				}
+			}
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+		return aS;
+	}
+
+	/** The words of aText (a task, in English) name the node aId of the graph */
+	boolean namesNode(String aText,String aId) {
+		if(GRAPH.equals("off")) {
+			return false;
+		}
+		try {
+			for(AssistantGraph.Mention aM : AssistantGraph.get().qualify(aText, null, world).mentions) {
+				if(aM.label.node.id.equals(aId)) {
+					return true;
+				}
+			}
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+		return false;
+	}
+
+	/** The actions the words of aText point to for the graph (empty: none, or the graph off) */
+	Set<String> graphActions(String aText) {
+		if(GRAPH.equals("off")) {
+			return Set.of();
+		}
+		try {
+			return new java.util.HashSet<String>(AssistantGraph.get().qualify(aText, null, world).actions.keySet());
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+			return Set.of();
+		}
+	}
+
+	/**
+	 * The actions the words of the user point to, read as a request (the labels of its languages): read as a task, a text
+	 * whose languages include English ("Taglia la musica a 6 secondi": EN, FR, ES, IT, PT) is read with the English
+	 * labels only, and "Taglia" was no cut
+	 */
+	Set<String> userActions(String aPrompt) {
+		if(GRAPH.equals("off")) {
+			return Set.of();
+		}
+		try {
+			return new java.util.HashSet<String>(AssistantGraph.get().qualify(null, aPrompt, world).actions.keySet());
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+			return Set.of();
+		}
 	}
 
 	/** The steps done, kept in the conversation (a next request refers to them) */
@@ -1724,15 +2180,33 @@ class AssistantPlanner {
 
 	/** Steps 1 and 2: the parts and their actions */
 	List<Part> plan(String aPrompt) throws Exception {
+		//A request for help (how, what, why...: an explanation, nothing to do) is ONE question, never split: "Comment je
+		//commence avec 3Denlive ? Quelles sont les étapes de base ?" was split into 7 imagined actions, a 3D model built
+		if(isQuestion(aPrompt)) {
+			Part aQ = new Part();
+			aQ.text = inEnglish(aPrompt);
+			aQ.probs = new LinkedHashMap<String,Double>(Map.of("question", 1.0));
+			aQ.action = "question";
+			taskCount = 1;
+			Assistant.log("PLAN", "a request for help: "+aQ.text);
+			return new ArrayList<Part>(List.of(aQ));
+		}
+		glossMedias(aPrompt);
 		List<String[]> aMsgs = new ArrayList<String[]>();
-		aMsgs.add(new String[] {"user", "Request: "+aPrompt});
+		String aGlossed = glossed(aPrompt);
+		//No list of the medias here: given after the request ("Medias of the project: ..."), the 2B and the 4B made a task of
+		//each of them ("add Beach.mp4, Forest.mp4..."): 87 -> 54 / 117 and 106 -> 90. The example of the split names a
+		//project Demo7, not "Plage": the 2B kept "Plage" as a name ("make the Plage project slightly brighter")
+		aMsgs.add(new String[] {"user", "Request: "+aGlossed});
 		String aAns = brain.chat(SPLIT, aMsgs, null, 120, null);
 		if(aAns == null) {
 			return null;
 		}
 		List<String> aTexts = new ArrayList<String>();
 		for(String aL : aAns.split("\n")) {
-			String aT = aL.replaceAll("^\\s*(?:[-*•]|\\d+[.)])\\s*", "").replaceAll("^['\"]|['\"]$", "").trim();
+			String aLine = aL.replaceAll("^\\s*(?:[-*•]|\\d+[.)])\\s*", "").replaceAll("^['\"]|['\"]$", "").trim();
+			//The English words given in brackets after the words of the request, copied by the split: not part of the task
+			String aT = !aGlossed.equals(aPrompt) && !aPrompt.contains("[") ? aLine.replaceAll("\\s*\\[[^\\]]*\\]", "").trim() : aLine;
 			if(aT.isEmpty() || aT.endsWith("->") || aTexts.size() >= 6) {
 				continue;
 			}
@@ -1745,21 +2219,57 @@ class AssistantPlanner {
 		if(aTexts.isEmpty()) {
 			aTexts.add(aPrompt);
 		}
+		Map<String,String> aFirsts = joinReferring(aTexts);
+		//A request of one task whose English says another thing than the words of the user ("Ausblendung" = fade out,
+		//translated "fade-in"): the word of the user wins (AssistantGraph.corrected())
+		if(aTexts.size() == 1 && !GRAPH.equals("off")) {
+			try {
+				String aC = AssistantGraph.get().corrected(aTexts.get(0), aPrompt, world);
+				if(aC != null) {
+					Assistant.log("PLAN", "TRANSLATION CORRECTED BY THE WORDS OF THE USER: "+aTexts.get(0)+" -> "+aC);
+					aTexts.set(0, aC);
+				}
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+			}
+		}
+		taskCount = aTexts.size();
+		coveredNodes = new java.util.HashSet<String>();
+		if(taskCount > 1 && !GRAPH.equals("off")) {
+			try {
+				for(String aT : aTexts) {
+					for(AssistantGraph.Mention aM : AssistantGraph.get().qualify(aT, null, world).mentions) {
+						coveredNodes.add(aM.label.node.id);
+					}
+				}
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+			}
+		}
 		String aState = shortState();
 		List<Part> aParts = new ArrayList<Part>();
 		for(String aT : aTexts) {
 			Part aP = new Part();
 			aP.text = aT;
-			if(aT.toLowerCase().startsWith("explain") || (aTexts.size() == 1 && isQuestion(aPrompt))) {
+			aP.firstText = aFirsts.get(aT);
+			if(aT.toLowerCase().startsWith("explain")) {
 				//A question (the convention of the split "explain ...", or the whole request asks something): answered,
 				//never the action it asks about
 				aP.probs = new LinkedHashMap<String,Double>(Map.of("question", 1.0));
 			}
 			else {
-				aP.probs = decideBoth(aState+"\nRequest of the user: "+aPrompt+"\nTask: "+aT, "Which action does this Task need (this Task only: the other parts of the request are done apart)?", possible(aT, aPrompt, !aParts.isEmpty()));
+				String aCtx = aState+"\nRequest of the user: "+aPrompt+"\nTask: "+aT+knowledge(aT, aPrompt);
+				LinkedHashMap<String,String> aPoss = possible(aT, aPrompt, !aParts.isEmpty());
+				aP.probs = decideBoth(aCtx, ACTION_QUESTION, aPoss);
+				duelWithGraph(aP, aCtx, aPoss, aPrompt);
+				aP.createsProject = namesNode(aT, "fn:new_project");
 			}
 			aParts.add(aP);
 		}
+		joinParts3D(aParts);
+		taskCount = aParts.size();
 		assign(aParts);
 		//A task that asks a TURN of a 3D object and other aspects besides (coming forward, size, material, place): the turn
 		//is done by its steps, the other aspects are a task of their own after it (shown in the list, checked alone). A task
@@ -1769,7 +2279,10 @@ class AssistantPlanner {
 		for(Part aP : aParts) {
 			aAll.add(aP);
 			if("edit_3d".equals(aP.action) && aP.probs.getOrDefault(aP.action, 0.0) >= MIN_ACTION_P) {
-				aP.way = way3D(taskContext(aPrompt, aP.text, aTexts.size()));
+				//With the facts of its words, as every decision of its steps: "Fai fare una capriola al logo" (capriola = a
+				//somersault, a turn over the clip around X) was a tie by position between the turn and "something else",
+				//then "something else" when asked per option (h10 of the 4B on the real benches)
+				aP.way = way3D(taskContext(aPrompt, aP.text, aTexts.size())+knowledge(aP.text, aPrompt));
 				List<String> aAsp = "other".equals(aP.way) ? new ArrayList<String>() : aspects3D(taskContext(aPrompt, aP.text, aTexts.size()));
 				if(!aAsp.isEmpty()) {
 					//All of them one task (one change of the object, by one plan of the rounds)
@@ -1787,6 +2300,145 @@ class AssistantPlanner {
 		parts = aAll;
 		return aAll;
 	}
+
+	static final String ACTION_QUESTION = "Which action does this Task need (this Task only: the other parts of the request are done apart)?";
+
+	/**
+	 * A line of the split that only points back at the line before by a pronoun ("apply it to the clip named plage", "place
+	 * it on a marble column": "it" with no thing named before it), the line before naming no thing of the project (THING_NAMED:
+	 * a clip, a video, a logo, a line...), is a detail of that line: joined into it (the task "<line>, <line after>").
+	 * Mistral Small 4 cut "Fais un fondu en entrée de 2 secondes sur la plage" into "add a 2-second fade-in effect" / "apply
+	 * it to the clip named plage": the fade of the first task went to the color background (its clip chosen without the
+	 * beach), the second was said done before (t05 of the real benches). Neither the model that split nor the graph tells a
+	 * detail line from a change of its own (measured on the 298 pairs of lines of the splits of the real benches, 6 models:
+	 * Mistral 88 / 188 details found and 17 / 110 changes merged by mistake, the graph 94 / 188 and 27 / 110); this rule
+	 * joins 6 pairs, all of them details (t05, t08, d11 of three models, x14), no change of its own.
+	 * @return the joined texts -> their first line (refersBefore() reads it)
+	 */
+	static Map<String,String> joinReferring(List<String> aTexts) {
+		Map<String,String> aFirsts = new java.util.HashMap<String,String>();
+		for(int i = 1;i < aTexts.size();) {
+			String aA = aTexts.get(i-1), aB = aTexts.get(i);
+			boolean aRefers = false;
+			Matcher aM = REFERS.matcher(aB);
+			while(aM.find()) {
+				if(!THING_NAMED.matcher(aB.substring(0, aM.start())).find()) {
+					aRefers = true;
+					break;
+				}
+			}
+			if(!aRefers || THING_NAMED.matcher(aA).find() || aA.toLowerCase().startsWith("explain") || aB.toLowerCase().startsWith("explain")) {
+				i++;
+				continue;
+			}
+			String aJ = aA+", "+aB;
+			Assistant.log("PLAN", "LINE POINTING BACK JOINED TO THE LINE BEFORE: "+aA+" + "+aB);
+			aFirsts.put(aJ, aFirsts.getOrDefault(aA, aA));
+			aFirsts.remove(aA);
+			aTexts.set(i-1, aJ);
+			aTexts.remove(i);
+		}
+		return aFirsts;
+	}
+
+	/**
+	 * The tasks whose most probable action is to build a 3D model are the parts of ONE model, joined into the first of
+	 * them: build_3d_model is given to one task only (ONCE), so the split that cut one object described with its parts
+	 * into several tasks ("Crea una sfera d'oro su una colonna di marmo" -> "create a gold sphere" / "create a marble
+	 * column" / "place the gold sphere on the marble column": build_3d_model 0.98, 0.97, 0.90 for Bonsai, d11) gave the
+	 * others their second choice ("other": the executor imported invented files; "processor")
+	 */
+	static void joinParts3D(List<Part> aParts) {
+		Part aFirst = null;
+		for(java.util.Iterator<Part> aI = aParts.iterator();aI.hasNext();) {
+			Part aP = aI.next();
+			if(aP.probs == null || !"build_3d_model".equals(top(aP.probs)) || aP.probs.get("build_3d_model") < MIN_ACTION_P) {
+				continue;
+			}
+			if(aFirst == null) {
+				aFirst = aP;
+				continue;
+			}
+			Assistant.log("PLAN", "PARTS OF ONE 3D MODEL JOINED: "+aFirst.text+" + "+aP.text);
+			aFirst.text = aFirst.text+"; "+aP.text;
+			aI.remove();
+		}
+	}
+
+	/**
+	 * The words of the task name ONE action for the graph (AssistantGraph: "cut" = Cut at position = cut_clip, "create a project"
+	 * = new_project = save_project) and the model chose another one among all the actions: a duel between the two, both
+	 * orders, the same context, and its probabilities replace theirs (assign() then decides with them). Measured on the real
+	 * benches (2.0.148): Gemma 4 E4B chose clip_time 0.995 for "cut the clip from the beach at 5 seconds" while its facts said
+	 * cut_clip (t03, t04, x07), Bonsai the same for t04, three models add_color_clip or "other" for "create a project named
+	 * Praia" (x09). The graph alone is not followed: of 31 disagreements of four models (words of the task itself), its
+	 * action right in 11, the model's in 18 ("move the logo towards the viewer" = move_clip, the edit_3d of the model
+	 * right; "place the voice" = the Placer), neither in 2. An experiment, judged on the logs of the real benches.
+	 * Only when the words of the user (aPrompt, in their language) name that action too (2.0.152): the English of the split
+	 * may hold an action the user never said ("Torna o vídeo da praia mais vivo" written "open the beach video", the words
+	 * open_project, the duel 0.518 / 0.482 then gave that task the opening: e24 of the 4B); of the 12 duels of the 4B and
+	 * Bonsai on 2.0.151, the 3 kept are those whose action the user named (the fades of j01 / j02, "nouveau projet" of p01)
+	 */
+	void duelWithGraph(Part aP,String aCtx,LinkedHashMap<String,String> aPoss,String aPrompt) throws Exception {
+		if(aP.probs == null || aP.probs.isEmpty()) {
+			return;
+		}
+		Set<String> aG = graphActions(aP.text);
+		if(aG.size() != 1) {
+			return;
+		}
+		String aGraph = aG.iterator().next();
+		String aTop = null;
+		for(Map.Entry<String,Double> aE : aP.probs.entrySet()) {
+			if(aTop == null || aE.getValue() > aP.probs.get(aTop)) {
+				aTop = aE.getKey();
+			}
+		}
+		if(aTop == null || aTop.equals(aGraph) || !aPoss.containsKey(aGraph) || !aPoss.containsKey(aTop)) {
+			return;
+		}
+		if(aPrompt != null && !userActions(aPrompt).contains(aGraph)) {
+			Assistant.log("PLAN", "NO DUEL: the words of the task name "+aGraph+", not those of the user: "+aP.text);
+			return;
+		}
+		if(COVERS.getOrDefault(aTop, Set.of()).contains(aGraph)) {
+			//The steps of the action of the model do that too: a placement types the fades the task names (onLine(),
+			//fadesOf()). "Ajoute le clip 3D en V1 avec un fondu d'entrée ... et un fondu de sortie" (j02 of the 4B on 2.0.153):
+			//add_to_timeline 0.534, the words fade, the duel tied, the fades given to the clip already there and the logo
+			//never placed
+			Assistant.log("PLAN", "NO DUEL: "+aTop+" also does "+aGraph+": "+aP.text);
+			return;
+		}
+		LinkedHashMap<String,String> aTwo = new LinkedHashMap<String,String>();
+		aTwo.put(aTop, aPoss.get(aTop));
+		aTwo.put(aGraph, aPoss.get(aGraph));
+		Map<String,Double> aD = decideBoth(aCtx, ACTION_QUESTION, aTwo);
+		double aSum = aP.probs.getOrDefault(aTop, 0.0)+aP.probs.getOrDefault(aGraph, 0.0);
+		Assistant.log("PLAN", "ACTION DUEL WITH THE GRAPH: "+aP.text+": the model "+aTop+" "+String.format(java.util.Locale.ROOT, "%.3f", aP.probs.get(aTop))
+				+", the words "+aGraph+" "+String.format(java.util.Locale.ROOT, "%.3f", aP.probs.getOrDefault(aGraph, 0.0))
+				+" -> duel "+aTop+" "+String.format(java.util.Locale.ROOT, "%.3f", aD.getOrDefault(aTop, 0.0))
+				+" / "+aGraph+" "+String.format(java.util.Locale.ROOT, "%.3f", aD.getOrDefault(aGraph, 0.0)));
+		double aDTop = aD.getOrDefault(aTop, 0.0), aDGraph = aD.getOrDefault(aGraph, 0.0);
+		if(Math.abs(aDTop-aDGraph) < DUEL_TIE) {
+			//A tie (the model answers the letter of a position whatever the options, both orders averaged give 0.5 / 0.5):
+			//the words of the user decide. "Crea una sfera d'oro su una colonna di marmo": ai_generate 0.953 listed after
+			//build_3d_model, build_3d_model 0.953 listed after ai_generate (d11 of Gemma 4)
+			Assistant.log("PLAN", "DUEL TIED, THE WORDS OF THE USER DECIDE: "+aGraph+" ("+aP.text+")");
+			double aMax = Math.max(aDTop, aDGraph);
+			aDTop = Math.min(aDTop, aDGraph)*0.99;
+			aDGraph = aMax;
+		}
+		aP.probs.put(aTop, aSum*aDTop);
+		aP.probs.put(aGraph, aSum*aDGraph);
+	}
+	//A duel whose two probabilities differ by less: a tie
+	static final double DUEL_TIE = 0.2;
+	//Action -> the actions its steps do too (no duel between them): a placement or a move types the start and the fades the
+	//task names (onLine(), fadesOf()), an import puts the file on the time lines when the task says so (alsoOnLines())
+	static final Map<String,Set<String>> COVERS = Map.of(
+			"add_to_timeline", Set.of("fade"),
+			"move_clip", Set.of("fade"),
+			"add_media", Set.of("add_to_timeline", "fade"));
 
 	/**
 	 * What the decisions about the aspects of a 3D change read: the request and the task when the request is that one task
@@ -1807,12 +2459,18 @@ class AssistantPlanner {
 		if(!aPrompt.contains("?") && !aPrompt.contains("？")) {
 			return false;
 		}
-		Map<String,Double> aY = ask("noul", "Request of the user: "+aPrompt, "Does the user ask for an explanation or an information (how, why, what, where), without asking to do the thing?", null, null);
-		Map<String,Double> aN = ask("noul", "Request of the user: "+aPrompt, "Does the user ask to do something in the application now?", null, null);
-		if(aY == null || aN == null) {
-			throw new Assistant.StoppedException();
-		}
-		return (aY.get("1")+1-aN.get("1"))/2 >= 0.7;
+		//A choice between the two readings, written as the user writes them (a yes / no "does the user ask for an
+		//explanation" took 10 of 24 questions of the help bench for things to do: "¿Cómo pongo un vídeo en la línea de
+		//tiempo?" put a video on the time lines)
+		LinkedHashMap<String,String> aOpts = new LinkedHashMap<String,String>();
+		aOpts.put("help", "asks for HELP on using the application: how to do something, what something is or does, where it is in "
+				+"the interface, why (how do I...?, how can I...?, what is...?, comment on fait...?, comment je...?, wie mache "
+				+"ich...?, ¿cómo...?, come si...?, como faço...?)");
+		aOpts.put("do", "asks the assistant to DO something now in the project, or to find a file or a project (can you...?, "
+				+"could you...?, peux-tu...?, tu peux...?, kannst du...?, ¿puedes...?, puoi...?, podes...?, where is the "
+				+"project X?)");
+		Map<String,Double> aP = decideBoth("Request of the user: "+aPrompt, "What does the user ask?", aOpts);
+		return aP.getOrDefault("help", 0.0) >= 0.5;
 	}
 
 	//A file named in a text: a path, or a name with the extension of a media
@@ -1837,6 +2495,44 @@ class AssistantPlanner {
 		return false;
 	}
 
+	//A word of a file name that says the right eye ("right.mp4", "beach_R.jpg", "droite"...), in the 6 languages
+	static final Pattern RIGHT_EYE = Pattern.compile("(?i)(?:^|[^a-z])(?:right|droite?|rechts?|derech[ao]|destr[ao]|direit[ao]|r)(?:[^a-z]|$)");
+
+	/**
+	 * The two files of a media of one file per eye, {left, right}: the files named in aText (aFound among them), in their
+	 * order, unless the names say which eye (a word of the right eye); null when it does not name two
+	 */
+	String[] leftRight(String aText,String aFound) {
+		//By file name (the task and its request may write the same file with or without its folder): the path with a folder kept
+		LinkedHashMap<String,String> aByName = new LinkedHashMap<String,String>();
+		List<String> aAll = new ArrayList<String>();
+		java.util.regex.Matcher aM = FILE_NAMED.matcher(aText);
+		while(aM.find()) {
+			aAll.add(aM.group().replaceAll("[.,;:!?)\\]\"']+$", ""));
+		}
+		aAll.add(aFound);
+		for(String aT : aAll) {
+			if(!aT.matches("(?i).*\\.[a-z0-9]{2,5}")) {
+				continue;
+			}
+			String aN = new java.io.File(aT).getName();
+			String aOld = aByName.get(aN);
+			if(aOld == null || (!aOld.contains("/") && !aOld.contains("\\") && (aT.contains("/") || aT.contains("\\")))) {
+				aByName.put(aN, aT);
+			}
+		}
+		List<String> aFs = new ArrayList<String>(aByName.values());
+		if(aFs.size() != 2) {
+			return null;
+		}
+		String aBase0 = new java.io.File(aFs.get(0)).getName().replaceAll("\\.[^.]*$", "");
+		String aBase1 = new java.io.File(aFs.get(1)).getName().replaceAll("\\.[^.]*$", "");
+		if(RIGHT_EYE.matcher(aBase0).find() && !RIGHT_EYE.matcher(aBase1).find()) {
+			return new String[] {aFs.get(1), aFs.get(0)};
+		}
+		return new String[] {aFs.get(0), aFs.get(1)};
+	}
+
 	//A path with a separator in a text ("Demos/Remix", "~/Videos")
 	static final Pattern PLACE_NAMED = Pattern.compile("[^\\s\"'«»]*[/\\\\][^\\s\"'«»]*");
 
@@ -1858,6 +2554,161 @@ class AssistantPlanner {
 	 * object to change needs a 3D model; a project to open needs projects. The bench: "add a vignette", "add subtitles",
 	 * "fade out the picture" went to add_media with no file named
 	 */
+	/**
+	 * The knowledge graph (AssistantGraph) in the decisions: -Dtde.assistantGraph=on (default) | off | split (also the
+	 * English words of the request inside it for its split: "Fondu d'entrée [fade in] de 2 secondes"; measured on the real
+	 * application, they made the split cut a task in two, "duration: 2 seconds" a task of its own)
+	 */
+	static final String GRAPH = System.getProperty("tde.assistantGraph", "on");
+
+	//The things the English tasks of the request name (a request of several tasks: the words of the request that none of
+	//them names are given to each task, "Einblendung" translated "overlay text")
+	Set<String> coveredNodes = new java.util.HashSet<String>();
+
+	//The number of tasks of the request being planned: a task of several gets the facts of its own words only (the words
+	//of the whole request were said to each task: "enregistre le projet" to the deletion of a clip, "warmer" to "a bit
+	//brighter", whose steps then repeated those of the task before)
+	int taskCount = 1;
+
+	/** The facts the graph knows of the words of a task and of its request, as lines after the task ("" none) */
+	String knowledge(String aTask,String aPrompt) {
+		if(GRAPH.equals("off")) {
+			return "";
+		}
+		try {
+			AssistantGraph.Qualification aQ = AssistantGraph.get().qualify(aTask, aPrompt, world, taskCount > 1 ? coveredNodes : null);
+			String aT = aQ.text();
+			if(aT.isEmpty()) {
+				return "";
+			}
+			Assistant.log("KNOWLEDGE", "Task: "+aTask+"\n"+aT+"\nactions: "+aQ.actions);
+			return "\n"+aT;
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+			return "";
+		}
+	}
+
+	/**
+	 * The words of the names of the medias in the language of a request not in English, and in English
+	 * (AssistantGraph.NAME_GLOSS: one generation per language, its words only, kept for the session): the graph links a
+	 * media by the words of its name, so a request in another language than the names gave no fact of its media, and the
+	 * split, keeping names, copied the word of the user ("Rends la plage un peu plus lumineuse" -> "make the plage
+	 * brighter", Beach.mp4 and the color background then tied by position: e01 of the 4B 4 bits, 0.488 / 0.512 on
+	 * 2.0.157) or translated it otherwise ("set the range to black and white", e06, t13)
+	 */
+	void glossMedias(String aPrompt) {
+		if(GRAPH.equals("off") || world == null) {
+			return;
+		}
+		try {
+			Set<String> aLngs = AssistantGraph.languagesOf(AssistantGraph.tokens(aPrompt));
+			//English, or no language found (all the languages given): nothing to translate
+			if(aLngs.contains("EN") || aLngs.size() > 2) {
+				return;
+			}
+			//The words of letters only ("3denlive" is a name)
+			Set<String> aWords = new LinkedHashSet<String>();
+			for(Ent aM : world.medias()) {
+				for(String aW : AssistantGraph.nameWords(aM.name)) {
+					if(aW.matches("\\p{L}+") && aWords.size() < GLOSS_MAX) {
+						aWords.add(aW);
+					}
+				}
+			}
+			List<String> aTargets = new ArrayList<String>(aLngs);
+			aTargets.add("EN");
+			//One item per word and language: a list of words holding a name ("jasmine") was copied whole by the 4B, its common
+			//words too ("forest" stayed "forest" in French); "Translate the word below into Portuguese": beach = praia, forest =
+			//floresta, voice = Stimme in German (said "Give the word below in Portuguese": beach copied, forest the Italian
+			//"foresta", voice copied; 4B on the CPU, 12 words of the names of the bench x 6 languages)
+			List<Map<String,Object>> aItems = new ArrayList<Map<String,Object>>();
+			List<String[]> aKeys = new ArrayList<String[]>();
+			for(String aLng : aTargets) {
+				String aName = null;
+				for(String[] aN : AssistantGUI.LANGUAGE_NAMES) {
+					if(aN[0].equals(aLng)) {
+						aName = aN[1];
+					}
+				}
+				for(String aW : aWords) {
+					if(aName == null || AssistantGraph.NAME_GLOSS.containsKey(aW+"|"+aLng)) {
+						continue;
+					}
+					Map<String,Object> aI = new LinkedHashMap<String,Object>();
+					aI.put("system", "Translate the word below into "+aName+" (a common word, a word of a name of a file). Only the translated word, nothing else.");
+					aI.put("messages", List.of(Map.of("role", "user", "text", aW)));
+					aI.put("max_tokens", 8);
+					aItems.add(aI);
+					aKeys.add(new String[] {aW, aLng});
+				}
+			}
+			if(aItems.isEmpty()) {
+				return;
+			}
+			List<Object> aR;
+			try {
+				aR = brain.batch(aItems);
+			}
+			catch(UnsupportedOperationException e) {
+				aR = new ArrayList<Object>();
+				for(Map<String,Object> aI : aItems) {
+					List<String[]> aMsgs = new ArrayList<String[]>();
+					aMsgs.add(new String[] {"user", (String)((List<Map<String,String>>)aI.get("messages")).get(0).get("text")});
+					aR.add(brain.chat((String)aI.get("system"), aMsgs, null, 8, null));
+				}
+			}
+			if(aR == null || aR.size() != aItems.size()) {
+				return;
+			}
+			StringBuilder aSB = new StringBuilder();
+			for(int i = 0;i < aKeys.size();i++) {
+				if(!(aR.get(i) instanceof String aA)) {
+					continue;
+				}
+				//Its first line, without a list mark or "word ->"
+				String aT = aA.trim().split("\n")[0].replaceAll("^\\s*(?:[-*•]|\\d+[.)])\\s*", "").replaceAll("^.*?(?:->|=|:)\\s*", "").trim();
+				Set<String> aG = AssistantGraph.nameWords(aT);
+				aG.remove(aKeys.get(i)[0]);
+				AssistantGraph.NAME_GLOSS.put(aKeys.get(i)[0]+"|"+aKeys.get(i)[1], aG);
+				if(!aG.isEmpty()) {
+					aSB.append(aSB.length() == 0 ? "" : ", ").append(aKeys.get(i)[0]).append(" = ").append(String.join(" ", aG))
+						.append(" (").append(aKeys.get(i)[1]).append(")");
+				}
+			}
+			Assistant.log("PLAN", "MEDIA NAMES IN THE LANGUAGES OF THE REQUEST: "+(aSB.length() == 0 ? "the same words" : aSB));
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+	}
+
+	//At most this many words of the names of the medias translated (one item per word and language)
+	static final int GLOSS_MAX = 24;
+
+	/**
+	 * The request with the English words of its words not in English after them, for its split ("Blende das Seebild am
+	 * Ende aus [fade out]": the split wrote "blend the sea scene"); the request as it is when there are none
+	 */
+	String glossed(String aPrompt) {
+		if(!GRAPH.equals("split")) {
+			return aPrompt;
+		}
+		try {
+			String aT = AssistantGraph.get().annotated(aPrompt, world);
+			if(aT == null) {
+				return aPrompt;
+			}
+			Assistant.log("KNOWLEDGE (split)", aT);
+			return aT;
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+			return aPrompt;
+		}
+	}
+
 	LinkedHashMap<String,String> possible(String aTask,String aPrompt,boolean aLater) throws Exception {
 		boolean aFile = fileNamed(aTask) || fileNamed(aPrompt);
 		//A folder or a project of the disk named by the task: the file to add is in it (the executor finds it). Without it, "import
@@ -1917,6 +2768,15 @@ class AssistantPlanner {
 		}
 	}
 
+	/**
+	 * What ONCE and the repeats compare: the action, but the creation of a project and a save are two uses of save_project
+	 * ("Cria o projeto Praia com fundo azul e guarda": the save at the end took save_project, the creation went to the
+	 * executor as "other" or "add_color_clip" for the four models, the 4B then saved the project under the name "guarda")
+	 */
+	static String onceKey(Part aP,String aAction) {
+		return "save_project".equals(aAction) && aP.createsProject ? "new_project" : aAction;
+	}
+
 	static void assign(List<Part> aParts,List<List<String>> aTops,int aI,double aScore,String[] aCur,double[] aBest,String[] aChoice) {
 		if(aI == aParts.size()) {
 			if(aScore > aBest[0]) {
@@ -1928,9 +2788,11 @@ class AssistantPlanner {
 		for(String aA : aTops.get(aI)) {
 			boolean aTaken = false;
 			boolean aRepeated = false;
+			String aKey = onceKey(aParts.get(aI), aA);
 			for(int j = 0;j < aI;j++) {
-				aTaken |= ONCE.contains(aA) && aA.equals(aCur[j]);
-				aRepeated |= aA.equals(aCur[j]);
+				boolean aSame = aKey.equals(onceKey(aParts.get(j), aCur[j]));
+				aTaken |= ONCE.contains(aA) && aSame;
+				aRepeated |= aSame;
 			}
 			if(aTaken) {
 				continue;
@@ -2084,7 +2946,7 @@ class AssistantPlanner {
 	/** Step 3: the macros of a part, null when it cannot be resolved here */
 	List<Map<String,Object>> steps(Part aP,String aPrompt) throws Exception {
 		//(the other parts of the request are done apart: the project the first one creates was taken for the one to open here)
-		String aCtx = "Request of the user (its other parts are done apart): "+aPrompt+"\nTask: "+aP.text;
+		String aCtx = "Request of the user (its other parts are done apart): "+aPrompt+"\nTask: "+aP.text+knowledge(aP.text, aPrompt);
 		List<Map<String,Object>> aL = new ArrayList<Map<String,Object>>();
 		switch(aP.action) {
 			case "open_project": {
@@ -2113,28 +2975,83 @@ class AssistantPlanner {
 			}
 			case "save_project": {
 				String aName = extract(aCtx, "the name given to the project (NONE if the task gives no name)");
+				if(aName != null && !aP.text.toLowerCase().contains(aName.toLowerCase())) {
+					//A name only from the words of the task (the split keeps names as written): the save at the end of
+					//"Cria o projeto Praia com fundo azul e guarda" was saved under the name "guarda", a word of the request
+					Assistant.log("PLAN", "NAME NOT IN THE TASK, NOT USED: "+aName+" ("+aP.text+")");
+					aName = null;
+				}
 				aL.add(aName == null ? step("save_project") : step("save_project_as", "name", aName));
 				aP.expectProject = aName;
 				return aL;
 			}
 			case "add_media": {
+				//A file whose name is that of a media of the library: it is there, nothing to import. Mistral Small 4 cut "Mets
+				//Forest.mp4 dans la timeline" (Forest.mp4 in the library) into "open the project containing Forest.mp4" (decided
+				//add_media) / "add the file Forest.mp4 to the timeline": the first went to the executor, two attempts for
+				//nothing (m08 of the real benches)
+				for(Ent aMe : world.medias()) {
+					if(aMe.name.matches(".+\\.[A-Za-z0-9]{2,5}") && Pattern.compile("(?<![\\w.])"+Pattern.quote(aMe.name)+"(?![\\w.])").matcher(aP.text).find()
+							&& !Pattern.compile("[/\\\\~]").matcher(aP.text).find()) {
+						if(timeLinesNamed(aP.text) || lineNamed(aP.text)) {
+							//The task also puts it on the time lines: that is what is left to do
+							Assistant.log("PLAN", "FILE ALREADY IN THE LIBRARY: "+aMe.name+" ("+aP.text+"): put on the time lines, nothing to import");
+							aP.probs = new LinkedHashMap<String,Double>(aP.probs);
+							aP.probs.put("add_to_timeline", Math.max(aP.probs.getOrDefault("add_to_timeline", 0.0), aP.probs.getOrDefault("add_media", 1.0)));
+							aP.action = "add_to_timeline";
+							addedMedia = aMe.name;
+							return steps(aP, aPrompt);
+						}
+						Assistant.log("PLAN", "FILE ALREADY IN THE LIBRARY: "+aMe.name+" ("+aP.text+"): nothing to import");
+						return aL;
+					}
+				}
 				if(!fileNamed(aP.text) && !fileNamed(aPrompt)) {
 					//No file named: a project (or a folder) named, its file chosen by the code; else the executor finds it
-					return projectImport(aCtx, aP);
+					return projectImport(aCtx, aP, aPrompt);
 				}
 				String aPath = extract(aCtx, "the path or the name of the file, exactly as written");
 				if(aPath == null) {
 					return null;
 				}
-				String aLayout = best(aCtx+"\nFile: "+aPath, "Which layout has the file?", LAYOUTS);
+				if(addedFiles.contains(new java.io.File(aPath).getName())) {
+					//Imported by a task before of this request (the other eye of a pair, the same file named again): done
+					Assistant.log("PLAN", "FILE ALREADY IMPORTED BY THIS REQUEST: "+aPath);
+					return aL;
+				}
+				String aLayout = layoutNamed(aP.text, aPrompt);
+				if(aLayout == null) {
+					aLayout = best(aCtx+"\nFile: "+aPath, "Which layout has the file?", LAYOUTS);
+				}
+				if("left_right".equals(aLayout)) {
+					//Two files, one per eye: both given to the step (the chooser of the right view opens after the left one)
+					String[] aLR = leftRight(aP.text+"\n"+aPrompt, aPath);
+					if(aLR == null) {
+						return null;
+					}
+					aL.add(step("add_media", "layout", aLayout, "path", aLR[0], "right", aLR[1]));
+					addedMedia = new java.io.File(aLR[0]).getName()+" / "+new java.io.File(aLR[1]).getName();
+					addedFiles.add(new java.io.File(aLR[0]).getName());
+					addedFiles.add(new java.io.File(aLR[1]).getName());
+					aP.expectMedia = true;
+					aL.addAll(alsoOnLines(aCtx, aPrompt, aP, addedMedia, false));
+					return aL;
+				}
 				aL.add(step("add_media", "layout", aLayout, "path", aPath));
 				addedMedia = new java.io.File(aPath).getName();
+				addedFiles.add(addedMedia);
 				aP.expectMedia = true;
+				aL.addAll(alsoOnLines(aCtx, aPrompt, aP, addedMedia, "sound".equals(aLayout)));
 				return aL;
 			}
 			case "add_background":
 			case "add_color_clip": {
-				String aColor = best(aCtx, "Which color is asked (black when none is said)?", colors());
+				//The color named by the words (the palette in the 6 languages, AssistantGraph): the 2B chose Black for "a white
+				//background"; else a choice
+				String aColor = colorNamed(aCtx, aP.text);
+				if(aColor == null) {
+					aColor = best(aCtx, "Which color is asked (black when none is said)?", colors());
+				}
 				aL.add(step(aP.action, "color", aColor));
 				return aL;
 			}
@@ -2195,16 +3112,35 @@ class AssistantPlanner {
 				if(aC == null) {
 					return null;
 				}
+				//Each line by its name and its place, the line of the clip too: offered as "the same line (V4)" without its
+				//name, the clip already on the new line on top (n02 / n03 of the real benches, a request cut finer) was
+				//moved to V1 for "put Forest.mp4 on the new line above everything"
 				LinkedHashMap<String,String> aLines = new LinkedHashMap<String,String>();
-				aLines.put("same", "the same line ("+aC.line+")");
 				List<Ent> aStack = new ArrayList<Ent>();
 				for(Ent aTL : world.lines()) {
 					if(aTL.audio == aC.audio) {
 						aStack.add(aTL);
-						if(!aTL.name.equals(aC.line)) {
-							aLines.put(aTL.name, "line "+aTL.name);
+					}
+				}
+				int aMin = Integer.MAX_VALUE, aMax = Integer.MIN_VALUE;
+				for(Ent aTL : aStack) {
+					aMin = Math.min(aMin, aTL.index);
+					aMax = Math.max(aMax, aTL.index);
+				}
+				//and the clips it holds: "Mets la plage sur la même ligne que la couleur" (t13), the lines without their clips,
+				//V3 0.654 against V1 0.544 asked line by line (the 4B 4 bits on 2.0.159)
+				List<Ent> aAllClips = world.clips();
+				for(Ent aTL : aStack) {
+					List<String> aHeld = new ArrayList<String>();
+					for(Ent aCl : aAllClips) {
+						if(aTL.name.equals(aCl.line) && !aCl.name.equals(aC.name)) {
+							aHeld.add(aCl.name);
 						}
 					}
+					aLines.put(aTL.name, "line "+aTL.name+(aStack.size() > 1 && aTL.index == aMax ? ", the top one, above all the others" : "")
+							+(aStack.size() > 1 && aTL.index == aMin ? ", the bottom one" : "")+(newLinesNow.contains(aTL.name) ? ", the NEW line made by this request" : "")
+							+(aTL.name.equals(aC.line) ? ", where the clip is now" : "")
+							+(aHeld.isEmpty() ? (aTL.name.equals(aC.line) ? "" : ", empty") : ", the line of "+String.join(", ", aHeld)));
 				}
 				String aTo = best(aCtx+"\nThe clip is now on the line "+aC.line, "On which line must the clip go?", aLines);
 				aL.add(step("select_clip", "name", aC.name, "line", aC.line));
@@ -2227,7 +3163,7 @@ class AssistantPlanner {
 				List<String> aHas = new ArrayList<String>();
 				aL.addAll(fadesOf(aCtx, aC.name, aHas));
 				aP.expectClip = aC.name;
-				aP.expectHas.add(", line "+(aLines.containsKey(aTo) && !"same".equals(aTo) ? aTo : aC.line)+",");
+				aP.expectHas.add(", line "+(aLines.containsKey(aTo) ? aTo : aC.line)+",");
 				if(aS != null && aS >= 0) {
 					aP.expectHas.add(String.format(java.util.Locale.ROOT, ", %.1f-", aS));
 				}
@@ -2266,8 +3202,16 @@ class AssistantPlanner {
 				aKinds.put("ClipFadeIn", "fade in, at the start (appears)");
 				aKinds.put("ClipFadeOut", "fade out, at the end (disappears)");
 				String aKind = best(aCtx, "Which fade is asked?", aKinds);
-				Double aS = number(aCtx, "the duration of the fade in seconds (1 when none is said)");
+				//The fade named ("the duration of the fade in seconds" was read "of the fade in": the 2 s of a fade out
+				//refused, 1 s typed)
+				Double aS = number(aCtx, "the duration of the "+("ClipFadeIn".equals(aKind) ? "fade in" : "fade out")+", in seconds (1 when none is said)");
 				aL.add(step("select_clip", "name", aC.name, "line", aC.line));
+				//A fade that overlaps another clip is a cross-fade: its clip starts where the task places it ("add a 1s fade-in
+				//overlapping the V2 clip on its fade-out", split from the placement of the clip: the clip stayed at 0 s)
+				Double aStart = OVERLAP_WORDS.matcher(aP.text).find() ? relativeStart(aCtx, aC.name) : null;
+				if(aStart != null) {
+					aL.add(step("type", "key", "ClipStartTime", "text", clock(aStart)));
+				}
 				aL.add(step("type", "key", aKind, "text", clock(aS == null || aS <= 0 ? 1 : aS)));
 				return aL;
 			}
@@ -2307,7 +3251,7 @@ class AssistantPlanner {
 			case "processor":
 				return processorSteps(aCtx, aP);
 			case "edit_3d":
-				return edit3DSteps(aCtx, aP);
+				return edit3DSteps(aCtx, aP, aPrompt);
 			case "build_3d_model":
 				return build3DSteps(aCtx, aP, aPrompt);
 			case "undo":
@@ -2329,6 +3273,11 @@ class AssistantPlanner {
 	 * project (save_project_as name=Demos/Remix). Null: no project named or nothing to import (the executor).
 	 */
 	List<Map<String,Object>> projectImport(String aCtx,Part aP) throws Exception {
+		return projectImport(aCtx, aP, null);
+	}
+
+	/** aPrompt: the request, to put the file on the time lines too when it asks it (null: the import only, the coder) */
+	List<Map<String,Object>> projectImport(String aCtx,Part aP,String aPrompt) throws Exception {
 		String aPlace = null;
 		java.util.regex.Matcher aM = PLACE_NAMED.matcher(aP.text);
 		while(aM.find() && aPlace == null) {
@@ -2372,6 +3321,7 @@ class AssistantPlanner {
 		aL.add(step("add_media", "layout", aLayout, "path", aF.path));
 		addedMedia = aF.file.getName();
 		aP.expectMedia = true;
+		aL.addAll(alsoOnLines(aCtx, aPrompt, aP, addedMedia, "sound".equals(aLayout)));
 		return aL;
 	}
 
@@ -2383,10 +3333,23 @@ class AssistantPlanner {
 			return null;
 		}
 		String aProc = best(aCtx, "Which effect (processor) does the task need?", PROCESSORS);
-		aL.add(step("add_processor", "name", aProc, "clip", aC.name));
+		//An effect a task before of this request added to this clip: changed, never a second one. Mistral Small 4 cut "Rendi
+		//la spiaggia più fredda, più blu" into "make the beach colder" / "add a blue tint to the beach": a second
+		//ColorTemperature was added on the beach (8000 K, then 9000 K over it; e09 of the real benches); the same for two
+		//settings of one effect said apart ("make the photo smaller" / "put it in a corner": two Placers)
+		String aEff = aC.name+"|"+aC.line+"|"+aProc;
+		Set<String> aMadeHere = effectsNow.get(aEff);
+		if(aMadeHere == null) {
+			effectsNow.put(aEff, aMadeHere = new java.util.HashSet<String>());
+			aL.add(step("add_processor", "name", aProc, "clip", aC.name));
+		}
+		else {
+			Assistant.log("PLAN", "EFFECT ADDED BY A TASK BEFORE OF THIS REQUEST: "+aProc+" of "+aC.name+", changed, no second one ("+aP.text+")");
+			aL.add(step("select_clip", "name", aC.name, "line", aC.line));
+		}
 		if("Speed".equals(aProc)) {
 			Double aPct = number(aCtx, "the speed in percent of the normal speed (half = 50, twice as fast = 200, slow motion = 50)");
-			aL.add(step("type", "key", "SpeedPercent", "text", ""+Math.round(aPct == null ? 50 : Math.max(10, Math.min(800, aPct)))));
+			aL.add(step("type", "key", "SpeedPercent", "text", ""+Math.round(aPct == null ? 50 : Math.max(10, Math.min(800, aPct))), "processor", aProc));
 			return aL;
 		}
 		List<Setting> aSets = SETTINGS.get(aProc);
@@ -2412,16 +3375,29 @@ class AssistantPlanner {
 		aHow.put("partly", "changed by some amount, more or less");
 		aHow.put("none", "removed completely, to nothing, to zero (mute, silent, black and white, no color at all)");
 		String aSet = aCtx+"\nSetting: "+aS.less+" / "+aS.more;
-		Map<String,Double> aEnds = decideBoth(aSet, "How far does the task change this setting?", aHow);
-		//An end only when sure (the 2B chose an end for "lower the volume": 0)
-		//(an option "to the maximum" drew the 4B for "black and white" and "more contrast": removed)
-		String aEnd = aEnds.get("none") >= END_P ? "none" : "partly";
+		String aEnd;
+		if(namesNode(aP.text, "setting:"+aS.key+"0")) {
+			//The words of the task name the end of that setting ("mute", "black and white", vocabulary.md): decided by
+			//the code. "Mute the music" (e14 of the 4B on 2.0.154): "removed completely" 0.99998 in one order, 0.5 / 0.5 in
+			//the other, 0.75 on average under END_P, and the gain set to 20 %
+			Assistant.log("PLAN", "END OF THE SETTING NAMED BY THE WORDS: "+aS.key+" ("+aP.text+")");
+			aEnd = "none";
+		}
+		else {
+			Map<String,Double> aEnds = decideBoth(aSet, "How far does the task change this setting?", aHow);
+			//An end only when sure (the 2B chose an end for "lower the volume": 0)
+			//(an option "to the maximum" drew the 4B for "black and white" and "more contrast": removed)
+			aEnd = aEnds.get("none") >= END_P ? "none" : "partly";
+		}
 		if(!"partly".equals(aEnd)) {
 			//"none" = the end of "less", "maximum" = the end of "more"
 			boolean aLow = "none".equals(aEnd) == (aS.sign > 0);
+			if(sameChangeHere(aMadeHere, "setting:"+aS.key+"0", aP)) {
+				return new ArrayList<Map<String,Object>>();
+			}
 			aP.text += " ["+aEnd+"]";
 			toCheck.add(new String[] {(String)aC.name, aProc, aP.text});
-			aL.add(step("set_value", "key", aS.key, "value", ""+Math.round(aLow ? aS.min : aS.max)));
+			aL.add(step("set_value", "key", aS.key, "value", ""+Math.round(aLow ? aS.min : aS.max), "processor", aProc));
 			return aL;
 		}
 		//Its direction, between its two meanings described, then how much (a scale of 6 levels around "warmer (cooler =
@@ -2430,6 +3406,9 @@ class AssistantPlanner {
 		aDirs.put("less", aS.less);
 		aDirs.put("more", aS.more);
 		double aDir = "less".equals(best(aSet, "In which direction does the task change it?", aDirs)) ? -1 : 1;
+		if(sameChangeHere(aMadeHere, "setting:"+aS.key+(aDir < 0 ? "-" : "+"), aP)) {
+			return new ArrayList<Map<String,Object>>();
+		}
 		//How much: an ordered scale read by its expected level (a choice among the three went to "much": "a little
 		//brighter" gave the step of "much")
 		Map<String,Double> aLv = ask("score", aSet+"\nDirection: "+(aDir < 0 ? aS.less : aS.more), "How much does the task change it?",
@@ -2453,8 +3432,21 @@ class AssistantPlanner {
 					"base", ""+aS.neutral, "step", ""+aDir*aS.sign*aStep, "target", ""+aDir*TARGET[aAmp], "min", ""+aS.min, "max", ""+aS.max));
 			return aL;
 		}
-		aL.add(step("set_value", "key", aS.key, "value", ""+Math.round(Math.max(aS.min, Math.min(aS.max, aValue)))));
+		aL.add(step("set_value", "key", aS.key, "value", ""+Math.round(Math.max(aS.min, Math.min(aS.max, aValue))), "processor", aProc));
 		return aL;
+	}
+
+	/**
+	 * The setting aNode ("setting:K+" / "K-" / "K0") of an effect is already set that way by a task before of this request
+	 * (aMadeHere, effectsNow): the same change said again ("colder" then "bluer"), nothing to do; else noted
+	 */
+	boolean sameChangeHere(Set<String> aMadeHere,String aNode,Part aP) {
+		if(aMadeHere.contains(aNode)) {
+			Assistant.log("PLAN", "THE SAME SETTING CHANGED THE SAME WAY BY A TASK BEFORE: "+aNode+" ("+aP.text+"): done by it");
+			return true;
+		}
+		aMadeHere.add(aNode);
+		return false;
 	}
 
 	/**
@@ -2463,13 +3455,32 @@ class AssistantPlanner {
 	 * at the time asked. aP (null: none): the result is expected on that line
 	 */
 	List<Map<String,Object>> onLine(String aCtx,String aName,Part aP) throws Exception {
-		List<Map<String,Object>> aL = new ArrayList<Map<String,Object>>();
 		boolean aSound = false;
 		for(Ent aMe : world.medias()) {
 			if(aMe.name.equals(aName)) {
 				aSound = aMe.kind != null && aMe.kind.startsWith("sound");
 			}
 		}
+		return onLine(aCtx, aName, aP, aSound);
+	}
+
+	/**
+	 * A file imported by a task (add_media): does the request also put it on the time lines in the same task? The split
+	 * often writes one line for both ("Aggiungi il video X e mettilo nella timeline" -> "add the video X to the timeline":
+	 * the import alone was done by the four models measured on the real benches, m06); asked by wantsOnLines() (a choice
+	 * between the two readings, none when a later task places it), then the steps of onLine() (line, start, fades)
+	 */
+	List<Map<String,Object>> alsoOnLines(String aCtx,String aPrompt,Part aP,String aName,boolean aSound) throws Exception {
+		if(aPrompt == null || !wantsOnLines(aPrompt, "media", aP)) {
+			return new ArrayList<Map<String,Object>>();
+		}
+		Assistant.log("PLAN", "IMPORTED AND PUT ON THE TIME LINES: "+aName);
+		return onLine(aCtx, aName, aP, aSound);
+	}
+
+	/** onLine() with the kind of the media known (a file not imported yet is not in the world) */
+	List<Map<String,Object>> onLine(String aCtx,String aName,Part aP,boolean aSound) throws Exception {
+		List<Map<String,Object>> aL = new ArrayList<Map<String,Object>>();
 		String aPre = aSound ? "A" : "V", aKind = aSound ? "audio" : "video";
 		List<Ent> aStack = new ArrayList<Ent>();
 		LinkedHashMap<String,String> aLines = new LinkedHashMap<String,String>();
@@ -2507,7 +3518,17 @@ class AssistantPlanner {
 				aNew.put("new line at the bottom", 0);
 			}
 		}
-		String aLine = best(aCtx, "On which line must the media go?", aLines);
+		Matcher aReqM = Pattern.compile("Request of the user[^:\\n]*: (.*)").matcher(aCtx);
+		String aLine;
+		if(!aPlaced && !lineNamed(aTaskEn) && !(aReqM.find() && lineNamed(aReqM.group(1)))) {
+			//No line in the words (V1, the audio line, a track, a new line, above...): the line is not chosen. Asked, the
+			//model took one anyway ("mettilo nella timeline": V2 0.71, "none" 0.0003)
+			Assistant.log("PLAN", "NO LINE NAMED BY THE WORDS: "+aTaskEn);
+			aLine = "none";
+		}
+		else {
+			aLine = best(aCtx, "On which line must the media go?", aLines);
+		}
 		String aOn = null;
 		if(aNew.containsKey(aLine)) {
 			int k = aNew.get(aLine);
@@ -2525,6 +3546,7 @@ class AssistantPlanner {
 			}
 			//The new line is selected by name: the lines are named again by their place
 			aL.add(step("select_line", "line", aOn));
+			newLinesNow.add(aOn);
 		}
 		else if(!"none".equals(aLine)) {
 			aL.add(step("select_line", "line", aLine));
@@ -2556,6 +3578,8 @@ class AssistantPlanner {
 	}
 
 	//The words of a task that places a clip relative to another one (the split writes English)
+	//A fade that overlaps another clip (a cross-fade): a place of its clip, not only a fade ("at the end" is not one)
+	static final Pattern OVERLAP_WORDS = Pattern.compile("\\b(overlap\\w*|cross-?fad\\w*)\\b", Pattern.CASE_INSENSITIVE);
 	static final Pattern RELATIVE_WORDS = Pattern.compile("\\b(overlap\\w*|cross-?fad\\w*|after|following|follows?|right after|at the end of|ends?|join\\w*|chain\\w*|transition)\\b", Pattern.CASE_INSENSITIVE);
 	static final Pattern FADE_IN_WORDS = Pattern.compile("\\bfade[- ]?in\\b|\\bfades? in\\b|\\bfading in\\b|\\bappears? (gradually|slowly|progressively)", Pattern.CASE_INSENSITIVE);
 	static final Pattern FADE_OUT_WORDS = Pattern.compile("\\bfade[- ]?out\\b|\\bfades? out\\b|\\bfading out\\b|\\bdisappears? (gradually|slowly|progressively)", Pattern.CASE_INSENSITIVE);
@@ -2710,7 +3734,25 @@ class AssistantPlanner {
 	//The words of a task that places something among the lines or asks for a new one
 	static final Pattern PLACE_WORDS = Pattern.compile("\\b(between|above|below|under|beneath|underneath|over|on top|top|bottom)\\b", Pattern.CASE_INSENSITIVE);
 	//A new line without a place
-	static final Pattern NEW_WORDS = Pattern.compile("\\b(new|another|separate|extra|additional)\\b", Pattern.CASE_INSENSITIVE);
+	/**
+	 * The words that name a line of the time lines, in the 6 languages: V1 / A2, a line, a track, a layer (the time lines
+	 * themselves taken out first: "put it on the time lines", "nella timeline", "na linha do tempo" name none). On the bench
+	 * cases, every request whose expected plan selects a line names one, and none of the others does
+	 */
+	static boolean lineNamed(String aText) {
+		return aText != null && LINE_WORDS.matcher(TIME_LINES_WORDS.matcher(aText).replaceAll(" ")).find();
+	}
+	/** The words that name the time lines, a line of them or the montage, in the 6 languages (wantsOnLines()) */
+	static boolean timeLinesNamed(String aText) {
+		return aText != null && (TIME_LINES_WORDS.matcher(aText).find() || lineNamed(aText) || MONTAGE_WORDS.matcher(aText).find());
+	}
+	static final Pattern MONTAGE_WORDS = Pattern.compile("\\b(montages?|montaje|montagem|montaggio)\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+	static final Pattern TIME_LINES_WORDS = Pattern.compile("\\b(time ?lines?|timelines?|lignes? de temps|lignes? temporelles?|l[ií]neas? de tiempo"
+			+"|linea (?:temporale|del tempo)|linhas? do tempo|zeitleisten?|zeitachsen?)\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+	static final Pattern LINE_WORDS = Pattern.compile("(?<![\\p{L}\\p{N}])([va]\\d+|lines?|tracks?|layers?|lignes?|pistes?|calques?|spuren?|zeilen?|ebenen?"
+			+"|l[ií]neas?|pistas?|capas?|linee|linea|tracce|traccia|livell[oi]|linhas?|faixas?|camadas?)(?![\\p{L}\\p{N}])",
+			Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+	static final Pattern NEW_WORDS =Pattern.compile("\\b(new|another|separate|extra|additional)\\b", Pattern.CASE_INSENSITIVE);
 
 	/**
 	 * The kind of change of a 3D object: a turn (over the clip or endless) or something else, chosen among the three
@@ -2719,8 +3761,10 @@ class AssistantPlanner {
 	 */
 	String way3D(String aCtx) throws Exception {
 		LinkedHashMap<String,String> aWays = new LinkedHashMap<String,String>();
-		aWays.put("rotate_clip", "turn / rotate it over the clip (an animation of the clip: one turn, 360 degrees, during the clip)");
-		aWays.put("spin", "make it turn all the time, continuously, without end (auto rotation)");
+		aWays.put("rotate_clip", "turn / rotate it over the clip, around any axis (an animation of the clip: one turn, 360 degrees, during the clip; a somersault / flip, a turn on itself, a roll)");
+		//"at a speed: one turn every N seconds": "Lass das Logo ständig drehen, eine Umdrehung in 5 Sekunden" split into a spin and
+		//"one full rotation every 5 seconds", taken for a turn over the clip (rotate_clip 0.72, d04)
+		aWays.put("spin", "make it turn all the time, continuously, without end (auto rotation, at a speed: one turn every N seconds)");
 		aWays.put("other", "something else: texture, size, moving forward or backward, position");
 		return best(aCtx, "What change of the 3D object does the task ask?", aWays);
 	}
@@ -2729,7 +3773,7 @@ class AssistantPlanner {
 	 * A change of a 3D object: a rotation over the clip (keys of its processor "3D objects", the way of the time
 	 * lines), a rotation that never stops (auto rotation of the model), or something else (the generative rounds)
 	 */
-	List<Map<String,Object>> edit3DSteps(String aCtx,Part aP) throws Exception {
+	List<Map<String,Object>> edit3DSteps(String aCtx,Part aP,String aPrompt) throws Exception {
 		Ent aC = clip(aCtx, "Which clip of a 3D model is changed?", "3D model");
 		String aWay = aP.way != null ? aP.way : way3D(aCtx);
 		List<Map<String,Object>> aL = new ArrayList<Map<String,Object>>();
@@ -2762,10 +3806,61 @@ class AssistantPlanner {
 		if("spin".equals(aWay)) {
 			Double aTurn = number(aCtx, "the duration of one turn in seconds");
 			double aS = aTurn == null || aTurn <= 0 ? 10 : aTurn;
-			aL.add(step("edit_3d_model", "name", aC.name, "spin", ""+Math.round(360/aS)));
+			long aSpin = Math.round(360/aS);
+			aL.add(step("edit_3d_model", "name", aC.name, "spin", ""+aSpin));
+			aP.expectMediaHas = new String[] {aC.name, spinText(aSpin)};
 			return aL;
 		}
-		return null;
+		return materialSteps(aCtx, aC, aP, aPrompt);
+	}
+
+	/**
+	 * Another change of a 3D object: the texture of one of its objects ("Remplace la planche sombre par une planche
+	 * claire": the executor asked the user the name of the texture, x13 of the 4B on 2.0.159), done by the code: the change
+	 * asked (the material, else the executor), the object of the model (its objects described as the user may say them,
+	 * with their texture of now), its texture (material(): the kind of surface, then the texture), one step
+	 * edit_3d_model target=... texture=...; a plain color: the executor (the gesture sets textures)
+	 */
+	List<Map<String,Object>> materialSteps(String aCtx,Ent aC,Part aP,String aPrompt) throws Exception {
+		List<String[]> aObjs = world.modelObjects(aC.name);
+		if(aObjs == null || aObjs.isEmpty()) {
+			return null;
+		}
+		LinkedHashMap<String,String> aKinds = new LinkedHashMap<String,String>();
+		aKinds.put("material", ASPECTS_3D.get("material"));
+		aKinds.put("other", "something else: its size, its place, coming forward or going back");
+		if(!"material".equals(best(aCtx, "What change of the 3D object does the task ask?", aKinds))) {
+			return null;
+		}
+		String[] aObj = aObjs.get(0);
+		if(aObjs.size() > 1) {
+			LinkedHashMap<String,String> aOpts = new LinkedHashMap<String,String>();
+			for(String[] aO : aObjs) {
+				aOpts.put(aO[0], aO[1]+", texture of now: "+aO[2]);
+			}
+			String aName = best(aCtx, "Which object of the 3D model \""+aC.name+"\" does the task change?", aOpts);
+			for(String[] aO : aObjs) {
+				if(aO[0].equals(aName)) {
+					aObj = aO;
+				}
+			}
+		}
+		StringBuilder aOthers = new StringBuilder();
+		for(String[] aO : aObjs) {
+			if(aO != aObj) {
+				aOthers.append(aOthers.length() == 0 ? "" : ", ").append(aO[1]).append(" (").append(aO[2]).append(")");
+			}
+		}
+		String aDesc = aObj[1]+", texture of now: "+aObj[2]+(aOthers.length() == 0 ? "" : "\nOther objects of the model: "+aOthers);
+		String[] aMat = material(taskCount <= 1 ? "Request of the user: "+aPrompt+"\nTask: "+aP.text : "Task: "+aP.text, aDesc, aP.text, textureNames());
+		Assistant.log("PLAN", "MATERIAL OF AN OBJECT OF THE 3D MODEL: "+aC.name+" / "+aObj[0]+" ("+aObj[2]+") -> "+aMat[0]+"="+aMat[1]);
+		if(!"texture".equals(aMat[0])) {
+			return null;
+		}
+		List<Map<String,Object>> aL = new ArrayList<Map<String,Object>>();
+		aL.add(step("edit_3d_model", "name", aC.name, "target", aObj[0], "texture", aMat[1]));
+		aP.expectTexture = new String[] {aC.name, aObj[0], aMat[1]};
+		return aL;
 	}
 
 	/**
@@ -2777,8 +3872,10 @@ class AssistantPlanner {
 		LinkedHashMap<String,Double> aAsked = new LinkedHashMap<String,Double>();
 		List<String> aL = new ArrayList<String>();
 		for(Map.Entry<String,String> aE : ASPECTS_3D.entrySet()) {
-			Map<String,Double> aY = ask("noul", aCtx, "Does the task ask for "+aE.getValue()+"?", null, null);
-			Map<String,Double> aN = ask("noul", aCtx, "Does the task leave out "+aE.getValue()+"?", null, null);
+			//The question and its contrary in one pass
+			List<LinkedHashMap<String,Double>> aYN = askAll(List.of(new Object[] {"noul", aCtx, "Does the task ask for "+aE.getValue()+"?", null, null}, new Object[] {"noul", aCtx, "Does the task leave out "+aE.getValue()+"?", null, null}));
+			Map<String,Double> aY = aYN == null ? null : aYN.get(0);
+			Map<String,Double> aN = aYN == null ? null : aYN.get(1);
 			if(aY == null || aN == null) {
 				throw new Assistant.StoppedException();
 			}
@@ -2803,6 +3900,15 @@ class AssistantPlanner {
 		ASPECTS_3D.put("size", "a change of the size of the 3D object (bigger, smaller)");
 		ASPECTS_3D.put("material", "a change of the material, texture, wood, metal or color of the 3D object or of a part of it");
 		ASPECTS_3D.put("place", "a change of the place of the 3D object in the image (left, right, up, down)");
+	}
+
+	/** The English name of a texture id of the library, "plain color" for none */
+	static String textureName(String aId) {
+		if(aId == null || com.cubaix.TDenlive.medias.ColorBck.Fill.PLAIN.equals(aId)) {
+			return "plain color";
+		}
+		String aN = com.cubaix.TDenlive.res.Lngs.text("EN", "ColorBck.Tex_"+com.cubaix.TDenlive.medias.ColorBck.Fill.baseName(aId));
+		return aN != null ? aN : com.cubaix.TDenlive.medias.ColorBck.Fill.baseName(aId);
 	}
 
 	/** The textures of the library: category -> English names */
@@ -2833,29 +3939,48 @@ class AssistantPlanner {
 	 * of the library or a plain color), then the texture or the color ("Light wood" -> Pale planks; written as a
 	 * color, it stopped the modeler: unknown color)
 	 */
-	String[] material(String aPrompt,String aObj,String aHint,LinkedHashMap<String,List<String>> aTex) throws Exception {
+	String[] material(String aCtx,String aObj,String aHint,LinkedHashMap<String,List<String>> aTex) throws Exception {
 		LinkedHashMap<String,String> aColors = colors();
-		String aState0 = "Request of the user: "+aPrompt+"\nObject: "+aObj;
+		String aState0 = aCtx+"\nObject: "+aObj;
 		for(String aC : aColors.keySet()) {
 			if(aC.equalsIgnoreCase(aHint) && confirmed(aState0, aC)) {
 				return new String[] {"color", aC};
 			}
 		}
 		if(aHint.matches("#?[0-9A-Fa-f]{6}|\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+")) {
+			//A color of the palette written in hexadecimal: by its name (the same color, said as the user says it; the 4B wrote
+			//#FF0000 for "un titre 3D Bonjour en rouge" once the examples of the recipe had no color, d06 on 2.0.162)
+			for(String[] aC : AppColorDialog.PALETTE) {
+				if(aHint.replace("#", "").equalsIgnoreCase(aC[1])) {
+					return new String[] {"color", aC[0]};
+				}
+			}
 			return new String[] {"color", aHint};
 		}
-		String aState = "Request of the user: "+aPrompt+"\nObject: "+aObj+"\nWords for its material, written for this object: "+aHint;
-		String[] aWords = aHint.toLowerCase().split("[^a-z0-9]+");
+		String aState = aCtx+"\nObject: "+aObj+"\nWords for its material, written for this object: "+aHint;
+		String[] aWords = java.util.Arrays.stream(aHint.toLowerCase().split("[^a-z0-9]+")).filter(w -> !w.isEmpty()).toArray(String[]::new);
+		//A texture named exactly: kept when the request asks it; refused, its words do not bring it back ("bois clair"
+		//written "Walnut", refused 0.001, then Walnut again as the only texture holding the word "walnut": d10 of the 4B):
+		//the kind of surface then the texture chosen from the request alone
+		for(List<String> aL : aTex.values()) {
+			for(String aN : aL) {
+				if(aN.equalsIgnoreCase(aHint)) {
+					if(confirmed(aState0, aN)) {
+						return new String[] {"texture", aN};
+					}
+					Assistant.log("PLAN", "TEXTURE WRITTEN NOT ASKED: "+aObj+": "+aHint+", the material chosen from the request");
+					aState = aState0;
+					aWords = new String[0];
+				}
+			}
+		}
 		LinkedHashMap<String,String> aHolding = new LinkedHashMap<String,String>();
 		for(List<String> aL : aTex.values()) {
 			for(String aN : aL) {
 				String aLow = aN.toLowerCase();
-				if(aLow.equals(aHint.toLowerCase()) && confirmed(aState0, aN)) {
-					return new String[] {"texture", aN};
-				}
 				boolean aAll = aWords.length > 0;
 				for(String aW : aWords) {
-					aAll &= aW.isEmpty() || aLow.contains(aW);
+					aAll &= aW.isEmpty() || hasWord(aLow, aW);
 				}
 				if(aAll) {
 					aHolding.put(aN, "");
@@ -2865,13 +3990,35 @@ class AssistantPlanner {
 		if(!aHolding.isEmpty()) {
 			return new String[] {"texture", best(aState, "Which texture does the user ask for this object?", aHolding)};
 		}
+		//A color of the palette among the words written ("color,red", "red color"): that color, when the request asks it
+		//(Gemma 4 wrote "texture=color,red" for "un titre 3D Bonjour en rouge": the texture Colored terrazzo was taken)
+		String aNamed = null;
+		int aNbNamed = 0;
+		for(String aC : aColors.keySet()) {
+			for(String aW : aWords) {
+				if(aW.equalsIgnoreCase(aC)) {
+					aNamed = aC;
+					aNbNamed++;
+				}
+			}
+		}
+		if(aNbNamed == 1 && confirmed(aState0, aNamed)) {
+			Assistant.log("PLAN", "COLOR AMONG THE WORDS OF THE MATERIAL: "+aHint+" -> "+aNamed);
+			return new String[] {"color", aNamed};
+		}
 		LinkedHashMap<String,String> aKinds = new LinkedHashMap<String,String>();
 		aKinds.put("color", "a plain color, no material");
 		for(Map.Entry<String,List<String>> aE : aTex.entrySet()) {
 			String aCat = com.cubaix.TDenlive.res.Lngs.text("EN", "ColorBck.Cat_"+aE.getKey());
 			aKinds.put(aE.getKey(), (aCat != null ? aCat : aE.getKey())+": "+String.join(", ", aE.getValue().subList(0, Math.min(4, aE.getValue().size())))+"...");
 		}
-		String aKind = best(aState, "Which material or kind of surface does the user ask for this object?", aKinds);
+		//With other objects: the material of THIS object, said so. Gemma 4 E4B gave the board of d10 ("texte en alu brossé
+		//incrusté dans une planche en bois clair") the brushed aluminum of the text (0.91); measured on the CPU on 8 objects
+		//of models of several objects or one (both orders): Gemma 4 -> 7 / 8, the 4B 5 -> 6 / 8; the materials written for
+		//the other objects given with them: 3 / 8 for both
+		String aKind = best(aState, aObj.contains("\nOther objects of the model: ")
+				? "Which material or kind of surface does the user ask for THIS object (not the material of the other objects)?"
+				: "Which material or kind of surface does the user ask for this object?", aKinds);
 		if("color".equals(aKind)) {
 			return new String[] {"color", best(aState, "Which color does the user ask for this object?", aColors)};
 		}
@@ -2880,6 +4027,24 @@ class AssistantPlanner {
 			aOpts.put(aN, "");
 		}
 		return new String[] {"texture", best(aState, "Which texture does the user ask for this object?", aOpts)};
+	}
+
+	/**
+	 * Is aWord a word of aName (lower case)? The same word, or one the start of the other when the shorter has 4 letters
+	 * at least (wood / wooden, marble / marbled, plank / planks): never a part inside a word ("red" is in "colored": the
+	 * texture Colored terrazzo was taken for a red text)
+	 */
+	static boolean hasWord(String aName,String aWord) {
+		for(String aN : aName.split("[^a-z0-9]+")) {
+			if(aN.equals(aWord)) {
+				return true;
+			}
+			String aShort = aN.length() < aWord.length() ? aN : aWord, aLong = aN.length() < aWord.length() ? aWord : aN;
+			if(aShort.length() >= 4 && aLong.startsWith(aShort)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -2900,17 +4065,118 @@ class AssistantPlanner {
 			return false;
 		}
 		String aState = "Task: "+aTask+"\nResults of the steps done:\n"+aResults;
-		Map<String,Double> aY = ask("noul", aState, "Do these changes / results do the task as asked?", null, null);
-		Map<String,Double> aN = ask("noul", aState, "Is something of the task missing, wrong, or something else done?", null, null);
+		//The question and its contrary in one pass
+		List<LinkedHashMap<String,Double>> aYN = askAll(List.of(new Object[] {"noul", aState, "Do these changes / results do the task as asked?", null, null}, new Object[] {"noul", aState, "Is something of the task missing, wrong, or something else done?", null, null}));
+		Map<String,Double> aY = aYN == null ? null : aYN.get(0);
+		Map<String,Double> aN = aYN == null ? null : aYN.get(1);
 		if(aY == null || aN == null) {
 			throw new Assistant.StoppedException();
 		}
 		return (aY.get("1")+1-aN.get("1"))/2 >= 0.5;
 	}
 
+	//A later task is done by the steps of the tasks before when a yes and its contrary say so at least this much (the
+	//partDone() judge, measured: never "done" for a work not done, it misses some done ones)
+	static final double DONE_BEFORE_P = 0.75;
+
+	/**
+	 * The steps (lines of the results: "<step>: <result>") that do the actions whose effect is an operation of its own: a
+	 * task of one of these actions (sure, MIN_ACTION_P) is never done by the tasks before when none of their steps is of
+	 * that operation, whatever the judge says (stepsOfActionBefore()). The judge of doneBefore() reads only the task and the
+	 * results: Mistral Small 4 said "save the project" done by a deletion (0.875), "add a fade-in" by a brightness (0.75),
+	 * "create a 3D title" by a background (0.775), "place the video on the timeline" by its import (0.797): x01 x02 x03 x04
+	 * m06 of the real benches, the save, the fade, the title, the placement never done. On every log of the real benches
+	 * (four models), every task said done before rightly had a step of its action before, or an action left to the judge
+	 * (processor, edit_3d, clip_time: a detail of the task before, "duration: 1 second", "set playback speed to 2x")
+	 */
+	static final Map<String,Pattern> ACTION_STEPS = Map.ofEntries(
+			Map.entry("save_project", Pattern.compile("^(save_project|save_project_as)\\b")),
+			Map.entry("open_project", Pattern.compile("^open_project\\b")),
+			Map.entry("add_media", Pattern.compile("^add_media\\b")),
+			Map.entry("add_color_clip", Pattern.compile("^(add_color_clip|add_background)\\b")),
+			Map.entry("add_background", Pattern.compile("^add_background\\b")),
+			Map.entry("add_to_timeline", Pattern.compile("^(add_to_timeline|add_background)\\b|^build_3d_model\\b.*add_to_timeline=true")),
+			Map.entry("delete_clip", Pattern.compile("^delete_clip\\b|TrashClip|deleted the clip")),
+			Map.entry("build_3d_model", Pattern.compile("^build_3d_model\\b")),
+			Map.entry("undo", Pattern.compile("^(undo|redo)\\b")),
+			Map.entry("cut_clip", Pattern.compile("CutAtPos|cut the clip")),
+			Map.entry("fade", Pattern.compile("ClipFade(In|Out)")));
+
+	/** A step of the results aResults (lines "<step>: <result>", not failed) does the operation of the action of aP; true when aP is not such an action */
+	static boolean stepsOfActionBefore(Part aP,String aResults) {
+		Pattern aPat = aP.action == null ? null : ACTION_STEPS.get(aP.action);
+		if(aPat == null || aP.probs == null || aP.probs.getOrDefault(aP.action, 0.0) < MIN_ACTION_P) {
+			return true;
+		}
+		for(String aL : aResults.split("\n")) {
+			if(!aL.contains(": FAILED, ") && aPat.matcher(aL.trim()).find()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The results of the steps of the tasks of the request done before aP ("" none) */
+	String resultsBefore(Part aP) {
+		StringBuilder aB = new StringBuilder();
+		for(Part aO : parts) {
+			if(aO == aP) {
+				break;
+			}
+			if((aO.status == DONE || aO.status == UNVERIFIED) && aO.results.length() > 0) {
+				aB.append(aO.results.toString().trim()).append("\n");
+			}
+		}
+		return aB.toString().trim();
+	}
+
+	/** The steps done by the tasks before (aResults) already do the task aTask */
+	boolean doneBefore(String aTask,String aResults) throws Exception {
+		String aState = "Task: "+aTask+"\nSteps already done for this request, by the tasks before:\n"+aResults;
+		List<LinkedHashMap<String,Double>> aYN = askAll(List.of(new Object[] {"noul", aState, "Do the steps already done do this task as asked?", null, null},
+				new Object[] {"noul", aState, "Is something of this task not done yet by these steps?", null, null}));
+		Map<String,Double> aY = aYN == null ? null : aYN.get(0);
+		Map<String,Double> aN = aYN == null ? null : aYN.get(1);
+		if(aY == null || aN == null) {
+			throw new Assistant.StoppedException();
+		}
+		double aP = (aY.get("1")+1-aN.get("1"))/2;
+		Assistant.log("DONE BY THE TASKS BEFORE?", aTask+": "+String.format(java.util.Locale.ROOT, "%.3f", aP));
+		return aP >= DONE_BEFORE_P;
+	}
+
+	/**
+	 * An object of a 3D model as the request may say it: a text by its text, a shape by its name and its proportions
+	 * (one side under a quarter of the largest: flat, a board, a plate; two: long and thin, a bar, a column)
+	 */
+	static String objectText(Map<String,Object> aOb) {
+		if(aOb.get("text") != null) {
+			return "the text \""+aOb.get("text")+"\"";
+		}
+		String aS = "the "+aOb.get("shape");
+		try {
+			String[] aSz = String.valueOf(aOb.get("size")).split("[,; ]+");
+			if(aOb.get("size") != null && aSz.length == 3) {
+				double[] aD = {Math.abs(Double.parseDouble(aSz[0])), Math.abs(Double.parseDouble(aSz[1])), Math.abs(Double.parseDouble(aSz[2]))};
+				java.util.Arrays.sort(aD);
+				if(aD[1] <= aD[2]/4) {
+					aS += " (long and thin: a bar, a stick, a column or a beam)";
+				}
+				else if(aD[0] <= aD[2]/4) {
+					aS += " (flat: a board, a plate or a panel)";
+				}
+			}
+		}
+		catch(NumberFormatException e) {
+		}
+		return aS;
+	}
+
 	boolean confirmed(String aState,String aName) throws Exception {
-		Map<String,Double> aY = ask("noul", aState, "Does the user ask for "+aName+" for this object?", null, null);
-		Map<String,Double> aN = ask("noul", aState, "Does the user ask for something else than "+aName+" for this object?", null, null);
+		//The question and its contrary in one pass
+		List<LinkedHashMap<String,Double>> aYN = askAll(List.of(new Object[] {"noul", aState, "Does the user ask for "+aName+" for this object?", null, null}, new Object[] {"noul", aState, "Does the user ask for something else than "+aName+" for this object?", null, null}));
+		Map<String,Double> aY = aYN == null ? null : aYN.get(0);
+		Map<String,Double> aN = aYN == null ? null : aYN.get(1);
 		if(aY == null || aN == null) {
 			throw new Assistant.StoppedException();
 		}
@@ -2935,7 +4201,8 @@ class AssistantPlanner {
 		StringBuilder aDoc = new StringBuilder();
 		for(AssistantDocs.Section aSec : AssistantDocs.sections()) {
 			if(aSec.heading != null && (aSec.heading.startsWith("Create a 3D object") || aSec.heading.startsWith("3D modeler"))) {
-				aDoc.append("## ").append(aSec.heading).append("\n").append(aSec.text).append("\n");
+				//The text of a section starts with its heading
+				aDoc.append(aSec.text.startsWith("## ") ? "" : "## "+aSec.heading+"\n").append(aSec.text).append("\n");
 			}
 		}
 		String aSys = "You write the 3D model asked by the user, for the 3D modeler of 3Denlive, as step lines.\n"
@@ -2944,7 +4211,9 @@ class AssistantPlanner {
 				+"\n=== Documentation ===\n"+aDoc
 				+"\nTextures of the library, by category (write their names exactly):\n"+aTL;
 		List<String[]> aMsgs = new ArrayList<String[]>();
-		aMsgs.add(new String[] {"user", "Request of the user: "+aPrompt+"\nModel to make: "+aP.text});
+		//A request of several tasks: the model alone, as taskContext() (the other parts are done apart): "Crée un projet Test
+		//avec un fond rouge et un titre 3D Bonjour" made a red plane in the 3D title (x04 of Gemma 4 E4B and Bonsai)
+		aMsgs.add(new String[] {"user", (taskCount <= 1 ? "Request of the user: "+aPrompt+"\n" : "")+"Model to make: "+aP.text});
 		String aAns = brain.chat(aSys, aMsgs, null, 500, List.of("build_3d_model", "object"));
 		if(aAns == null) {
 			throw new Assistant.StoppedException();
@@ -2981,8 +4250,20 @@ class AssistantPlanner {
 			if(aHint == null) {
 				continue;
 			}
-			String aObj = aOb.get("text") != null ? "the text \""+aOb.get("text")+"\"" : "the "+aOb.get("shape");
-			String[] aMat = material(aPrompt, aObj, aHint.toString().trim(), aTex);
+			//The object as the request may say it (its shape and proportions: "the cube (flat: a board...)") and the other
+			//objects of the model: "the cube" alone named nothing of "un texte en alu brossé incrusté dans une planche en bois
+			//clair", the kind of its surface was the brushed metal of the text (Bonsai 0.81; the 4B on the CPU wood 0.62,
+			//described wood 1.00: d10)
+			StringBuilder aOthers = new StringBuilder();
+			for(Object aO2 : (List<Object>)aBuild.get("objects")) {
+				if(aO2 != aO && aO2 instanceof Map) {
+					aOthers.append(aOthers.length() == 0 ? "" : ", ").append(objectText((Map<String,Object>)aO2));
+				}
+			}
+			String aObj = objectText(aOb)+(aOthers.length() == 0 ? "" : "\nOther objects of the model: "+aOthers);
+			//The words of its own task only, for a request of several tasks: "Crée un projet Test avec un fond rouge et un titre
+			//3D Bonjour" made the title red, the color of the background of another task (x04 of the 4B on 2.0.159)
+			String[] aMat = material(taskCount <= 1 ? "Request of the user: "+aPrompt : "Task: "+aP.text, aObj, aHint.toString().trim(), aTex);
 			aOb.remove("texture");
 			aOb.remove("color");
 			aOb.put(aMat[0], aMat[1]);
@@ -3012,6 +4293,14 @@ class AssistantPlanner {
 			if("add_to_timeline".equals(parts.get(i).action) || "move_clip".equals(parts.get(i).action)) {
 				return false;
 			}
+		}
+		//The option is defined by words the code can see: without a word of the time lines, of a line or of the montage, the
+		//thing stays in the media list ("Add the two videos ~/v/left.mp4 and ~/v/right.mp4, one per eye": "on the time lines"
+		//0.96 and 0.80 for Gemma 4, m14 of the real benches; on the 141 requests of the benches, this agrees with every plan
+		//expected)
+		if(!timeLinesNamed(aPrompt)) {
+			Assistant.log("PLAN", "NO TIME LINES NAMED BY THE WORDS, THE "+aWhat.toUpperCase()+" STAYS IN THE MEDIA LIST: "+aPrompt);
+			return false;
 		}
 		LinkedHashMap<String,String> aWhere = new LinkedHashMap<String,String>();
 		aWhere.put("create", "only create / add the "+aWhat+": it goes to the media list; nothing said about the time lines");
@@ -3059,7 +4348,7 @@ class AssistantPlanner {
 				}
 			}
 		}
-		return step("set_value", "key", aSim.get("setting"), "value", ""+Math.round(aChosen));
+		return step("set_value", "key", aSim.get("setting"), "value", ""+Math.round(aChosen), "processor", aSim.get("processor"));
 	}
 
 	/** Step 6: each processor set checked on the images without / with it (a question and its contrary) */
@@ -3098,6 +4387,76 @@ class AssistantPlanner {
 	}
 
 	/**
+	 * How the help finds its documentation: -Dtde.assistantRag=graph (default: the sections the knowledge graph links to
+	 * the words of the question, AssistantGraph.retrieve(), the base shared with the facts of the actions) | decide (whole
+	 * topics chosen by decisions, docsFor(), cut at ANSWER_DOC_MAX: a section far in a topic was lost)
+	 */
+	static final String RAG = System.getProperty("tde.assistantRag", "graph");
+	//Documentation given to an answer by the graph: at most these characters, these sections
+	static final int HELP_DOC_MAX = 7000, HELP_SECTIONS = 6;
+
+	/** The sections of the documentation that answer a question (aTask: in English) */
+	List<String> helpDocs(String aTask,String aPrompt) throws Exception {
+		if(RAG.equals("graph")) {
+			List<String> aIds = AssistantGraph.get().retrieve(aTask, aPrompt, world, HELP_DOC_MAX, HELP_SECTIONS);
+			if(!aIds.isEmpty()) {
+				Assistant.log("DOCUMENTATION FOUND BY THE GRAPH", aTask+" -> "+aIds);
+				return aIds;
+			}
+		}
+		return docsFor(aTask+" (from the request: "+aPrompt+")");
+	}
+
+	/** The answer to a request for help from the sections aDocs, in aLanguage (null: none) */
+	String answerText(String aPrompt,List<String> aDocs,String aLanguage) throws Exception {
+		String aTexts = AssistantGUI.sectionTexts(AssistantDocs.sections(), aDocs);
+		if(aTexts.length() > ANSWER_DOC_MAX) {
+			aTexts = aTexts.substring(0, ANSWER_DOC_MAX);
+		}
+		String aSystem = "You answer the questions of the user of the video editor 3Denlive. Answer in "+aLanguage
+				+", at most 8 short lines: concrete steps with the buttons and fields as the user sees them (never the gestures "
+				+"of the assistant written in the documentation: select_clip, add_media, set_value...). A general question: the "
+				+"main steps in order. Use only the documentation below, never copy it. If it does not say, say you do not know. "
+				+"A greeting: greet back and say in one line what you can do. No JSON, no title.\n\n"
+				+"=== Documentation ===\n"+aTexts;
+		List<String[]> aMsgs = new ArrayList<String[]>();
+		aMsgs.add(new String[] {"user", aPrompt});
+		return brain.chat(aSystem, aMsgs, null, ANSWER_TOKENS, null);
+	}
+
+	/** A question of the user in English, one line (the words of the documentation; the question as it is when it fails) */
+	String inEnglish(String aPrompt) throws Exception {
+		List<String[]> aMsgs = new ArrayList<String[]>();
+		aMsgs.add(new String[] {"user", aPrompt});
+		String aA = brain.chat("Write the question of the user in English, in one line. Only the question, nothing else.", aMsgs, null, 60, null);
+		if(aA == null || aA.isBlank()) {
+			return aPrompt;
+		}
+		aA = aA.trim().split("\n")[0].replaceAll("^['\"]|['\"]$", "").trim();
+		//Given back in its language (the 2B copied "Comment générer une musique avec l'IA ?": no section found): asked again
+		//as a translation, once
+		if(!AssistantGraph.languagesOf(AssistantGraph.tokens(aPrompt)).contains("EN") && !isEnglish(aA)) {
+			List<String[]> aTr = new ArrayList<String[]>();
+			aTr.add(new String[] {"user", "Translate into English: "+aPrompt});
+			String aB = brain.chat("Translate the text of the user into English. Only the English translation, in one line.", aTr, null, 60, null);
+			if(aB != null && !aB.isBlank()) {
+				aB = aB.trim().split("\n")[0].replaceAll("^['\"]|['\"]$", "").trim();
+				Assistant.log("PLAN", "QUESTION NOT IN ENGLISH, TRANSLATED AGAIN: "+aA+" -> "+aB);
+				if(isEnglish(aB)) {
+					return aB;
+				}
+			}
+		}
+		return aA;
+	}
+
+	/** A text in English: the frequent words of English among its most likely languages */
+	static boolean isEnglish(String aText) {
+		java.util.Set<String> aL = AssistantGraph.languagesOf(AssistantGraph.tokens(aText));
+		return aL.contains("EN") && aL.size() < AssistantGraph.LNGS.length;
+	}
+
+	/**
 	 * The documentation of a part chosen by decisions: its topic (a choice among the topics of README.md), then,
 	 * while another topic is needed (a yes and its contrary), the next one (at most 2)
 	 */
@@ -3108,17 +4467,21 @@ class AssistantPlanner {
 		if(aTopics.isEmpty()) {
 			return aRead;
 		}
-		g.status(g.tde.gui.lngs.get("Assistant.ReadingDocs"));
+		if(g != null) {
+			g.status(g.tde.gui.lngs.get("Assistant.ReadingDocs"));
+		}
 		LinkedHashMap<String,String> aOpts = new LinkedHashMap<String,String>();
 		for(AssistantDocs.Topic aT : aTopics) {
 			aOpts.put(aT.id, aT.name.replaceAll("\\*", ""));
 		}
 		List<String> aChosen = new ArrayList<String>();
-		for(int i = 0;i < 2 && !aOpts.isEmpty() && !g.stopRequested;i++) {
+		for(int i = 0;i < 2 && !aOpts.isEmpty() && (g == null || !g.stopRequested);i++) {
 			if(i > 0) {
 				String aState = "Task: "+aTask+"\nDocumentation already read: "+aChosen;
-				Map<String,Double> aY = ask("noul", aState, "Does the task also need documentation about another kind of thing?", null, null);
-				Map<String,Double> aN = ask("noul", aState, "Is the documentation already read enough for the task?", null, null);
+				//The question and its contrary in one pass
+				List<LinkedHashMap<String,Double>> aYN = askAll(List.of(new Object[] {"noul", aState, "Does the task also need documentation about another kind of thing?", null, null}, new Object[] {"noul", aState, "Is the documentation already read enough for the task?", null, null}));
+				Map<String,Double> aY = aYN == null ? null : aYN.get(0);
+				Map<String,Double> aN = aYN == null ? null : aYN.get(1);
 				if(aY == null || aN == null || (aY.get("1")+1-aN.get("1"))/2 < 0.5) {
 					break;
 				}
@@ -3134,19 +4497,111 @@ class AssistantPlanner {
 
 	// ---------------------------------------------------------------- decisions and extractions
 
-	/** The most probable key of a choice */
+	/**
+	 * The most probable key of a choice; a near tie asked option by option (bestUntied()): the model may answer a place in
+	 * the list whatever the options ("On which line must the media go?" for "add the 3D clip to V1 ...": V2 0.987 listed
+	 * third, V1 0.980 listed third in the other order, V2 kept by 0.502 / 0.496, j01 of the 4B on the real benches)
+	 */
 	String best(String aState,String aQuestion,LinkedHashMap<String,String> aOpts) throws Exception {
+		return bestUntied(aState, aQuestion, aOpts, null);
+	}
+
+	//A choice whose best option, averaged over both orders, stays under TIE_P is a near tie: its options above TIE_MIN
+	//(at most TIE_MAX) are asked one by one
+	static final double TIE_P = 0.6, TIE_MIN = 0.15;
+	//The questions per candidate decide only when their best leads the next one by at least that much
+	static final double UNTIE_MIN = 0.1;
+	static final int TIE_MAX = 4;
+
+	/**
+	 * The best of a choice among things of the project (aWhat: "the clip"): a near tie (the order of the options decided it:
+	 * "Rends la plage un peu plus lumineuse", "Which clip must be changed?" gave Beach.mp4 0.88 listed after Color, Color
+	 * 0.90 listed after Beach.mp4, Color by 0.51 / 0.49) asked again per candidate, a yes and its contrary ("does the task
+	 * speak about the clip X?"), which no order of a list decides. aWhat null: any choice (best()), each option asked with
+	 * the question ("<question> Is it X (its description)?")
+	 */
+	String bestUntied(String aState,String aQuestion,LinkedHashMap<String,String> aOpts,String aWhat) throws Exception {
 		if(aOpts.size() == 1) {
 			return aOpts.keySet().iterator().next();
 		}
-		Map<String,Double> aP = decideBoth(aState, aQuestion, aOpts);
-		String aBest = null;
-		for(Map.Entry<String,Double> aE : aP.entrySet()) {
-			if(aBest == null || aE.getValue() > aP.get(aBest)) {
-				aBest = aE.getKey();
+		LinkedHashMap<String,Double> aP = decideBoth(aState, aQuestion, aOpts);
+		List<Map.Entry<String,Double>> aSorted = new ArrayList<Map.Entry<String,Double>>(aP.entrySet());
+		aSorted.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+		String aBest = aSorted.get(0).getKey();
+		if(aSorted.get(0).getValue() >= TIE_P) {
+			return aBest;
+		}
+		List<String> aCands = new ArrayList<String>();
+		for(Map.Entry<String,Double> aE : aSorted) {
+			if(aE.getValue() >= TIE_MIN && aCands.size() < TIE_MAX) {
+				aCands.add(aE.getKey());
 			}
 		}
-		return aBest;
+		if(aCands.size() < 2) {
+			return aBest;
+		}
+		List<Object[]> aQs = new ArrayList<Object[]>();
+		for(String aC : aCands) {
+			String[] aYesNo = aWhat == null ? perOption(aQuestion, aC, aOpts.get(aC)) : perCandidate(aQuestion, aWhat, aC);
+			aQs.add(new Object[] {"noul", aState, aYesNo[0], null, null});
+			aQs.add(new Object[] {"noul", aState, aYesNo[1], null, null});
+		}
+		List<LinkedHashMap<String,Double>> aYN = askAll(aQs);
+		if(aYN == null) {
+			throw new Assistant.StoppedException();
+		}
+		String aTop = null;
+		double aTopY = -1;
+		StringBuilder aLog = new StringBuilder();
+		for(int i = 0; i < aCands.size(); i++) {
+			double aY = (aYN.get(2*i).getOrDefault("1", 0.0)+1-aYN.get(2*i+1).getOrDefault("1", 0.0))/2;
+			aLog.append(aCands.get(i)).append(" ").append(String.format(java.util.Locale.ROOT, "%.3f (choice %.3f); ", aY, aP.get(aCands.get(i))));
+			if(aY > aTopY) {
+				aTopY = aY;
+				aTop = aCands.get(i);
+			}
+		}
+		double aSecond = -1;
+		for(int i = 0; i < aCands.size(); i++) {
+			double aY = (aYN.get(2*i).getOrDefault("1", 0.0)+1-aYN.get(2*i+1).getOrDefault("1", 0.0))/2;
+			if(!aCands.get(i).equals(aTop) && aY > aSecond) {
+				aSecond = aY;
+			}
+		}
+		if(aTopY-aSecond < UNTIE_MIN) {
+			//The questions per candidate do not separate them either: no information, the choice kept. "Rends la plage un
+			//peu plus lumineuse" (e01 of the 4B on 2.0.153): Beach.mp4 0.596 in the choice, then 0.626 against 0.665 for
+			//Color asked per candidate, and the brightness went to the color background
+			Assistant.log("NEAR TIE ASKED PER CANDIDATE", aQuestion+" "+aLog+"-> not decisive, the choice kept: "+aBest);
+			return aBest;
+		}
+		Assistant.log("NEAR TIE ASKED PER CANDIDATE", aQuestion+" "+aLog+"-> "+aTop);
+		return aTop;
+	}
+
+	/**
+	 * The question of a choice asked for one of its options, a yes and its contrary: "Which clip must be moved?" -> "Must the
+	 * clip X be moved by the task?" / "Must another clip than X be moved by the task?". "Does the task speak about the clip
+	 * X?" chose the clip of reference of a move ("Mets la plage sur la même ligne que la couleur": the color, which the task
+	 * speaks about too, t13 of Gemma 4 on the real benches); kept for a question of another form
+	 */
+	static String[] perOption(String aQuestion,String aKey,String aDesc) {
+		String aX = aKey+(aDesc == null || aDesc.isEmpty() ? "" : " ("+aDesc+")");
+		return new String[] {aQuestion+" Is it "+aX+"?", aQuestion+" Is it another one than "+aX+"?"};
+	}
+
+	static String[] perCandidate(String aQuestion,String aWhat,String aC) {
+		Matcher aM = Pattern.compile("^Which clip (?:of [^?]*? )?(must be|is) (\\w+)\\?$").matcher(aQuestion);
+		if(aM.find()) {
+			String aV = "must be".equals(aM.group(1)) ? "Must" : "Is";
+			String aBe = "Must".equals(aV) ? " be " : " ";
+			return new String[] {aV+" "+aWhat+" "+aC+aBe+aM.group(2)+" by the task?", aV+" another clip than "+aC+aBe+aM.group(2)+" by the task?"};
+		}
+		aM = Pattern.compile("^Which clip gets (.+)\\?$").matcher(aQuestion);
+		if(aM.find()) {
+			return new String[] {"Does "+aWhat+" "+aC+" get "+aM.group(1)+" in the task?", "Does another clip than "+aC+" get "+aM.group(1)+" in the task?"};
+		}
+		return new String[] {"Does the task speak about "+aWhat+" "+aC+"?", "Does the task speak about something else than "+aWhat+" "+aC+"?"};
 	}
 
 	/**
@@ -3154,20 +4609,23 @@ class AssistantPlanner {
 	 * model prefers the first options (the bench: "the beach" gave the clip Color, the first of the list, 7 times)
 	 */
 	LinkedHashMap<String,Double> decideBoth(String aState,String aQuestion,LinkedHashMap<String,String> aOpts) throws Exception {
-		LinkedHashMap<String,Double> aP = ask("choice", aState, aQuestion, aOpts, null);
-		if(aP == null) {
-			throw new Assistant.StoppedException();
-		}
 		List<String> aKeys = new ArrayList<String>(aOpts.keySet());
 		java.util.Collections.reverse(aKeys);
 		LinkedHashMap<String,String> aRev = new LinkedHashMap<String,String>();
 		for(String aK : aKeys) {
 			aRev.put(aK, aOpts.get(aK));
 		}
-		LinkedHashMap<String,Double> aR = ask("choice", aState, aQuestion, aRev, null);
-		if(aR == null) {
+		//Both orders in one pass (the state read once)
+		List<LinkedHashMap<String,Double>> aBoth = askAll(List.of(new Object[] {"choice", aState, aQuestion, aOpts, null},
+				new Object[] {"choice", aState, aQuestion, aRev, null}));
+		LinkedHashMap<String,Double> aP = aBoth == null ? null : aBoth.get(0);
+		LinkedHashMap<String,Double> aR = aBoth == null ? null : aBoth.get(1);
+		if(aP == null || aR == null) {
 			throw new Assistant.StoppedException();
 		}
+		//The same probabilities by position in both orders (0.963 for the second option, then asked one by one 0.971 for
+		//the second again) are the model answering a letter whatever the options, its bf16 logits rounding both gaps to the
+		//same value: the average says it does not know (0.5 / 0.5), nothing to ask again
 		LinkedHashMap<String,Double> aM = new LinkedHashMap<String,Double>();
 		for(String aK : aOpts.keySet()) {
 			aM.put(aK, (aP.getOrDefault(aK, 0.0)+aR.getOrDefault(aK, 0.0))/2);
@@ -3193,7 +4651,7 @@ class AssistantPlanner {
 		for(Ent aC : aCs) {
 			aOpts.put(aC.label(), placedNow.containsKey(aC.name) ? PLACED_NOTE : "");
 		}
-		String aK = best(aCtx, aQuestion, aOpts);
+		String aK = bestUntied(aCtx, aQuestion, aOpts, "the clip");
 		for(Ent aC : aCs) {
 			if(aC.label().equals(aK)) {
 				return aC;
@@ -3287,6 +4745,14 @@ class AssistantPlanner {
 		Matcher aTM = Pattern.compile("Task: (.*)").matcher(aCtx);
 		String aTask = aTM.find() ? aTM.group(1) : aCtx;
 		List<Object[]> aNs = numbers(aTask.replaceAll("\\b\\d+D\\b|\\bV\\d+\\b|\\bA\\d+\\b", ""));
+		//The values the knowledge graph derives from the words (a number with its unit: "rotate ... twice" = 720 degrees): the
+		//task said "twice", the question "does the task say the angle?" answered no, and one turn was made
+		for(Object[] aQ : quantities(aCtx, aTask)) {
+			boolean aOfIt = "degrees".equals(aQ[2]) ? aWhat.matches("(?s).*\\b(degrees?|angle)\\b.*") : aWhat.matches("(?s).*\\b(speed|percent)\\b.*");
+			if(aOfIt && aNs.stream().noneMatch(n -> ((Double)n[0]).doubleValue() == ((Double)aQ[0]).doubleValue())) {
+				aNs.add(aQ);
+			}
+		}
 		if(aNs.size() == 1) {
 			Map<String,Double> aY = ask("noul", aCtx+"\nNumber: "+aNs.get(0)[0]+" (in \""+aNs.get(0)[1]+"\")", "Is this number "+aWhat+"?", null, null);
 			if(aY != null && aY.get("1") >= 0.5) {
@@ -3307,7 +4773,17 @@ class AssistantPlanner {
 		//No digit to read, or none of them is it: does the task say it in words at all? (without this the generation answered 0.0
 		//to "the start time of the clip" of a task giving none: a start time typed for nothing; with the 15 of "limit the clip
 		//duration to 15 seconds" refused, it answered 0 too: a start time 0 typed, the steps of the task before no longer the same)
-		{
+		//The words of the task name the field of that value ("the beginning of V2" = the start of the clip): said, not asked.
+		//Bonsai answered 0.23 to "does the task say the new start time?" for "move the clip to the beginning of V2", the
+		//fact "beginning" = "Start" of the clip panel given (x13 of Bonsai on 2.0.162: the clip moved, its start not typed)
+		String aAsked = aWhat;
+		if(aWhat.contains("start time") && aNs.isEmpty() && namesNode(aTask, "control:ClipStartTime")) {
+			Assistant.log("PLAN", "THE START NAMED BY THE WORDS: "+aTask);
+			//Said in words: the value asked as such (Bonsai answered NONE to "the new start time of the clip in seconds (NONE
+			//when the task gives no time)" for "move the clip to the beginning of V2", x13 on 2.0.163)
+			aAsked = aWhat.replaceAll("\\s*\\(NONE[^)]*\\)", "")+" (said in words: the beginning, the start = 0)";
+		}
+		else {
 			Map<String,Double> aSays = ask("noul", aCtx, "Does the task say "+aWhat.replaceAll("\\s*\\([^)]*\\)", "")
 					+"? (in words: at the beginning, half, one second...)", null, null);
 			if(aSays == null) {
@@ -3317,7 +4793,7 @@ class AssistantPlanner {
 				return null;
 			}
 		}
-		String aA = extract(aCtx, aWhat+" (a number only)");
+		String aA = extract(aCtx, aAsked+" (a number only)");
 		if(aA == null) {
 			return null;
 		}
@@ -3329,6 +4805,22 @@ class AssistantPlanner {
 		return aV == Math.rint(aV) ? ""+(long)aV : ""+aV;
 	}
 
+	/** The quantities the knowledge graph derives from the words of a task (and of its request when it is one task) */
+	List<Object[]> quantities(String aCtx,String aTask) {
+		if(GRAPH.equals("off")) {
+			return List.of();
+		}
+		try {
+			Matcher aRM = Pattern.compile("Request of the user[^:]*: (.*)").matcher(aCtx);
+			String aReq = aRM.find() && taskCount <= 1 ? aRM.group(1) : null;
+			return AssistantGraph.get().qualify(aTask, aReq, world).quantities;
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+			return List.of();
+		}
+	}
+
 	/** The kind of a media, in words (the decisions tell a 3D model from a color background) */
 	static String kind(Media aM) {
 		if(aM instanceof com.cubaix.TDenlive.medias.ColorBck) {
@@ -3336,7 +4828,78 @@ class AssistantPlanner {
 		}
 		int aK = com.cubaix.TDenlive.medias.MediaList.kindOf(aM);
 		String aS = aK >= 0 && aK < AssistantDriver.KINDS.length ? AssistantDriver.KINDS[aK] : "media";
-		return aS+(com.cubaix.TDenlive.medias.MediaList.isStereo(aM) ? ", 3D" : ", 2D");
+		aS += com.cubaix.TDenlive.medias.MediaList.isStereo(aM) ? ", 3D" : ", 2D";
+		//The auto rotation of a 3D model: not seen in the state, a spin was "not verifiable", the task reported not done
+		//although done, and a task giving its speed again was decided again (d04)
+		if(aM instanceof com.cubaix.TDenlive.medias.Model3DMedia aMM && aMM.getModel() != null && aMM.getModel().spin != 0) {
+			aS += ", "+spinText(aMM.getModel().spin);
+		}
+		return aS;
+	}
+
+	/** The auto rotation of a 3D model as the state says it (degrees per second) */
+	static String spinText(double aSpin) {
+		return "turns all the time: a turn in "+String.format(java.util.Locale.ROOT, "%.1f", 360/Math.abs(aSpin))+" s";
+	}
+
+	/** The one color of the palette the words of the task name (and of its request when it is one task), else null */
+	String colorNamed(String aCtx,String aTask) {
+		if(GRAPH.equals("off")) {
+			return null;
+		}
+		try {
+			Matcher aRM = Pattern.compile("Request of the user[^:]*: (.*)").matcher(aCtx);
+			String aReq = aRM.find() && taskCount <= 1 ? aRM.group(1) : null;
+			Set<String> aC = new java.util.LinkedHashSet<String>();
+			for(AssistantGraph.Mention aM : AssistantGraph.get().qualify(aTask, aReq, world).mentions) {
+				if(aM.label.node.type.equals("color")) {
+					aC.add(aM.label.node.name);
+				}
+			}
+			if(aC.size() == 1) {
+				Assistant.log("PLAN", "COLOR NAMED BY THE WORDS: "+aC.iterator().next());
+				return aC.iterator().next();
+			}
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+		return null;
+	}
+
+	/**
+	 * The one layout of a file the words name (vocabulary.md: "one per eye" = left_right, "SBS" = parallel...): those of the
+	 * task, else those of its request when it names one ("Add the two videos left.mp4 and right.mp4, one per eye" was split
+	 * into one task per eye; the choice gave parallel to the left file: 0.59 left_right in one order, 0.01 in the other)
+	 */
+	String layoutNamed(String aTask,String aPrompt) {
+		if(GRAPH.equals("off")) {
+			return null;
+		}
+		try {
+			for(String aText : new String[] {aTask, aPrompt}) {
+				if(aText == null) {
+					continue;
+				}
+				Set<String> aL = new java.util.LinkedHashSet<String>();
+				for(AssistantGraph.Mention aM : AssistantGraph.get().qualify(aText, null, world).mentions) {
+					if(aM.label.node.id.startsWith("value:Layout.")) {
+						aL.add(aM.label.node.name);
+					}
+				}
+				if(aL.size() == 1 && LAYOUTS.containsKey(aL.iterator().next())) {
+					Assistant.log("PLAN", "LAYOUT NAMED BY THE WORDS: "+aL.iterator().next());
+					return aL.iterator().next();
+				}
+				if(aL.size() > 1) {
+					return null;
+				}
+			}
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+		return null;
 	}
 
 	static LinkedHashMap<String,String> colors() {

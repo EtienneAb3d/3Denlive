@@ -3,6 +3,7 @@
 - State of the project: times in seconds.
 - Clip listed as `"<media>" 5.0-197.7 s (fade in 5.0-6.0 s) (fade out 196.7-197.7 s)`.
 - Clip panel fields: `hh:mm:ss:cc` (cc = hundredths). 4.0 s = `00:00:04:00`, 63.5 s = `00:01:03:50`.
+- First steps (import, first clip, alignment, effects): [Quick Start](quick-start.md).
 
 ## Where things are: the library, the time lines, the clips, the lines
 

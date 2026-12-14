@@ -99,6 +99,13 @@ public class VideoReader {
 	//Size, duration and rate of the originals {width, height, duration ms, fps} by path|size|date
 	static final java.util.Map<String, double[]> INFOS = new java.util.concurrent.ConcurrentHashMap<String, double[]>();
 
+	/** Frame rate of a video file known by a reader of this session, -1 if none */
+	public static double knownFps(String aPath) {
+		String aKey = infoKey(aPath);
+		double[] aInfo = aKey == null ? null : INFOS.get(aKey);
+		return aInfo == null ? -1 : aInfo[3];
+	}
+
 	static String infoKey(String aPath) {
 		File aF = aPath == null ? null : new File(aPath);
 		return aF == null || !aF.isFile() ? null : aF.getAbsolutePath()+"|"+aF.length()+"|"+aF.lastModified();
@@ -563,6 +570,24 @@ public class VideoReader {
 		}
 	}
 
+	/**
+	 * The readers of the file aPath closed (a file about to be replaced, e.g. a partial depth video completed: on
+	 * Windows an open file cannot be); its media is made again afterwards
+	 */
+	public static void closeReadersOf(String aPath) {
+		java.util.ArrayList<VideoReader> aRs = new java.util.ArrayList<VideoReader>();
+		synchronized(READERS) {
+			for(VideoReader aR : READERS) {
+				if(aR != null && aPath.equals(aR.path)) {
+					aRs.add(aR);
+				}
+			}
+		}
+		for(VideoReader aR : aRs) {
+			aR.close();
+		}
+	}
+
 	/** Images decoded ahead by the feeding (TDConfig.videoBufferImages, option of the settings) */
 	int bufferImages() {
 		return tde != null && tde.config != null ? tde.config.videoBuffer() : TDConfig.VIDEO_BUFFER_DEFAULT;
@@ -737,11 +762,12 @@ public class VideoReader {
 		}
 		synchronized (buffer) {
 			String aResize = evalResize(aProcessingMode);
+			FfmpegDecoder aSyncDec = sync != null ? sync.decoder : null;
 			boolean aSame = decoder != null
 					&& (currentResize == aResize || currentResize.equals(aResize))
 					&& currentHdr == wantsHdr(aProcessingMode)
 					&& !(aProcessingMode == TDConfig.PROCESSING_MODE_RENDER && origHeight != currentHeight)
-					&& !(sync != null && sync.decoder != null && decoder.timeOffset != sync.decoder.timeOffset);
+					&& !(aSyncDec != null && decoder.timeOffset != aSyncDec.timeOffset);
 			if(aSame && currentFps > 0) {
 				double aHalf = 500/currentFps;
 				for(VideoImage aVI : buffer) {
@@ -756,7 +782,7 @@ public class VideoReader {
 			}
 			stopFeed();
 			buffer.clear();
-			read(aProcessingMode, sync != null && sync.decoder != null ? sync.decoder.timeOffset : aTimeOffset, 1
+			read(aProcessingMode, aSyncDec != null ? aSyncDec.timeOffset : aTimeOffset, 1
 					, aResize, FfmpegDecoder.FILEFPS);
 		}
 	}
@@ -765,13 +791,18 @@ public class VideoReader {
 		BufferedImage aBI = null;
 		synchronized (buffer) {
 			String aResize = evalResize(aProcessingMode);
+			//The decoder of the reader this one follows (the left view of the same file), read once: it has none
+			//before its first image and while it starts again (a work copy made, another resolution); read twice
+			//without that check, a NullPointerException at the opening of 5 % of the projects of the real benches left
+			//the monitor black, and the check of an effect by the AI assistant waited for it 10 min
+			FfmpegDecoder aSyncDec = sync != null ? sync.decoder : null;
 			if((currentResize != aResize && !currentResize.equals(aResize)) 
 					|| (decoder != null && currentHdr != wantsHdr(aProcessingMode))
 					|| (aProcessingMode == TDConfig.PROCESSING_MODE_RENDER && origHeight != currentHeight)
-					|| (sync != null && decoder != null && decoder.timeOffset != sync.decoder.timeOffset)) {
+					|| (aSyncDec != null && decoder != null && decoder.timeOffset != aSyncDec.timeOffset)) {
 				stopFeed();
 				buffer.clear();
-				read(aProcessingMode, (sync != null && decoder != null ? sync.decoder.timeOffset : aTimeOffset)
+				read(aProcessingMode, (aSyncDec != null && decoder != null ? aSyncDec.timeOffset : aTimeOffset)
 						, 1
 //						, FfmpegDecoder.FILESIZE
 						,aResize

@@ -9,6 +9,10 @@
 - Files cut into sections (`## ` headings); the assistant reads the index, then chooses sections (short turns).
 - `tool-cards.md` (not listed in the table of contents below): the cards of the tools of the executor, one line each,
   read by the application ([the tool cards](assistant-actions.md#the-tool-cards-of-the-executor)).
+- `api.py` (not listed below): the application as a Python API, for the coder mode of the assistant
+  ([coder mode](chat-assistant.md#coder-mode-the-request-written-as-code)): parts of the window (`# ==== part: title ====`),
+  functions, objects and their methods, each parameter explained in its docstring, `Name = Literal[...]` = the values a
+  parameter takes (`# ordered` = from the lowest to the highest).
 - Rules for writers:
   - one subject per section, self-contained (gestures, help keys, typical values in it)
   - heading = exactly what it holds ("Make a 3D object turn...", never "Rules", "Other")
@@ -21,6 +25,9 @@
 - Topic = every section about one kind of task, from all the files; read whole (`READ T1`).
 - Format: name in bold, then links of its sections (link to a file without `#` = all its sections).
 
+- **First steps (Quick Start): what 3Denlive makes, the main window and its panels, import, the first clip, layers, first alignment, effects, key frames, saving**:
+  [quick start](quick-start.md), [map of the window](interface-overview.md#map-of-the-main-window),
+  [where things are](editing-basics.md#where-things-are)
 - **3D objects (3D models, 3D texts, logos): the modeler, textures, size on the screen, filling the screen, rotation, coming forward / out of the screen, animation with key frames**:
   [3D models](3d-models-and-shapes.md#3d-modeler), [size and texture](3d-models-and-shapes.md#size-framing),
   [create](recipes.md#create-a-3d-object), [turn, size, forward](recipes.md#make-a-3d-object-turn),
@@ -68,10 +75,12 @@
   [flows of renderings, AI and the modeler](operation-flows.md#flows-of-renderings)
 - **AI generators: video, music, sound effects, colorization, masks, eraser, 3D scene, remix, subtitles, dubbing**:
   [AI tools](ai-tools.md), [flows of the AI generators](operation-flows.md#flows-of-renderings)
-- **Settings, HDR, the machine, the assistant itself**: [settings](settings-and-hdr.md), [the assistant](chat-assistant.md),
+- **Settings, HDR, the machine**: [settings](settings-and-hdr.md),
+  [map of the window](interface-overview.md#map-of-the-main-window)
+- **The AI assistant itself: how to use it, its model, how it understands the words, act alone, do only the task**:
+  [the assistant](chat-assistant.md),
   [act alone: decide by default, ask only without default](assistant-actions.md#act-alone),
-  [do only the task: nothing saved, opened, undone or deleted unasked](assistant-actions.md#do-only-the-task),
-  [interface](interface-overview.md)
+  [do only the task: nothing saved, opened, undone or deleted unasked](assistant-actions.md#do-only-the-task)
 
 ## Table of contents
 
@@ -87,6 +96,8 @@ Always read by the assistant:
 
 Functions of the application:
 
+- [Quick Start](quick-start.md): the basic concepts and actions to begin: the five panels, import a photo or a
+  video, the first clip, lines and layers, first alignment, effects, key frames, save the image / video / project.
 - [Stereoscopy](stereoscopy.md): left / right views, parallax, screen plane, in front of / behind the screen,
   depth of each element.
 - [Projects](projects.md): open, save, save as, pack, demos, project folder, undo / redo.
@@ -112,3 +123,5 @@ Functions of the application:
 - [3D models, shapes and texts](3d-models-and-shapes.md): 3D modeler, objects library, shapes clips, texts.
 - [Settings, HDR and machine](settings-and-hdr.md): settings, language, resolutions, HDR, machine evaluation.
 - [The chat assistant itself](chat-assistant.md): how the chat works, model, Stop, limits.
+- [Vocabulary of the user](vocabulary.md): everyday words in the 6 languages for the kinds of medias, amounts,
+  numbers, turns and speeds, changes of a clip, settings, motions of a 3D object (read by the knowledge graph).

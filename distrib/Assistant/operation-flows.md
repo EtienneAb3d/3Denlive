@@ -27,6 +27,7 @@ General rules: [act alone: decide by default](assistant-actions.md#act-alone),
 
 - `add_media path=F layout=L` (the import of a file)
   - "+" of the media list → window of the medias → button of the layout → file chooser → path typed → Enter.
+  - `layout=left_right path=F right=G`: a second file chooser (right view) opens after the left one → G typed → Enter.
   - [File outside the folder of a saved project: question "copy it into the project?" → answered COPY (`copy=no` = leave).]
   - Loading (wait cursor). [Video: message "preparing a working copy" with only OK → closed with OK.]
   - Done of the window of the medias clicked. The work copy is made in the background (the next steps wait for it).
@@ -45,14 +46,20 @@ General rules: [act alone: decide by default](assistant-actions.md#act-alone),
 
 ## Flows of the effects: add a processor, depth maps, 3D scenes
 
-- `add_processor name=X clip=M` (most effects): double click in the library → the panel of the effect is added to the
-  clip. END: nothing opened, set its sliders next (`set_value`).
+- `add_processor name=X clip=M` (most effects): "+" above the processors → library panel → click on X → panel closed,
+  the panel of the effect is added to the clip. END: nothing opened, set its sliders next (`set_value`).
 - `add_processor name=Depthmap` or `DepthmapStereo` (2D to 3D)
   - [No depth map yet: question "compute it?" → answered Yes.]
   - Window of the model (Depth Anything V2 Small checked): the button is Calculer (never OK; Annuler = cancel) →
     answered by the application.
   - Progress window; the maps are shown in the monitor as computed (a video: long); the next steps wait for the end.
+  - A video: only the part shown by the clip computed.
   - END: effect KEPT on the clip, depth map files next to the media, nothing open.
+- Clip with a depth effect made longer than its depth map (`ClipDuration`, `ClipEndTime`, `ClipShift`, trim, `Speed`)
+  - Question "N clip(s) now go beyond their depth map: compute the missing part now?" → answered "Compute the
+    missing part" (default).
+  - Progress window (a video: long); the next steps wait for the end.
+  - END: the missing part computed, nothing open. [Part of a video](depth-and-3d-conversion.md#depth-map-of-a-part-of-a-video-clip-made-longer-missing-part).
 - `add_processor name=Scene3D`: question "compute the 3D scenes?" (also the download of the model, with its size)
   → Yes, progress window at the bottom right (a video: long). END: scenes computed, effect kept.
 - Hole filling (AI) panel of a depth effect: Validate downloads the model if needed (progress window), saves the

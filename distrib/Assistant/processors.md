@@ -7,9 +7,15 @@
 ## Add a processor
 
 1. Select one clip (`select_clip`).
-2. Double click the processor in the library tree (right column) = `add_processor name=<name>`.
+2. "+" above its processors (`ProcAdd`, head "Processors of the clip") → the library of the processors over the stack
+   ([its panel](interface-overview.md#8-processor-library)).
+3. One click on the processor in its tree → added to the clip, panel closed.
+- Assistant: `add_processor name=<name> clip=<media>` = steps 1 to 3 in one step.
 - Image processors refused on audio clips; sound processors need a clip with sound.
 - Max one per clip: depth processor, Speed, TrackMixer.
+- Effect already on the clip, added by this request: change it, never a second one.
+  - `select_clip`, then `set_value key=<slider> value=N processor=<name>` (its panel opened by its title when closed).
+  - Same setting, same way twice ("colder, bluer"): one change, done once.
 
 ## Settings and key frames
 

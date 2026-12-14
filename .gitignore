@@ -1,3 +1,5 @@
+env.sh
+*.pyc
 *.log
 Demos/*
 *.conf
@@ -29,3 +31,10 @@ Coaster/
 /Coaster.zip
 /AssistantDoc/
 /tools/assistant_bench/build/
+# Reference projects of the end to end tests of the assistant (videos): kept on the disk, not in Git
+/tools/assistant_bench/e2e/projects/
+/tools/assistant_bench/real/world/
+/tools/assistant_bench/build_real*/
+
+# Training data of the AI assistant (decisions, screenshots, adapters): tools/assistant_bench/lora
+/assistant_train_data/
