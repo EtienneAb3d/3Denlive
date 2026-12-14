@@ -174,7 +174,7 @@ between the markers.
 | Molmo3-4B, bf16 | — | none: bf16 | 2 | — | — | — | — | — | — | — | — | 0 / 0 | 2.0.167: waiting |
 | Olala 1.0 mini, bf16 | — | none: bf16 | 2 | — | — | — | — | — | — | — | — | 0 / 0 | 2.0.167: waiting |
 
-_Updated 2026-12-14 16:59._
+_Updated 2026-12-14 17:00._
 <!-- latest:end -->
 
 ### Models whose decisions are drawn (not ranked with the others)
@@ -267,8 +267,8 @@ held-out and the help).
 | sweep/lr0.0004_ep1_n2400 | decisions_ideal | 0.0004 | 1.00 | 2400 | 150 / 150 | 1500 | 82.6 % -> 87.8 % | 89.1 % -> 92.6 % (311) | 88.4 % (0.9) | done |
 | sweep/lr5e-05_ep1_n2400 | decisions_ideal | 5e-05 | 1.00 | 2400 | 150 / 150 | 1500 | 82.6 % -> 90.5 % | 89.1 % -> 98.1 % (311) | 90.5 % (0.95) | done |
 | sweep/lr2.5e-05_ep1_n2400 | decisions_ideal | 2.5e-05 | 1.00 | 2400 | 150 / 150 | 1500 | 82.6 % -> 88.8 % | 89.1 % -> 97.8 % (311) | 88.9 % (0.95) | done |
-| sweep/lr5e-05_ep1 | decisions_ideal | 5e-05 | 1.00 | 8177 | 61 / 512 | 1500 | — | — | — | running (138 min left) |
 | sweep/lr5e-05_ep0.5 | decisions_ideal | 5e-05 | 0.50 | 8177 | 71 / 256 | 1500 | — | — | — | running (56 min left) |
+| sweep/lr5e-05_ep1 | decisions_ideal | 5e-05 | 1.00 | 8177 | 71 / 512 | 1500 | — | — | — | running (135 min left) |
 <!-- lora-jobs:end -->
 
 ## What the benches favor, and what would help the other models
