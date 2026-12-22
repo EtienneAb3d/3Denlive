@@ -47,6 +47,7 @@
     - = the 2B + an adapter trained on the decisions of 3Denlive (35 MB, delivered with the application), used for the
       decisions only
 - Engine: llama.cpp on every computer (NVIDIA CUDA, Apple Silicon Metal, Vulkan, CPU), downloaded with the first model.
+  - Too old a system (Linux before Ubuntu 22.04, macOS before 13.3) or an engine that does not start: chat disabled, the field says why.
 - Default ("Automatic"): the best that fits in the free GPU memory (7 GB: 4B, 5 GB: Gemma, 4 GB: 2B + LoRA).
   - No GPU fits: the 2B + LoRA on the CPU if 5 GB of RAM (slow); else chat disabled (field says why).
 - Chosen in the settings: "AI assistant model" ([Model of the AI assistant](settings-and-hdr.md#model-of-the-ai-assistant)).

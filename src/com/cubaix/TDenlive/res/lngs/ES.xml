@@ -2806,6 +2806,7 @@
 	<entry label="Detecting">Buscando un modelo de IA adecuado para este ordenador...</entry>
 	<entry label="Unavailable">Asistente de IA no disponible: ningún modelo de IA puede funcionar en este ordenador</entry>
 	<entry label="NoPython">Los modelos de IA de 3Denlive no pueden funcionar en este sistema (sin Python / PyTorch para él).</entry>
+	<entry label="NoEngine">El motor de los modelos de IA (llama.cpp) no puede funcionar en este sistema: %REASON%.</entry>
 	<entry label="NoMemory">No hay memoria suficiente para el asistente de IA: necesita una GPU con %GPU% GB libres, o %RAM% GB de RAM.</entry>
 	<entry label="TipChat">Asistente de IA: su documentación (carpeta Assistant) en el panel central; haga clic de nuevo para volver al monitor</entry>
 	<entry label="TipStop">Detener el asistente (su respuesta o las acciones en curso)</entry>

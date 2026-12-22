@@ -497,6 +497,8 @@ public class AssistantGUI {
 			//No tooltip on the field (it showed at any time, anywhere): the reason in its hint
 			text.setToolTipText(null);
 			text.setMessage(l.get("Assistant.Unavailable")+" "+(Assistant.NO_PYTHON.equals(aC.reason) ? l.get("Assistant.NoPython")
+					: Assistant.NO_ENGINE.equals(aC.reason) ? l.get("Assistant.NoEngine").replace("%REASON%",
+							String.valueOf(com.cubaix.TDenlive.ai.LlamaCpp.unavailableReason()))
 					: l.get("Assistant.NoMemory").replace("%GPU%", DepthModel.gb(Assistant.MODELS[Assistant.MODELS.length-1].gpuMemory()))
 						.replace("%RAM%", DepthModel.gb(12L*1024*1024*1024))));
 		}

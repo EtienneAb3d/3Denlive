@@ -2806,6 +2806,7 @@ Calcolare le mappe di profondità delle due viste dalla clip (intelligenza artif
 	<entry label="Detecting">Ricerca di un modello di IA adatto a questo computer...</entry>
 	<entry label="Unavailable">Assistente IA non disponibile: nessun modello di IA può funzionare su questo computer</entry>
 	<entry label="NoPython">I modelli di IA di 3Denlive non possono funzionare su questo sistema (niente Python / PyTorch per esso).</entry>
+	<entry label="NoEngine">Il motore dei modelli di IA (llama.cpp) non può funzionare su questo sistema: %REASON%.</entry>
 	<entry label="NoMemory">Memoria insufficiente per l'assistente IA: gli serve una GPU con %GPU% GB liberi, o %RAM% GB di RAM.</entry>
 	<entry label="TipChat">Assistente IA: la sua documentazione (cartella Assistant) nel pannello centrale; clicca di nuovo per tornare al monitor</entry>
 	<entry label="TipStop">Ferma l'assistente (la sua risposta o le azioni in corso)</entry>

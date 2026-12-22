@@ -2806,6 +2806,7 @@ Calculer les cartes de profondeur des deux vues à partir du clip (intelligence 
 	<entry label="Detecting">Recherche d'un modèle d'IA adapté à cet ordinateur...</entry>
 	<entry label="Unavailable">Assistant IA indisponible : aucun modèle d'IA ne peut tourner sur cet ordinateur</entry>
 	<entry label="NoPython">Les modèles d'IA de 3Denlive ne peuvent pas tourner sur ce système (pas de Python / PyTorch pour lui).</entry>
+	<entry label="NoEngine">Le moteur des modèles d'IA (llama.cpp) ne peut pas fonctionner sur ce système : %REASON%.</entry>
 	<entry label="NoMemory">Pas assez de mémoire pour l'assistant IA : il lui faut un GPU avec %GPU% Go libres, ou %RAM% Go de RAM.</entry>
 	<entry label="TipChat">Assistant IA : sa documentation (dossier Assistant) dans le panneau central ; cliquez à nouveau pour revenir au moniteur</entry>
 	<entry label="TipStop">Arrêter l'assistant (sa réponse ou les actions en cours)</entry>

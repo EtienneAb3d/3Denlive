@@ -2806,6 +2806,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Detecting">Suche nach einem für diesen Computer geeigneten KI-Modell...</entry>
 	<entry label="Unavailable">KI-Assistent nicht verfügbar: Auf diesem Computer kann kein KI-Modell laufen</entry>
 	<entry label="NoPython">Die KI-Modelle von 3Denlive können auf diesem System nicht laufen (kein Python / PyTorch dafür).</entry>
+	<entry label="NoEngine">Die Engine der KI-Modelle (llama.cpp) kann auf diesem System nicht laufen: %REASON%.</entry>
 	<entry label="NoMemory">Nicht genug Speicher für den KI-Assistenten: Er braucht eine GPU mit %GPU% GB frei oder %RAM% GB RAM.</entry>
 	<entry label="TipChat">KI-Assistent: seine Dokumentation (Ordner Assistant) im mittleren Bereich; erneut klicken, um zum Monitor zurückzukehren</entry>
 	<entry label="TipStop">Den Assistenten anhalten (seine Antwort oder die laufenden Aktionen)</entry>

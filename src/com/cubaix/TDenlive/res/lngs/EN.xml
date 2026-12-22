@@ -2806,6 +2806,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Detecting">Looking for an AI model suited to this computer...</entry>
 	<entry label="Unavailable">AI assistant unavailable: no AI model can run on this computer</entry>
 	<entry label="NoPython">The AI models of 3Denlive cannot run on this system (no Python / PyTorch for it).</entry>
+	<entry label="NoEngine">The engine of the AI models (llama.cpp) cannot run on this system: %REASON%.</entry>
 	<entry label="NoMemory">Not enough memory for the AI assistant: it needs a GPU with %GPU% GB free, or %RAM% GB of RAM.</entry>
 	<entry label="TipChat">AI assistant: its documentation (Assistant folder) in the central panel; click again to go back to the monitor</entry>
 	<entry label="TipStop">Stop the assistant (its answer or the actions in progress)</entry>

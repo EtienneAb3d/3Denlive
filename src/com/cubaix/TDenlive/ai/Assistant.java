@@ -269,6 +269,8 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	}
 
 	public static final String NO_PYTHON = "NoPython";
+	//No build of llama.cpp runs here (LlamaCpp.unavailableReason())
+	public static final String NO_ENGINE = "NoEngine";
 	public static final String NO_MEMORY = "NoMemory";
 
 	static volatile Choice choice = null;
@@ -305,9 +307,15 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			System.out.println("AI assistant: "+aForced.label()+" needs NVIDIA, "+fullOf(aForced).label()+" instead");
 			aForced = fullOf(aForced);
 		}
-		if(!hasPython() || LlamaCpp.variant() == null) {
-			//No Python of the application or no build of llama.cpp here (an Intel Mac, Windows arm64)
+		LlamaCpp.setTdeDir(aTdeDir);
+		if(!hasPython()) {
+			//No Python of the application
 			aC = new Choice(null, NO_PYTHON);
+		}
+		else if(LlamaCpp.variant() == null) {
+			//No build of llama.cpp that runs here (an Intel Mac, Windows arm64, a system too old, every build failed to
+			//start: LlamaCpp.unavailableReason())
+			aC = new Choice(null, NO_ENGINE);
 		}
 		else if(aForced != null) {
 			if(!hasGpu()) {

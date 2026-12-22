@@ -43,11 +43,27 @@ public class LlamaCpp {
 		public final String id;
 		public final String backend;
 		final Object[][] archives;
+		//The oldest system it loads on (version() codes, 0: not checked before the trial of works()): Linux, the glibc
+		//of its programs and libraries (GLIBC_x.y of objdump -T: b13418, 2.38 = Ubuntu 24.04 / Debian 13 for every build
+		//but Vulkan x64, 2.34 = Ubuntu 22.04; they also need libstdc++ GLIBCXX_3.4.32 / 3.4.30, libssl.so.3, libgomp,
+		//libz, libzstd of the system, checked by works() only); macOS, the minos of its binaries (LC_BUILD_VERSION: 13.3)
+		int minGlibc = 0;
+		int minMacos = 0;
 
 		Variant(String aId,String aBackend,Object[]... aArchives) {
 			id = aId;
 			backend = aBackend;
 			archives = aArchives;
+		}
+
+		Variant glibc(String aV) {
+			minGlibc = version(aV);
+			return this;
+		}
+
+		Variant macos(String aV) {
+			minMacos = version(aV);
+			return this;
 		}
 
 		/** Bytes of its archives */
@@ -99,17 +115,22 @@ public class LlamaCpp {
 
 	public static final Variant LINUX_CUDA13_X64 = new Variant("linux-cuda-13.5-x64", "cuda",
 			archive("llama-"+TAG+"-bin-ubuntu-cuda-13.5-x64.tar.gz", 227985032L, "99089c40e645f0febda1cb73af43af3e7107ab0482ff60e4164f815c1da09157"),
-			archive("cudart-llama-"+TAG+"-bin-ubuntu-cuda-13.5-x64.tar.gz", 444080036L, "811a82df41cb0ce595f9b29fe4eaf8bf77233cd57273cc2ded753c31a3ab3226"));
+			archive("cudart-llama-"+TAG+"-bin-ubuntu-cuda-13.5-x64.tar.gz", 444080036L, "811a82df41cb0ce595f9b29fe4eaf8bf77233cd57273cc2ded753c31a3ab3226"))
+			.glibc("2.38");
 	public static final Variant LINUX_CUDA12_X64 = new Variant("linux-cuda-12.8-x64", "cuda",
 			archive("llama-"+TAG+"-bin-ubuntu-cuda-12.8-x64.tar.gz", 243074496L, "120c20e6fe29f2c4424f99da59fd76d33161ac9dcffa6e6b9465a8c67fde47ef"),
-			archive("cudart-llama-"+TAG+"-bin-ubuntu-cuda-12.8-x64.tar.gz", 594379717L, "e4c53a51132b2b184cf422610b546908ccb29b2c562e331960195839c01be3ee"));
+			archive("cudart-llama-"+TAG+"-bin-ubuntu-cuda-12.8-x64.tar.gz", 594379717L, "e4c53a51132b2b184cf422610b546908ccb29b2c562e331960195839c01be3ee"))
+			.glibc("2.38");
 	public static final Variant LINUX_CUDA13_ARM64 = new Variant("linux-cuda-13.5-arm64", "cuda",
 			archive("llama-"+TAG+"-bin-ubuntu-cuda-13.5-arm64.tar.gz", 223210905L, "ab76dc66cbd6962ce6337532ecf7286c406ad092062a42f3effdc5692e90d297"),
-			archive("cudart-llama-"+TAG+"-bin-ubuntu-cuda-13.5-arm64.tar.gz", 559873925L, "27d770e61225b529af9fb481aa9299bb2f481402e89268ea5ad3ff3bbc930cd7"));
+			archive("cudart-llama-"+TAG+"-bin-ubuntu-cuda-13.5-arm64.tar.gz", 559873925L, "27d770e61225b529af9fb481aa9299bb2f481402e89268ea5ad3ff3bbc930cd7"))
+			.glibc("2.38");
 	public static final Variant LINUX_VULKAN_X64 = new Variant("linux-vulkan-x64", "vulkan",
-			archive("llama-"+TAG+"-bin-ubuntu-vulkan-x64.tar.gz", 29248369L, "07d460140ef88c75309d2052c8bf76c85bad5260976e8b1610e94fd4e31cc7f5"));
+			archive("llama-"+TAG+"-bin-ubuntu-vulkan-x64.tar.gz", 29248369L, "07d460140ef88c75309d2052c8bf76c85bad5260976e8b1610e94fd4e31cc7f5"))
+			.glibc("2.34");
 	public static final Variant LINUX_VULKAN_ARM64 = new Variant("linux-vulkan-arm64", "vulkan",
-			archive("llama-"+TAG+"-bin-ubuntu-vulkan-arm64.tar.gz", 24616188L, "e3bd32a5bc79d0a83a261792cb663adf41f9b91f7b144ad6a9789ec96753d89b"));
+			archive("llama-"+TAG+"-bin-ubuntu-vulkan-arm64.tar.gz", 24616188L, "e3bd32a5bc79d0a83a261792cb663adf41f9b91f7b144ad6a9789ec96753d89b"))
+			.glibc("2.38");
 	public static final Variant WIN_CUDA13_X64 = new Variant("windows-cuda-13.5-x64", "cuda",
 			archive("llama-"+TAG+"-bin-win-cuda-13.5-x64.zip", 230060563L, "e330e083e2f7087127257dc9e7a96d48accf331c27af24b76f718dd00381817c"),
 			archive("cudart-llama-bin-win-cuda-13.5-x64.zip", 426314199L, "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"));
@@ -119,7 +140,8 @@ public class LlamaCpp {
 	public static final Variant WIN_VULKAN_X64 = new Variant("windows-vulkan-x64", "vulkan",
 			archive("llama-"+TAG+"-bin-win-vulkan-x64.zip", 30913214L, "a11727d76da7202156f9f06b46a06b043d09c6071465c590301c45f25cb8ea0a"));
 	public static final Variant MAC_ARM64 = new Variant("macos-arm64", "metal",
-			archive("llama-"+TAG+"-bin-macos-arm64.tar.gz", 17756043L, "b6e79526234c31dc9f464cc192ef40458c392471823652b1ad437bde417f2b8f"));
+			archive("llama-"+TAG+"-bin-macos-arm64.tar.gz", 17756043L, "b6e79526234c31dc9f464cc192ef40458c392471823652b1ad437bde417f2b8f"))
+			.macos("13.3");
 	public static final Variant[] VARIANTS = {LINUX_CUDA13_X64, LINUX_CUDA12_X64, LINUX_CUDA13_ARM64, LINUX_VULKAN_X64,
 			LINUX_VULKAN_ARM64, WIN_CUDA13_X64, WIN_CUDA12_X64, WIN_VULKAN_X64, MAC_ARM64};
 
@@ -129,44 +151,309 @@ public class LlamaCpp {
 
 	static Variant variant = null;
 	static boolean variantDone = false;
+	//Why no build runs here (variant() null), for the user: the system too old, every build failed to start
+	static String unavailable = null;
+	//Builds whose programs did not start here (works()): {variant id -> message of the loader}, this session and
+	//FAILED of an earlier one on the same system (systemSignature())
+	static final java.util.Map<String,String> failed = new java.util.LinkedHashMap<>();
+	static boolean failedRead = false;
+	//The builds checked by works() in this session
+	static final java.util.Set<String> working = new java.util.HashSet<>();
+	//Builds that did not start, one per line: <TAG> <variant> <system signature>\t<message>
+	static final String FAILED = "failed.txt";
 
 	/**
-	 * The build of this machine (may call nvidia-smi: not on the UI thread), null: none. -Dtde.llamaVariant=<id> forces
-	 * one (the benches, a test of the Vulkan build on NVIDIA)
+	 * The build of this machine (may call nvidia-smi: not on the UI thread), null: none (unavailableReason()).
+	 * -Dtde.llamaVariant=<id> forces one (the benches, a test of the Vulkan build on NVIDIA). Else the first of
+	 * candidates() that the system can load (minGlibc / minMacos) and that did not fail to start here (works(): the
+	 * next one is tried then, CUDA 13 -> CUDA 12 -> Vulkan)
 	 */
 	public static synchronized Variant variant() {
 		if(variantDone) {
 			return variant;
 		}
 		variantDone = true;
+		variant = null;
+		unavailable = null;
 		String aForced = System.getProperty("tde.llamaVariant");
 		if(aForced != null) {
 			for(Variant aV : VARIANTS) {
 				if(aV.id.equals(aForced)) {
-					variant = aV;
+					String aF = failedOf(aV);
+					if(aF != null) {
+						//Forced and failed to start: no other build tried
+						unavailable = "llama.cpp does not start here: "+aF;
+					}
+					else {
+						variant = aV;
+					}
 				}
 			}
 		}
-		else if(PythonAI.isMac()) {
-			variant = PythonAI.isArm64() ? MAC_ARM64 : null;
+		else {
+			java.util.List<Variant> aCs = candidates();
+			int aGlibc = PythonAI.os().contains("linux") ? glibcVersion() : 0;
+			int aMacos = PythonAI.isMac() ? version(System.getProperty("os.version")) : 0;
+			for(Variant aV : aCs) {
+				if(aV.minGlibc > 0 && aGlibc > 0 && aGlibc < aV.minGlibc) {
+					unavailable = "glibc "+versionText(aV.minGlibc)+" or later needed, this system has "+versionText(aGlibc);
+					System.out.println("AI assistant: llama.cpp "+aV.id+" not used: "+unavailable);
+					continue;
+				}
+				if(aV.minMacos > 0 && aMacos > 0 && aMacos < aV.minMacos) {
+					unavailable = "macOS "+versionText(aV.minMacos)+" or later needed, this Mac has "+versionText(aMacos);
+					System.out.println("AI assistant: llama.cpp "+aV.id+" not used: "+unavailable);
+					continue;
+				}
+				String aF = failedOf(aV);
+				if(aF != null) {
+					unavailable = "llama.cpp does not start here: "+aF;
+					System.out.println("AI assistant: llama.cpp "+aV.id+" not used: it did not start here ("+aF+")");
+					continue;
+				}
+				variant = aV;
+				break;
+			}
+			if(variant == null && aCs.isEmpty()) {
+				unavailable = "no build of llama.cpp for this machine";
+			}
+		}
+		System.out.println("AI assistant: llama.cpp "+TAG+" "+(variant == null ? "has no build for this machine"
+				+(unavailable != null ? " ("+unavailable+")" : "") : variant.id));
+		return variant;
+	}
+
+	/** Why no build of llama.cpp runs here (variant() null), in English; null: one runs */
+	public static synchronized String unavailableReason() {
+		variant();
+		return variant == null ? (unavailable != null ? unavailable : "no build of llama.cpp for this machine") : null;
+	}
+
+	/**
+	 * The builds of this machine, the best first: NVIDIA = its CUDA builds (13 with a driver of 580 or more and cards of
+	 * compute capability 7.5 or more, then 12), then Vulkan; Apple Silicon = Metal; none for an Intel Mac nor Windows
+	 * arm64
+	 */
+	static java.util.List<Variant> candidates() {
+		java.util.List<Variant> aL = new java.util.ArrayList<>();
+		if(PythonAI.isMac()) {
+			if(PythonAI.isArm64()) {
+				aL.add(MAC_ARM64);
+			}
 		}
 		else if(PythonAI.isWindows()) {
 			if(PythonAI.isX64()) {
 				int aCuda = cudaMajor(true);
-				variant = aCuda >= 13 ? WIN_CUDA13_X64 : aCuda == 12 ? WIN_CUDA12_X64 : WIN_VULKAN_X64;
+				if(aCuda >= 13) {
+					aL.add(WIN_CUDA13_X64);
+				}
+				if(aCuda >= 12) {
+					aL.add(WIN_CUDA12_X64);
+				}
+				aL.add(WIN_VULKAN_X64);
 			}
 		}
 		else if(PythonAI.os().contains("linux")) {
 			if(PythonAI.isX64()) {
 				int aCuda = cudaMajor(false);
-				variant = aCuda >= 13 ? LINUX_CUDA13_X64 : aCuda == 12 ? LINUX_CUDA12_X64 : LINUX_VULKAN_X64;
+				if(aCuda >= 13) {
+					aL.add(LINUX_CUDA13_X64);
+				}
+				if(aCuda >= 12) {
+					aL.add(LINUX_CUDA12_X64);
+				}
+				aL.add(LINUX_VULKAN_X64);
 			}
 			else if(PythonAI.isArm64()) {
-				variant = cudaMajor(false) >= 13 ? LINUX_CUDA13_ARM64 : LINUX_VULKAN_ARM64;
+				if(cudaMajor(false) >= 13) {
+					aL.add(LINUX_CUDA13_ARM64);
+				}
+				aL.add(LINUX_VULKAN_ARM64);
 			}
 		}
-		System.out.println("AI assistant: llama.cpp "+TAG+" "+(variant == null ? "has no build for this machine" : variant.id));
-		return variant;
+		return aL;
+	}
+
+	/**
+	 * A version "2.38", "13.3.1" as one number (major * 1000 + minor, the rest ignored: 2.4 < 2.38), 0: unknown
+	 */
+	static int version(String aV) {
+		if(aV == null) {
+			return 0;
+		}
+		java.util.regex.Matcher aM = java.util.regex.Pattern.compile("(\\d+)(?:\\.(\\d+))?").matcher(aV);
+		if(!aM.find()) {
+			return 0;
+		}
+		return Integer.parseInt(aM.group(1))*1000+(aM.group(2) != null ? Math.min(999, Integer.parseInt(aM.group(2))) : 0);
+	}
+
+	static String versionText(int aV) {
+		return (aV/1000)+"."+(aV%1000);
+	}
+
+	static int glibc = -1;
+
+	/**
+	 * The version of the glibc of this Linux system (gnu_get_libc_version() through FFM, else the first line of ldd
+	 * --version), 0: unknown (musl, an error: not checked before the trial of works())
+	 */
+	static synchronized int glibcVersion() {
+		if(glibc >= 0) {
+			return glibc;
+		}
+		glibc = 0;
+		try {
+			java.lang.foreign.Linker aL = java.lang.foreign.Linker.nativeLinker();
+			java.util.Optional<java.lang.foreign.MemorySegment> aF = aL.defaultLookup().find("gnu_get_libc_version");
+			if(aF.isPresent()) {
+				java.lang.invoke.MethodHandle aH = aL.downcallHandle(aF.get(),
+						java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.ADDRESS));
+				java.lang.foreign.MemorySegment aS = (java.lang.foreign.MemorySegment)aH.invokeExact();
+				glibc = version(aS.reinterpret(64).getString(0));
+			}
+		}
+		catch(Throwable t) {
+			glibc = 0;
+		}
+		if(glibc == 0) {
+			try {
+				Process aP = new ProcessBuilder("ldd", "--version").redirectErrorStream(true).start();
+				String aOut = new String(aP.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+				aP.waitFor();
+				String aFirst = aOut.split("\\R", 2)[0];
+				if(aFirst.toLowerCase().contains("glibc") || aFirst.toLowerCase().contains("gnu libc")) {
+					java.util.regex.Matcher aM = java.util.regex.Pattern.compile("(\\d+\\.\\d+)\\s*$").matcher(aFirst.trim());
+					if(aM.find()) {
+						glibc = version(aM.group(1));
+					}
+				}
+			}
+			catch(Throwable t) {
+			}
+		}
+		System.out.println("AI assistant: glibc "+(glibc > 0 ? versionText(glibc) : "unknown"));
+		return glibc;
+	}
+
+	/** The system a failure of a build is kept for: another version of the system tries it again */
+	static String systemSignature() {
+		return (System.getProperty("os.name")+"-"+System.getProperty("os.version")+"-"+System.getProperty("os.arch")
+				+(PythonAI.os().contains("linux") ? "-glibc"+versionText(glibcVersion()) : "")).replace(' ', '_');
+	}
+
+	/** The message of the failure of a build here, null: none */
+	static synchronized String failedOf(Variant aV) {
+		if(!failedRead) {
+			failedRead = true;
+			try {
+				File aF = new File(getRoot(tdeDirOfFailures), FAILED);
+				if(tdeDirOfFailures != null && aF.isFile()) {
+					String aSig = systemSignature();
+					for(String aL : Files.readAllLines(aF.toPath(), StandardCharsets.UTF_8)) {
+						String[] aP = aL.split("\t", 2);
+						String[] aK = aP[0].split(" ");
+						if(aK.length == 3 && aK[0].equals(TAG) && aK[2].equals(aSig)) {
+							failed.put(aK[1], aP.length > 1 ? aP[1] : "");
+						}
+					}
+				}
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+			}
+		}
+		return failed.get(aV.id);
+	}
+
+	//The folder of the application (~/3Denlive) whose Models/llama.cpp/failed.txt is read: setTdeDir() (Assistant.choose())
+	//or install()
+	static String tdeDirOfFailures = null;
+
+	/** The folder of the application, so that the builds that failed here before are not chosen (FAILED) */
+	public static synchronized void setTdeDir(String aTdeDir) {
+		if(aTdeDir != null && tdeDirOfFailures == null) {
+			tdeDirOfFailures = aTdeDir;
+			failedRead = false;
+			variantDone = false;
+		}
+	}
+
+	/**
+	 * The programs of the installed build start here: llama-server --version must end with 0 within 60 s (a library of
+	 * the system missing or too old: glibc / libstdc++ / libssl on Linux, the runtime of Visual C++ on Windows, an older
+	 * macOS: the loader stops it at once). Checked once per session; a failure is kept (FAILED, for this system) and the
+	 * next build of candidates() is chosen (variant() again)
+	 */
+	public static synchronized boolean works(String aTdeDir) {
+		if(System.getProperty("tde.llamaServer") != null) {
+			return true;
+		}
+		Variant aV = variant();
+		if(aV == null) {
+			return false;
+		}
+		if(working.contains(aV.id)) {
+			return true;
+		}
+		File aServer = aV.server(aTdeDir);
+		ensureVcRuntime(aServer.getParentFile());
+		String aMsg = null;
+		try {
+			ProcessBuilder aPB = new ProcessBuilder(aServer.getAbsolutePath(), "--version").redirectErrorStream(true);
+			aPB.directory(aServer.getParentFile());
+			Process aP = aPB.start();
+			java.io.ByteArrayOutputStream aOut = new java.io.ByteArrayOutputStream();
+			Thread aR = new Thread(() -> {
+				try {
+					aP.getInputStream().transferTo(aOut);
+				}
+				catch(Throwable t) {
+				}
+			}, "llama.cpp version");
+			aR.setDaemon(true);
+			aR.start();
+			if(!aP.waitFor(60, java.util.concurrent.TimeUnit.SECONDS)) {
+				aP.destroyForcibly();
+				aMsg = "llama-server --version did not end within 60 s";
+			}
+			else {
+				aR.join(2000);
+				int aCode = aP.exitValue();
+				String aText = aOut.toString(StandardCharsets.UTF_8).trim();
+				if(aCode != 0) {
+					String[] aLs = aText.split("\\R");
+					String aLast = aLs.length > 0 ? aLs[aLs.length-1] : "";
+					aMsg = "exit code "+aCode+(aCode == -1073741819 ? " (access violation)" : "")
+							+(aLast.isEmpty() ? "" : ": "+(aLast.length() > 300 ? aLast.substring(0, 300) : aLast));
+				}
+				else {
+					System.out.println("AI assistant: llama.cpp "+aV.id+" starts here: "+aText.replace('\n', ' '));
+				}
+			}
+		}
+		catch(Throwable t) {
+			aMsg = t.toString();
+		}
+		if(aMsg == null) {
+			working.add(aV.id);
+			return true;
+		}
+		System.out.println("AI assistant: llama.cpp "+aV.id+" DOES NOT START here: "+aMsg);
+		failed.put(aV.id, aMsg);
+		try {
+			File aF = new File(getRoot(aTdeDir), FAILED);
+			aF.getParentFile().mkdirs();
+			Files.write(aF.toPath(), (TAG+" "+aV.id+" "+systemSignature()+"\t"+aMsg.replace('\n', ' ')+"\n").getBytes(StandardCharsets.UTF_8),
+					java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+		//Its folder removed (up to 1 GB for a CUDA build), the next build chosen
+		deleteTree(aV.getDir(aTdeDir));
+		variantDone = false;
+		return false;
 	}
 
 	/**
@@ -235,10 +522,30 @@ public class LlamaCpp {
 	 * @return false if canceled
 	 */
 	public static boolean install(String aTdeDir,PythonAI.Progress aProgress) throws Exception {
-		Variant aV = variant();
-		if(aV == null || isInstalled(aTdeDir)) {
+		if(System.getProperty("tde.llamaServer") != null) {
 			return true;
 		}
+		setTdeDir(aTdeDir);
+		//The build of this machine installed and started once (works()); one that does not start: the next one
+		while(true) {
+			Variant aV = variant();
+			if(aV == null) {
+				throw new Exception("llama.cpp cannot run here: "+unavailableReason());
+			}
+			if(!aV.isInstalled(aTdeDir) && !installVariant(aV, aTdeDir, aProgress)) {
+				return false;
+			}
+			if(works(aTdeDir)) {
+				return true;
+			}
+		}
+	}
+
+	/**
+	 * Download, check and unpack a build
+	 * @return false if canceled
+	 */
+	static boolean installVariant(Variant aV,String aTdeDir,PythonAI.Progress aProgress) throws Exception {
 		File aRoot = getRoot(aTdeDir);
 		File aDl = new File(aRoot, "dl");
 		long aAll = aV.bytes();
