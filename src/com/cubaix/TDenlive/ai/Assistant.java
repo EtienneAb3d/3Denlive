@@ -835,6 +835,7 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			//context of CONTEXT_TOKENS (its cache in 8 bits)
 			File aServer = LlamaCpp.server(tdeDir);
 			if(aServer != null) {
+				LlamaCpp.ensureVcRuntime(aServer.getParentFile());
 				aCmd.add("--llama-server"); aCmd.add(aServer.getAbsolutePath());
 			}
 			String aGguf = System.getProperty("tde.assistantGguf");

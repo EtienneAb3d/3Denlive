@@ -298,6 +298,7 @@ public class LlamaCpp {
 			throw new Exception("llama.cpp: no "+aServer.getName()+" in "+aV.id);
 		}
 		aServer.setExecutable(true);
+		ensureVcRuntime(aPart);
 		Files.move(aPart.toPath(), aDir.toPath());
 		Files.write(new File(aDir, MARKER).toPath(), aV.marker().getBytes(StandardCharsets.UTF_8));
 		for(Object[] aA : aV.archives) {
@@ -305,6 +306,77 @@ public class LlamaCpp {
 		}
 		System.out.println("AI assistant: llama.cpp "+TAG+" "+aV.id+" installed into "+aDir);
 		return true;
+	}
+
+	//The runtime of Visual C++ the Windows builds of llama.cpp link to (not in their archives)
+	static final String[] VC_RUNTIME = {"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"};
+
+	/**
+	 * Windows: the builds of llama.cpp need a recent runtime of Visual C++ (b13418: 14.40 or more); with an older one in
+	 * System32 (14.25 of 2020 on an old machine) every program of the build, llama-server --version too, ends at once on
+	 * an access violation (0xC0000005), nothing logged. The JRE of the application brings its own (14.40 for Java 27):
+	 * each DLL of VC_RUNTIME copied next to the programs (Windows looks for them in the folder of the program before
+	 * System32) when the one of the JRE is newer than the one of the system and the one already there. Called after
+	 * the installation and at each start of the server (Assistant.start(): the installations made before repaired).
+	 */
+	public static void ensureVcRuntime(File aDir) {
+		if(!PythonAI.isWindows() || aDir == null || !aDir.isDirectory()) {
+			return;
+		}
+		File aJre = new File(System.getProperty("java.home"), "bin");
+		File aSys = new File(System.getenv().getOrDefault("SystemRoot", "C:\\Windows"), "System32");
+		for(String aName : VC_RUNTIME) {
+			try {
+				File aOwn = new File(aJre, aName);
+				long aOwnV = dllVersion(aOwn);
+				if(aOwnV <= 0) {
+					continue;
+				}
+				File aHere = new File(aDir, aName);
+				long aSysV = dllVersion(new File(aSys, aName));
+				long aHereV = dllVersion(aHere);
+				if(aOwnV > aSysV && aOwnV > aHereV) {
+					Files.copy(aOwn.toPath(), aHere.toPath(), StandardCopyOption.REPLACE_EXISTING);
+					System.out.println("AI assistant: llama.cpp, "+aName+" "+versionText(aOwnV)+" of the JRE copied next to it (system: "
+							+(aSysV > 0 ? versionText(aSysV) : "none")+")");
+				}
+			}
+			catch(Throwable t) {
+				t.printStackTrace(System.err);
+			}
+		}
+	}
+
+	/**
+	 * The file version of a DLL (the 4 numbers in one long, 16 bits each), from the VS_FIXEDFILEINFO of its resources
+	 * (signature 0xFEEF04BD, then the version of the structure, then the version MS / LS), 0 when missing or unreadable
+	 */
+	static long dllVersion(File aF) {
+		if(!aF.isFile()) {
+			return 0;
+		}
+		try {
+			byte[] aB = Files.readAllBytes(aF.toPath());
+			for(int i = 0; i+16 <= aB.length; i += 4) {
+				if((aB[i] & 0xFF) == 0xBD && (aB[i+1] & 0xFF) == 0x04 && (aB[i+2] & 0xFF) == 0xEF && (aB[i+3] & 0xFF) == 0xFE) {
+					long aMS = le32(aB, i+8);
+					long aLS = le32(aB, i+12);
+					return (aMS << 32) | aLS;
+				}
+			}
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+		}
+		return 0;
+	}
+
+	static long le32(byte[] aB,int aO) {
+		return (aB[aO] & 0xFFL) | ((aB[aO+1] & 0xFFL) << 8) | ((aB[aO+2] & 0xFFL) << 16) | ((aB[aO+3] & 0xFFL) << 24);
+	}
+
+	static String versionText(long aV) {
+		return ((aV >>> 48) & 0xFFFF)+"."+((aV >>> 32) & 0xFFFF)+"."+((aV >>> 16) & 0xFFFF)+"."+(aV & 0xFFFF);
 	}
 
 	static String sha256(File aF) throws Exception {
