@@ -18,6 +18,7 @@ public class LngChooser {
 	public LngChooser(TDenlive aTDe) {
 		tde = aTDe;
 		createContents();
+		tde.gui.centerOnMain(shell);
 		shell.open();
 		//Wait
 		while (!shell.isDisposed()) {

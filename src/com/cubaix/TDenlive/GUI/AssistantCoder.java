@@ -1242,7 +1242,7 @@ class AssistantCoder {
 				emit(aR, step("add_media", "layout", aLayout, "path", aPath));
 				Med aM = new Med();
 				aM.name = new java.io.File(aPath.split(";")[0].trim()).getName();
-				aM.kind = "sound".equals(aLayout) ? "sound" : (aM.name.matches("(?i).*\\.(jpe?g|png|tiff?|webp|heic|heif|avif|mpo|bmp|gif)$") ? "image" : "video")
+				aM.kind = "sound".equals(aLayout) ? "sound" : (aM.name.matches("(?i).*\\.(jpe?g|png|tiff?|webp|heic|heif|avif|mpo|jps|bmp|gif)$") ? "image" : "video")
 						+("2d".equals(aLayout) ? ", 2D" : ", 3D");
 				aM.var = aM.name;
 				aS.medias.add(aM);

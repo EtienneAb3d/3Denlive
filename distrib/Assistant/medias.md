@@ -22,7 +22,14 @@
 - Saved project + file outside its folder → copy proposed. Automatic mode (the assistant acts): always COPY, see
   [import a file](medias.md#import-a-file-copied).
 - Formats:
-  - images: JPEG, PNG, TIFF, WebP, HEIC / HEIF, AVIF, MPO...
+  - images: JPEG, PNG, TIFF, WebP, HEIC / HEIF, AVIF, MPO, JPS...
+- Stereo photo files whose layout is written in the file, read so whatever the button / `add_media` layout:
+  - MPO (`.mpo`): two images, left and right;
+  - JPS (`.jps`, stereo JPEG): one image with both views; its stereoscopic descriptor says where:
+    - side by side, by default the right view on the left (crossed); "left view first" = parallel;
+    - also over / under, interleaved lines, squeezed views (half width / height: stretched back);
+    - an anaglyph JPS = an anaglyph media (red / cyan); a 2D JPS = a 2D photo.
+  - The descriptor read is shown in the metadata of the media panel (group "JPS stereo").
   - videos: mp4, mov, mkv, webm, avi, mts...
   - sounds: wav, mp3, m4a, flac, ogg...
   - HDR (HLG / PQ) read in HDR.

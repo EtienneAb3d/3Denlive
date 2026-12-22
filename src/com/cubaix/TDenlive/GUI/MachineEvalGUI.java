@@ -413,8 +413,10 @@ public class MachineEvalGUI {
 		Vector<Object[]> aC = new Vector<Object[]>();
 		//The AI assistant first: the function of the application that uses the AI the most
 		for(com.cubaix.TDenlive.ai.Assistant.Model aM : com.cubaix.TDenlive.ai.Assistant.MODELS) {
-			//A quantized model: NVIDIA only (bitsandbytes), never on the CPU
-			aC.add(cellOf(aM.label(), aM.quant > 0 && mac ? NA : torch(aM.gpuMemory(), aM.quant > 0), aM.gpuMemory()));
+			//A GGUF model (llama.cpp) everywhere, as a model of full precision; a model quantized by bitsandbytes: NVIDIA
+			//only, never on the CPU; with its adapter everywhere (its 4-bit base simulated where bitsandbytes does not run)
+			boolean aNvidiaOnly = aM.quant > 0 && aM.lora == null && !aM.isGguf();
+			aC.add(cellOf(aM.label(), aNvidiaOnly && mac ? NA : torch(aM.gpuMemory(), aNvidiaOnly), aM.gpuMemory()));
 		}
 		aRows.add(new Object[] {l("Assistant"), aC.toArray(new Object[0][])});
 		aC.clear();
@@ -437,6 +439,12 @@ public class MachineEvalGUI {
 			aC.add(cellOf(tde.gui.lngs.get(aM.key()), aM.depthModel != null ? onnx(aM.gpuMemory, false) : torch(aM.gpuMemory, false), aM.gpuMemory));
 		}
 		aRows.add(new Object[] {l("Scene"), aC.toArray(new Object[0][])});
+		aC.clear();
+		//FLiTo: its own environment, on Linux + NVIDIA and Apple Silicon only, GPU only
+		for(com.cubaix.TDenlive.ai.ObjectGenerator.Model aM : com.cubaix.TDenlive.ai.ObjectGenerator.MODELS) {
+			aC.add(cellOf(tde.gui.lngs.get(aM.key()), com.cubaix.TDenlive.ai.ObjectGenerator.isPlatformSupported() ? torch(aM.gpuMemory, true) : NA, aM.gpuMemory));
+		}
+		aRows.add(new Object[] {l("Object"), aC.toArray(new Object[0][])});
 		aC.clear();
 		for(WanGenerator.Variant aV : WanGenerator.VARIANTS) {
 			aC.add(cellOf("Wan2.2 5B "+aV.id, torch(aV.gpuMemory, true), aV.gpuMemory));

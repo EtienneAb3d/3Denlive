@@ -30,6 +30,8 @@ public class RealBench {
 
 	public static void main(String[] aArgs) throws Exception {
 		System.setProperty("java.awt.headless", "true");
+		//The models measured by the benches only (Assistant.BENCH_MODELS) may be named by the configuration
+		System.setProperty("tde.assistantBenchModels", "on");
 		String aMode = aArgs[0];
 		Map<String,Object> aFile = (Map<String,Object>)AssistantBench.json(aArgs[1]);
 		String aId = aArgs[2];
@@ -121,6 +123,12 @@ public class RealBench {
 			Thread.sleep(4000);
 		}
 		String aRequest = (String)aC.get("request");
+		//Tutorial (-Dtde.tuto=on, run_real_bench.sh REAL_TUTO): the whole case filmed by the recorder of the application,
+		//the user's own pointer moved for real (XTest) to the field of the chat, the request typed there
+		boolean aTuto = "on".equals(System.getProperty("tde.tuto"));
+		if(aTuto) {
+			Tuto.start(aTDe);
+		}
 		ScenarioMain.shot(aScreens, aId+"_before");
 		String aBefore = aG.planner.executorState();
 		List<String> aTrace = new ArrayList<String>(), aExtra = new ArrayList<String>();
@@ -132,10 +140,15 @@ public class RealBench {
 		File aLog = new File("../log/Assistant.log");
 		long aLog0 = aLog.exists() ? aLog.length() : 0;
 		long aS = System.currentTimeMillis();
-		aTDe.gui.display.syncExec(() -> {
-			aG.text.setText(aRequest);
-			aG.submit();
-		});
+		if(aTuto) {
+			Tuto.typeRequest(aTDe, aG, aRequest);
+		}
+		else {
+			aTDe.gui.display.syncExec(() -> {
+				aG.text.setText(aRequest);
+				aG.submit();
+			});
+		}
 		Thread.sleep(1500);
 		List<String> aUserAnswers = new ArrayList<String>();
 		long aForUserSince = 0;
@@ -150,8 +163,8 @@ public class RealBench {
 			else if(aForUserSince == 0) {
 				aForUserSince = System.currentTimeMillis();
 			}
-			else if(System.currentTimeMillis()-aForUserSince > USER_ANSWER_MS) {
-				aUserAnswers.add(answerForUser(aTDe));
+			else if(System.currentTimeMillis()-aForUserSince > (aTuto ? 4000 : USER_ANSWER_MS)) {
+				aUserAnswers.add(answerForUser(aTDe, aTuto));
 				aForUserSince = 0;
 			}
 			if(System.currentTimeMillis()-aS > REQUEST_MAX_MS) {
@@ -181,6 +194,32 @@ public class RealBench {
 				aChat.add(aG.overlay.msgs.get(i).text);
 			}
 		});
+		if(aTuto) {
+			//The end of the tutorial: the answer read, then the montage played by the user (a help question: its answer
+			//read, nothing played); the video next to the screens
+			Tuto.finish(aTDe, aG, "help".equals(aMode) && !Boolean.TRUE.equals(aC.get("do")), String.join("\n", aChat), new File(aScreens, aId+".mp4"));
+		}
+		//The state of the montage after the request (-Dtde.saveState=on, run_real_bench.sh): the project saved where it is,
+		//its file given in the result, so that the next case of a chain of tutorials ("after": this case) starts from it
+		String[] aSaved = {null};
+		if("on".equals(System.getProperty("tde.saveState"))) {
+			aTDe.gui.display.syncExec(() -> {
+				try {
+					if(aTDe.projectDir != null && aTDe.projectName != null) {
+						String aP = new File(aTDe.projectDir, aTDe.projectName).getAbsolutePath();
+						if(aTDe.saveProject(aP)) {
+							aSaved[0] = aP;
+						}
+					}
+				}
+				catch(Throwable t) {
+					t.printStackTrace(System.err);
+				}
+			});
+			//The sounds and the hole filling written in the background
+			Thread.sleep(3000);
+		}
+		aJ.append("{\"projectFile\": ").append(Assistant.toJson(aSaved[0])).append(", ");
 		List<String> aWindows = new ArrayList<String>();
 		aTDe.gui.display.syncExec(() -> {
 			for(org.eclipse.swt.widgets.Shell aSh : aG.driver.windows()) {
@@ -189,7 +228,7 @@ public class RealBench {
 				}
 			}
 		});
-		aJ.append("{\"id\": ").append(Assistant.toJson(aId)).append(", \"mode\": ").append(Assistant.toJson(aMode))
+		aJ.append("\"id\": ").append(Assistant.toJson(aId)).append(", \"mode\": ").append(Assistant.toJson(aMode))
 			.append(", \"model\": ").append(Assistant.toJson(aG.choice == null || aG.choice.model == null ? "?" : aG.choice.model.id))
 			.append(", \"ms\": ").append(aMs).append(", \"loadMs\": ").append(aLoadMs).append(", \"timeout\": ").append(aTimeout);
 		if("help".equals(aMode)) {
@@ -281,8 +320,39 @@ public class RealBench {
 	static final Pattern NO = Pattern.compile("(?i)^(no|non|nein|nao|não)$");
 
 	/** The question for the user answered: No (do not save first), else its first button */
-	static String answerForUser(TDenlive aTDe) {
+	static String answerForUser(TDenlive aTDe,boolean aTuto) {
 		String[] aR = {"none"};
+		if(aTuto) {
+			//The pointer of the user brought to the button first
+			org.eclipse.swt.graphics.Point[] aAt = {null};
+			aTDe.gui.display.syncExec(() -> {
+				for(org.eclipse.swt.widgets.Shell aSh : aTDe.gui.display.getShells()) {
+					if(aSh.isDisposed() || !aSh.isVisible() || !Boolean.TRUE.equals(aSh.getData(AppDialog.FOR_USER))) {
+						continue;
+					}
+					List<org.eclipse.swt.widgets.Button> aButtons = new ArrayList<org.eclipse.swt.widgets.Button>();
+					buttons(aSh, aButtons);
+					org.eclipse.swt.widgets.Button aPick = aButtons.isEmpty() ? null : aButtons.get(0);
+					for(org.eclipse.swt.widgets.Button aB : aButtons) {
+						if(NO.matcher(aB.getText().replace("&", "").trim()).matches()) {
+							aPick = aB;
+						}
+					}
+					if(aPick != null) {
+						aAt[0] = Tuto.center(aPick);
+					}
+					break;
+				}
+			});
+			if(aAt[0] != null) {
+				try {
+					Tuto.moveTo(aTDe, aAt[0].x, aAt[0].y, 700);
+				}
+				catch(Exception e) {
+					e.printStackTrace(System.err);
+				}
+			}
+		}
 		aTDe.gui.display.syncExec(() -> {
 			for(org.eclipse.swt.widgets.Shell aSh : aTDe.gui.display.getShells()) {
 				if(aSh.isDisposed() || !aSh.isVisible() || !Boolean.TRUE.equals(aSh.getData(AppDialog.FOR_USER))) {

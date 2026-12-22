@@ -21,6 +21,7 @@ public class ExecBench {
 		Map<String,Object> aFile = (Map<String,Object>)AssistantBench.json(aArgs[1]);
 		String aFilter = aArgs.length > 3 ? ","+aArgs[3].toLowerCase()+"," : null;
 		String aTdeDir = System.getProperty("user.home")+File.separator+"3Denlive";
+		System.setProperty("tde.assistantBenchModels", "on");
 		Assistant.Choice aChoice = Assistant.choose(aTdeDir, aModelId);
 		if(aChoice == null || aChoice.model == null) {
 			System.err.println("No model "+aModelId);

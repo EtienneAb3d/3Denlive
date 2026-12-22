@@ -613,7 +613,10 @@ public class Model3DGUI implements Model3DView.Source {
 			return aO.name;
 		}
 		String aType = aTDe.gui.lngs.get("Model3D."+Object3D.TYPE_NAMES[aO.type]);
-		if(aO.type == Object3D.ASSET) {
+		if(aO.hasMeshFile()) {
+			aType = new java.io.File(aO.meshFile).getName().replaceAll("[.][A-Za-z0-9]{2,4}$", "");
+		}
+		else if(aO.type == Object3D.ASSET) {
 			ObjectCatalog.Item aI = ObjectCatalog.get(aO.asset);
 			if(aI != null) {
 				aType = ObjectCatalog.name(aI, aTDe.config.lng);
@@ -889,6 +892,28 @@ public class Model3DGUI implements Model3DView.Source {
 		if(aPanel.getParent() instanceof org.eclipse.swt.custom.ScrolledComposite) {
 			((org.eclipse.swt.custom.ScrolledComposite)aPanel.getParent()).setMinSize(aPanel.computeSize(290, SWT.DEFAULT));
 		}
+	}
+
+	/**
+	 * A new model holding the mesh of a glTF / GLB file of the disk (an object made by the AI from a photo,
+	 * ai.ObjectGenerator) as one object named aName, on the floor at the target, its proportions kept (largest side 1),
+	 * the camera framing it
+	 */
+	public static Model3D ofMeshFile(java.io.File aFile, String aName) {
+		Model3D aM = new Model3D();
+		Object3D aO = new Object3D(Object3D.ASSET);
+		aO.meshFile = aFile.getAbsolutePath();
+		aO.id = aM.nextId();
+		aO.color = 0xFFFFFF;
+		aO.name = aName != null ? aName : "";
+		double[] aSize = aO.mesh().size;
+		double[] aT = aM.getTarget();
+		aO.px = aT[0];
+		aO.pz = aT[2];
+		aO.py = aSize != null ? aSize[1]/2 : 0.5;
+		aM.objects.add(aO);
+		aM.frame(null, 16.0/9);
+		return aM;
 	}
 
 	/**

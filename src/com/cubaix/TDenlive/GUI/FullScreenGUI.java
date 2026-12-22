@@ -138,7 +138,7 @@ public class FullScreenGUI {
 						}
 					});
 					//MonitorGUI.PLAY_FPS, as the play loop of PlayerControlGUI
-					long aWait = aTimeStartRedraw+MonitorGUI.PLAY_FRAME_MS-System.currentTimeMillis();
+					long aWait = aTimeStartRedraw+MonitorGUI.playFrameMS(tde)-System.currentTimeMillis();
 					if(aWait > 0) {
 						try{
 							Thread.sleep(aWait);

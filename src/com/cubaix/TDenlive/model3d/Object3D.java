@@ -187,6 +187,9 @@ public class Object3D {
 	public double extrusion = 0.25;//Thickness / height of a line
 	//Object of the library: id of ObjectCatalog
 	public String asset = "";
+	//Or a glTF / GLB file of the disk (an object made by the AI from a photo, ai.ObjectGenerator): its path, "" for an
+	//object of the library; saved alone in <meshPath>, so that the gathering, the packing and the renaming handle it
+	public String meshFile = "";
 
 	public Object3D() {
 	}
@@ -209,6 +212,7 @@ public class Object3D {
 		aO.italic = italic;
 		aO.extrusion = extrusion;
 		aO.asset = asset;
+		aO.meshFile = meshFile;
 		return aO;
 	}
 
@@ -363,6 +367,11 @@ public class Object3D {
 		return aCopy;
 	}
 
+	/** An object whose mesh is a glTF / GLB file of the disk (meshFile) */
+	public boolean hasMeshFile() {
+		return type == ASSET && meshFile != null && !meshFile.isEmpty();
+	}
+
 	public boolean isGroup() {
 		return type == GROUP;
 	}
@@ -375,7 +384,7 @@ public class Object3D {
 			return Mesh3D.text(text, fontName, bold, italic, extrusion);
 		}
 		if(type == ASSET) {
-			return ObjectCatalog.mesh(asset);
+			return hasMeshFile() ? ObjectCatalog.meshOfFile(meshFile) : ObjectCatalog.mesh(asset);
 		}
 		return Mesh3D.get(type);
 	}
@@ -509,7 +518,12 @@ public class Object3D {
 			aSB.append(aIndent+"	<extrusion>" + extrusion + "</extrusion>\n");
 		}
 		if(type == ASSET) {
-			aSB.append(aIndent+"	<asset>" + Shape.encode(asset) + "</asset>\n");
+			if(hasMeshFile()) {
+				aSB.append(aIndent+"	<meshPath>" + com.cubaix.TDenlive.utils.ProjectFiles.forSave(meshFile) + "</meshPath>\n");
+			}
+			else {
+				aSB.append(aIndent+"	<asset>" + Shape.encode(asset) + "</asset>\n");
+			}
 		}
 		aSB.append(aIndent+"</Object3D>\n");
 	}
@@ -629,6 +643,9 @@ public class Object3D {
 			}
 			if("asset".equalsIgnoreCase(aT.tagName)) {
 				asset = Shape.decode(aOs.elementAt(++o).text.trim());
+			}
+			if("meshPath".equalsIgnoreCase(aT.tagName)) {
+				meshFile = aOs.elementAt(++o).text.trim();
 			}
 		}
 		return o;

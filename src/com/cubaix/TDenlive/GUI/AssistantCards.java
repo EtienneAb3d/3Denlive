@@ -227,6 +227,13 @@ public class AssistantCards {
 				aNo.add(aReq);
 			}
 		}
+		//The example of a card copied as a value ("add_media path=<file of the left eye> right=<file of the right eye>": the 2B
+		//on d08 of the real benches of 2.0.173, the file chooser opened and left open): not a value
+		for(Map.Entry<String,Object> aE : aStep.entrySet()) {
+			if(!"do".equals(aE.getKey()) && aE.getValue() instanceof String && ((String)aE.getValue()).matches("(?s).*<[^<>=]+>.*") && !aNo.contains(aE.getKey())) {
+				aNo.add(aE.getKey()+" (\""+aE.getValue()+"\" is the example of the card, not a value)");
+			}
+		}
 		return aNo;
 	}
 

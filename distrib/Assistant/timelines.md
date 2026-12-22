@@ -14,7 +14,7 @@
 
 ## Select clips
 
-- Click on a clip: select alone, processors shown (`select_clip`).
+- Click on a clip: select alone, processors shown (`select_clip`); the monitor shows the montage, the time cursor moved to the start of the clip when it is not already inside it (its first image seen).
 - Shift + click: add / remove.
 - Click on a line head: line + all its clips.
 - Cmd (macOS) / Ctrl + drag: rectangle selection.
@@ -42,7 +42,7 @@
   - thumbnail, title (click head → line panel, title editable)
   - sound source icon: left video, right video, mute
   - active checkbox: hides the line
-  - up / down arrows: move the line
+  - up / down yellow arrows: move the line up / down (the order of the lines: a higher line is drawn over the lower ones)
   - trash: delete line + clips
 
 ## Time cursor and time range

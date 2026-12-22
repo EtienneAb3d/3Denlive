@@ -55,6 +55,8 @@ def plain(aText):
 def shortStatus(aText):
 	"""A state of the queue in a few words: "2.0.167: waiting", "2.0.167: plans 40 / 117 (+1 waiting)" (the whole text on
 	hover)"""
+	if aText.startswith("obsolete"):
+		return "to compute again"
 	m = re.match(r"^(\S+): (.*)$", aText)
 	if not m:
 		return aText
@@ -64,6 +66,27 @@ def shortStatus(aText):
 	if not aRun:
 		return "%s: waiting" % m.group(1)
 	return "%s: %s%s" % (m.group(1), ", ".join(aRun), " (+%d waiting)" % len(aWait) if aWait else "")
+
+
+# Columns of the tables of the models shown in the popup of the icon "i" after the name of the model, not as columns
+SECONDARY = ("Parameters", "Download", "Quantization", "Platforms (engine)", "Cards", "Served by", "How a decision is read", "Use of the adapter",
+	"Adapter trained on", "Compared with (no adapter)", "GPU memory: how measured")
+
+
+def infoIcon(aItems):
+	"""The icon "i" of a row and its popup (hidden, shown by the script on hover / focus / click): one line per
+	secondary column, a cell of several lines (<br>) as lines"""
+	aRows = []
+	for aHead, aCell in aItems:
+		if plain(aCell) in ("", "—"):
+			continue
+		aParts = [x.strip() for x in re.split(r"<br\s*/?>", aCell)]
+		aRows.append('<span class="pr"><span class="k">%s</span><span class="v">%s</span></span>'
+			% (inline(aHead), "<br>".join(inline(x) for x in aParts)))
+	if not aRows:
+		return ""
+	return ('<span class="info" tabindex="0" role="button" aria-label="Details">i<span class="pop" hidden>%s</span></span>'
+		% "".join(aRows))
 
 
 def lead(aLine):
@@ -138,24 +161,33 @@ class Page:
 			aRows.append([c.strip() for c in re.split(r"(?<!\\)\|", x.strip("|"))])
 			i += 1
 		aHead, aBody = aRows[0], aRows[2:]
-		aSort = self.region in ("latest", "results-drawn")
+		aSort = self.region in ("latest", "results-drawn", "results-lora", "tutos")
 		# The state of each model right after its name (the columns on the right scroll out of view on a narrow screen)
 		if aSort and aHead[-1] == "Status":
 			aHead = [aHead[0], aHead[-1]] + aHead[1:-1]
 			aBody = [[r[0], r[-1]] + r[1:-1] if len(r) == len(aRows[0]) else r for r in aBody]
 		aCls = "sortable" if aSort else ("history" if self.region == "results" else "")
 		aScore = [bool(re.search(r"/ \d+$", h)) for h in aHead]
+		# The secondary columns of a table of the models (engine, platforms, cards, the details of an adapter...): not
+		# shown as columns, in the popup of the icon after the name of the model
+		aSec = [k for k, h in enumerate(aHead) if aHead[0] == "Model" and h in SECONDARY]
 		aOut = ['<div class="tablewrap"><table class="%s"><thead><tr>' % aCls]
-		for h in aHead:
-			aOut.append('<th>%s</th>' % inline(h))
+		for k, h in enumerate(aHead):
+			if k not in aSec:
+				aOut.append('<th>%s</th>' % inline(h))
 		aOut.append("</tr></thead><tbody>")
 		aPrev = None
 		for r in aBody:
 			aModel = re.sub(r" \(decisions drawn\)$", "", plain(r[0])) if r else ""
 			aGrp = self.region == "results" and aPrev is not None and aModel != aPrev
 			aPrev = aModel
-			aOut.append('<tr%s>' % (' class="grp"' if aGrp else ""))
+			# A row of the benches before the tutorials: greyed, to compute again
+			aObs = any(plain(c).startswith("obsolete") for c in r)
+			aOut.append('<tr%s>' % (' class="%s"' % " ".join(x for x in (("grp" if aGrp else ""), ("obsolete" if aObs else "")) if x) if aGrp or aObs else ""))
+			aInfo = infoIcon([(aHead[k], r[k]) for k in aSec]) if aSec and len(r) == len(aHead) else ""
 			for k, c in enumerate(r):
+				if k in aSec and len(r) == len(aHead):
+					continue
 				p = plain(c)
 				m = FRAC.match(p)
 				if k < len(aScore) and aScore[k] and m and int(m.group(2)):
@@ -170,17 +202,21 @@ class Page:
 					# The short form in the cell (before ";", without the parentheses), the whole text on hover
 					aShort = re.sub(r"\s+,", ",", re.sub(r"\s*\([^()]*\)", "", p.split(";")[0])).strip()
 					aOut.append('<td class="long" data-sort="%s" title="%s">%s</td>' % (html.escape(p), html.escape(p), html.escape(aShort)))
+				elif k < len(aHead) and aHead[k] == "Platforms (engine)":
+					# One line per platform (<br> of the cell), each kept whole
+					aLines = [x.strip() for x in re.split(r"<br\s*/?>", p)]
+					aOut.append('<td class="plat" data-sort="%s">%s</td>' % (html.escape(" ".join(aLines)), "<br>".join(html.escape(x) for x in aLines)))
 				elif k < len(aHead) and aHead[k] == "Code tested":
 					aOut.append('<td class="code" data-sort="%s">%s</td>' % (html.escape(p), "<br>".join(
 						re.sub(r"^(\S+) \((.*)$", r'\1 <span class="bn">(\2</span>', html.escape(x if x.endswith(")") or "(" not in x else x + ")"))
 						for x in p.split("), "))))
 				elif k < len(aHead) and aHead[k] == "Status":
-					aKind = "done" if p == "done" else ("running" if "running" in p else "waiting")
-					aIcon = {"done": "✓", "running": "▶", "waiting": "…"}[aKind]
+					aKind = "done" if p == "done" else ("obsolete" if p.startswith("obsolete") else ("running" if "running" in p else ("none" if p.startswith("not measured") else "waiting")))
+					aIcon = {"done": "✓", "running": "▶", "waiting": "…", "none": "–", "obsolete": "↻"}[aKind]
 					aOut.append('<td class="status %s" data-sort="%s" title="%s"><span class="ico" aria-hidden="true">%s</span> %s</td>'
 						% (aKind, html.escape(p), html.escape(p), aIcon, html.escape(shortStatus(p))))
 				else:
-					aOut.append('<td data-sort="%s">%s</td>' % (html.escape(p), inline(c)))
+					aOut.append('<td data-sort="%s">%s%s</td>' % (html.escape(p), inline(c), aInfo if k == 0 else ""))
 			aOut.append("</tr>")
 		aOut.append("</tbody></table></div>")
 		return "".join(aOut), i
@@ -202,7 +238,7 @@ class Page:
 				continue
 			m = re.match(r"^<!--\s*([\w-]+):(begin|end)\s*-->$", s)
 			if m:
-				aTable = m.group(1) in ("latest", "results-drawn", "results", "results-lora", "lora-jobs")
+				aTable = m.group(1) in ("tutos", "latest", "results-drawn", "results", "results-lora", "lora-jobs")
 				if m.group(2) == "begin":
 					self.region = m.group(1)
 					# The explanations of a table (since its heading) go after it, folded
@@ -305,6 +341,11 @@ def data():
 					aBest[b] = [aV]
 				elif aV[0] == aBest[b][0][0]:
 					aBest[b].append(aV)
+	# Only as many series as colors: the best by their latest score (then the latest version), not the first models of
+	# jobs.json (the chart showed the 8 oldest, none above 108, while the table had 111)
+	aSeries.sort(key=lambda s: (s["pts"][-1][1], R.vkey(s["pts"][-1][0])), reverse=True)
+	for s in aSeries:
+		s["of"] = len(aSeries)
 	return aSeries[:len(SERIES)], aBest, aMeasured, aWaiting
 
 
@@ -344,12 +385,13 @@ def chart(aSeries):
 		% (k, html.escape(s["name"])) for k, s in enumerate(aSeries))
 	aRows = "".join("<tr><th>%s</th>%s</tr>" % (html.escape(s["name"]), "".join("<td>%s</td>" % dict((v, str(p)) for v, p in s["pts"]).get(v, "—") for v in aVers)) for s in aSeries)
 	aJs = {"vers": aVers, "series": aSeries, "x": [X(v) for v in aVers], "L": L, "W": W, "pw": pw}
-	return ('<section class="chartbox" id="progress"><h3 id="chartTitle">Plans exact out of 117, by version of the code</h3>'
-		'<p class="sub">The models measured whole on the plans on at least two versions. A dot = a run, a line joins the runs of a model. The axis starts at %d; 2.0.148 = the first campaign. '
+	return ('<section class="chartbox" id="progress"><h3 id="chartTitle">Plans exact out of 117, by version of the code (old test set, before the tutorials)</h3>'
+		'<p class="sub">The %d best by their latest score among the %d models measured whole on the plans on at least two versions (the tables below have all of them). '
+		'A dot = a run, a line joins the runs of a model. The axis starts at %d; 2.0.148 = the first campaign. '
 		'Not comparable with the decisions drawn (Mistral).</p><div class="legend">%s</div><div class="plot">%s<div id="tip" class="tip" hidden></div></div>'
 		'<details class="tableview"><summary>Table view</summary><div class="tablewrap"><table><thead><tr><th>Model</th>%s</tr></thead><tbody>%s</tbody></table></div></details>'
 		'<script type="application/json" id="chartData">%s</script></section>') % (
-		aLo, aLegend, "".join(aSvg), "".join("<th>%s</th>" % v for v in aVers), aRows, json.dumps(aJs).replace("</", "<\\/"))
+		len(aSeries), aSeries[0].get("of", len(aSeries)), aLo, aLegend, "".join(aSvg), "".join("<th>%s</th>" % v for v in aVers), aRows, json.dumps(aJs).replace("</", "<\\/"))
 
 
 CSS = """
@@ -363,7 +405,7 @@ body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 system-ui,-a
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
 nav{position:sticky;top:0;height:100vh;overflow:auto;padding:16px 14px;border-right:1px solid var(--ring);background:var(--surface)}
 nav .brand{font-weight:600;margin-bottom:10px}nav a{display:block;color:var(--ink2);text-decoration:none;padding:3px 6px;border-radius:6px}
-nav a:hover{background:var(--hl);color:var(--ink)}nav a.l3{padding-left:20px;font-size:13px}
+nav a:hover{background:var(--hl);color:var(--ink)}nav a.l3{padding-left:20px;font-size:13px}nav a.obsolete{opacity:.55}
 nav input{width:100%%;margin:12px 0 6px;padding:6px 8px;border:1px solid var(--ring);border-radius:6px;background:var(--page);color:var(--ink)}
 nav .hint{font-size:12px;color:var(--ink2)}
 main{padding:24px 24px 64px;min-width:0}
@@ -389,11 +431,19 @@ td.score .track{display:block;height:4px;margin-top:3px;background:var(--grid);b
 td.score .bar{display:block;height:100%%;width:calc(100%% * var(--p));background:var(--accent);border-radius:2px}
 td.score.part .bar{background:var(--axis)}td.score.part .v{color:var(--ink2)}
 table.sortable td,table.history td{white-space:nowrap}td.long{white-space:normal!important;min-width:9em;max-width:10em;color:var(--ink2)}
-td.code{white-space:nowrap}td.code .bn{color:var(--ink2);font-size:12px}table.sortable td:first-child,table.history td:first-child{white-space:normal;min-width:9em;max-width:13em}
+td.code{white-space:nowrap}td.plat{white-space:nowrap!important;font-size:12px;color:var(--ink2);line-height:1.35}td.code .bn{color:var(--ink2);font-size:12px}table.sortable td:first-child,table.history td:first-child{white-space:normal;min-width:9em;max-width:13em}
+.info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:6px;border:1px solid var(--axis);
+border-radius:50%%;color:var(--ink2);font:italic 600 10.5px/1 Georgia,serif;cursor:help;vertical-align:1px;user-select:none}
+.info:hover,.info:focus{color:var(--surface);background:var(--accent);border-color:var(--accent);outline:none}
+.infopop{position:fixed;z-index:50;max-width:min(560px,calc(100vw - 16px));background:var(--surface);border:1px solid var(--ring);
+border-radius:8px;padding:6px 12px;font-size:12.5px;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+.infopop .pr{display:grid;grid-template-columns:9.5em 1fr;gap:10px;padding:4px 0;border-bottom:1px solid var(--grid)}
+.infopop .pr:last-child{border-bottom:none}.infopop .k{color:var(--ink2)}.infopop .v{line-height:1.4}
 details.howto{margin:4px 0 18px}details.howto>summary{cursor:pointer;color:var(--ink2)}
 td.dim{color:var(--ink2);text-align:center}
 td.status{white-space:normal!important;min-width:8.5em;max-width:13em;color:var(--ink2)}td.status.done{color:var(--ink)}td.status.done .ico{color:var(--good);font-weight:700}
 td.status.running .ico{color:var(--accent)}
+tr.obsolete td{color:var(--ink2)!important;opacity:.55;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(128,128,128,.06) 6px 12px)}tr.obsolete td a{color:inherit}tr.obsolete .bar{filter:grayscale(1)}
 table.history tr.grp td{border-top:2px solid var(--axis)}
 .chartbox{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:14px 18px;margin:16px 0}
 .chartbox h3{margin:0}.chartbox .sub{color:var(--ink2);margin:2px 0 8px;font-size:13px}
@@ -436,6 +486,23 @@ document.querySelectorAll('table.sortable').forEach(function(t){
    if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;
    var c=num?parseFloat(x)-parseFloat(y):x.localeCompare(y);return dir==='asc'?c:-c;});
   rows.forEach(function(r){t.tBodies[0].appendChild(r);});});});});
+var pop=document.createElement('div');pop.className='infopop';pop.hidden=true;document.body.appendChild(pop);
+var cur=null,hideT=null;
+function place(el){var r=el.getBoundingClientRect();pop.hidden=false;var w=pop.offsetWidth,h=pop.offsetHeight,x=r.left,y=r.bottom+6;
+ if(x+w>window.innerWidth-8)x=Math.max(8,window.innerWidth-8-w);if(y+h>window.innerHeight-8)y=Math.max(8,r.top-6-h);
+ pop.style.left=x+'px';pop.style.top=y+'px';}
+function openPop(el){clearTimeout(hideT);if(cur!==el){cur=el;pop.innerHTML=el.querySelector('.pop').innerHTML;}place(el);}
+function closePop(){clearTimeout(hideT);pop.hidden=true;cur=null;}
+function later(){clearTimeout(hideT);hideT=setTimeout(closePop,250);}
+document.querySelectorAll('.info').forEach(function(el){
+ el.addEventListener('mouseenter',function(){openPop(el);});el.addEventListener('mouseleave',later);
+ el.addEventListener('focus',function(){openPop(el);});el.addEventListener('blur',later);
+ el.addEventListener('click',function(e){e.stopPropagation();if(cur===el&&!pop.hidden)closePop();else openPop(el);});
+ el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openPop(el);}});});
+pop.addEventListener('mouseenter',function(){clearTimeout(hideT);});pop.addEventListener('mouseleave',later);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closePop();});
+document.addEventListener('click',function(e){if(!pop.hidden&&!pop.contains(e.target))closePop();});
+window.addEventListener('scroll',function(){if(cur&&!pop.hidden)place(cur);},true);
 var f=document.getElementById('filter');
 if(f)f.addEventListener('input',function(){var q=f.value.toLowerCase();
  document.querySelectorAll('details.model').forEach(function(d){d.style.display=!q||d.querySelector('summary').textContent.toLowerCase().indexOf(q)>=0?'':'none';});});
@@ -475,9 +542,18 @@ def write():
 		a = aBestOf[0]
 		aNote = "%s · %s" % (a[2], a[3]) + (" (and %d other%s)" % (len(aBestOf) - 1, "s" if len(aBestOf) > 2 else "") if len(aBestOf) > 1 else "")
 		return '<div class="tile"><div class="label">%s</div><div class="value">%d / %d</div><div class="note">%s</div></div>' % (aLabel, a[0], a[1], html.escape(aNote))
-	aTiles = ('<div class="tiles">%s%s<div class="tile"><div class="label">Models</div><div class="value">%d</div>'
+	# The bench of the tutorials (since 2.0.181) first: the best steps right of its table
+	aTuto = ""
+	m = re.search(r"<!-- tutos:begin -->(.*?)<!-- tutos:end -->", aMd, re.S)
+	if m:
+		aR = [[c.strip() for c in l.strip().strip("|").split("|")] for l in m.group(1).strip().splitlines()[2:] if l.startswith("|")]
+		aR = [(int(x[3].split("/")[0]), int(x[3].split("/")[1]), x[0]) for x in aR if len(x) > 3 and "/" in x[3]]
+		if aR:
+			b = max(aR)
+			aTuto = '<div class="tile"><div class="label">Tutorials: steps right, best</div><div class="value">%d / %d</div><div class="note">%s</div></div>' % (b[0], b[1], html.escape(b[2]))
+	aTiles = ('<div class="tiles">' + aTuto + '%s%s<div class="tile"><div class="label">Models</div><div class="value">%d</div>'
 		'<div class="note">measured, %d waiting in the queue</div></div></div>') % (
-		tile("Plans exact, best latest result", aBest["plans"]), tile("Held-out, best latest result", aBest["heldout"]), aMeasured, aWaiting)
+		tile("Plans exact, best (old test set)", aBest["plans"]), tile("Held-out, best (old test set)", aBest["heldout"]), aMeasured, aWaiting)
 	# The results first, right after the introduction (the file keeps them after the method)
 	aParts = re.split(r'(?=<h2 id=")', aBody)
 	aRes = [x for x in aParts if x.startswith('<h2 id="results"')]
@@ -485,17 +561,30 @@ def write():
 		aParts.remove(aRes[0])
 		aParts.insert(1, aRes[0])
 		aBody = "".join(aParts)
-		aPage.nav.sort(key=lambda x: 0 if x[0] == "results" else 1)
-		k = [i for i, x in enumerate(aPage.nav) if x[2] == 2]
-		# The sub-sections of the results stay after it
-		aRes3 = [x for x in aPage.nav if x[2] == 3 and x[0] == "models-whose-decisions-are-drawn-not-ranked-with-the-others"]
+		# The sub-sections of the results (the models whose decisions are drawn, those optimized by a LoRA adapter...)
+		# go with it: the entries of level 3 that follow it in the file, up to the next section
+		aRes3 = []
+		aIn = False
+		for x in aPage.nav:
+			if x[2] == 2:
+				aIn = x[0] == "results"
+			elif aIn:
+				aRes3.append(x)
 		aPage.nav = [x for x in aPage.nav if x not in aRes3]
+		aPage.nav.sort(key=lambda x: 0 if x[0] == "results" else 1)
 		aPage.nav[1:1] = aRes3
 	aUpd = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(R.MODELS_MD)))
 	# The head of the page after the title
 	aBody = aBody.replace("</h1>", '</h1>\n<p class="updated">Made from MODELS.md (%s) by real/models_html.py.</p>\n%s' % (aUpd, aTiles), 1)
 	aNav = "".join('<a class="l%d" href="#%s">%s</a>' % (lv, i, html.escape(t)) for i, t, lv in aPage.nav)
-	aNav = aNav.replace('href="#results">Results</a>', 'href="#results">Results</a><a class="l3" href="#progress">Progress by version</a>', 1)
+	# The chart follows the main table of the benches before the tutorials: its entry after that section (obsolete as it)
+	aOld = [x for x in aPage.nav if x[1].startswith("The benches before")]
+	aEntry = '<a class="l3 obsolete" href="#progress">Progress by version (old test set)</a>'
+	if aOld:
+		aPrev = '<a class="l%d" href="#%s">%s</a>' % (aOld[0][2], aOld[0][0], html.escape(aOld[0][1]))
+		aNav = aNav.replace(aPrev, aPrev + aEntry, 1)
+	else:
+		aNav = aNav.replace('href="#results">Results</a>', 'href="#results">Results</a>' + aEntry, 1)
 	aHtml = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
 		'<title>%s</title><style>%s</style></head><body><div class="layout"><nav aria-label="Sections"><div class="brand">AI assistant models</div>%s'
 		'<input id="filter" type="search" placeholder="Filter the runs (Report per model)" aria-label="Filter the runs">'

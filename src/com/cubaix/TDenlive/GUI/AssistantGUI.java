@@ -1142,7 +1142,7 @@ public class AssistantGUI {
 	 * 4B 4 bits went to the generative rounds alone, which said "clip moved" without moving it): all of them, as the
 	 * regression bench measures them (the 8B: 77 / 96)
 	 */
-	static final java.util.Set<String> PLAN_MODELS = java.util.Set.of("2B", "4B", "8B");
+	static final java.util.Set<String> PLAN_MODELS = java.util.Set.of("2B", "4B", "8B", "Gemma4");
 
 	boolean planMode() {
 		Assistant aM = model;
@@ -1154,7 +1154,7 @@ public class AssistantGUI {
 			//Macros on the parts drawn by the application
 			"add_media", "select_media", "add_to_timeline", "select_clip", "add_processor", "go_to", "set_time",
 			"select_line", "add_line", "move_line", "save_project", "save_project_as", "open_project", "add_color_clip",
-			"add_background", "build_3d_model", "object", "edit_3d_model", "edit_3d_clip", "delete_clip", "undo", "redo",
+			"add_background", "build_3d_model", "object", "edit_3d_model", "build_shapes", "animate_shapes", "edit_3d_clip", "delete_clip", "undo", "redo",
 			//Gestures on the controls (by help key, or by id when the controls are listed)
 			"click", "double_click", "type", "select", "open_item", "check", "set_value", "key", "close_window", "wait",
 			//Not gestures
@@ -1860,7 +1860,16 @@ public class AssistantGUI {
 		aM.put("type", "actions");
 		aM.put("text", aKind != null ? aH.group(2).trim() : "");
 		if(aKind != null) {
-			i++;
+			//A step written on the line of ACTIONS itself ("ACTIONS build_shapes name=star", the 2B): a step, not the
+			//sentence (the clip of the shapes got its objects lost, the task sent to the executor: h1 of the tutorials)
+			String aRest = aH.group(2).trim();
+			if(aRest.matches("[a-z_]+\\s+\\w+=.*") && STEP_NAMES.contains(aRest.substring(0, aRest.indexOf(' ')))) {
+				aM.put("text", "");
+				aLines[i] = aRest;
+			}
+			else {
+				i++;
+			}
 		}
 		List<Object> aSteps = new ArrayList<Object>();
 		String aThen = null;
@@ -2031,7 +2040,7 @@ public class AssistantGUI {
 	 */
 	//Gestures on the parts drawn by the application: the same one in a later turn of a request is not done again
 	static final java.util.Set<String> MACROS = java.util.Set.of("add_media", "add_color_clip", "add_background",
-			"open_project", "save_project", "save_project_as", "add_to_timeline", "add_processor", "add_line", "move_line", "build_3d_model", "edit_3d_model", "edit_3d_clip", "delete_clip");
+			"open_project", "save_project", "save_project_as", "add_to_timeline", "add_processor", "add_line", "move_line", "build_3d_model", "edit_3d_model", "edit_3d_clip", "delete_clip", "build_shapes", "animate_shapes");
 
 	//At most so many steps in an answer (the prompt asks at most 12)
 	static final int MAX_STEPS = 12;

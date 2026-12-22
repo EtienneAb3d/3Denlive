@@ -60,7 +60,8 @@ public class StringUtils {
 
 	//Suffix of the work / HDR copies whose height goes in the name (the texture copy is always at the VHS height)
 	static final java.util.regex.Pattern SIZED_SUFFIX = java.util.regex.Pattern.compile("_3De_WorkCopy(HQ|HDR)[.]mp4$");
-	static final java.util.regex.Pattern HEIGHT_PART = java.util.regex.Pattern.compile("_([0-9]+)p(_3De_WorkCopy(HQ|HDR)[.]mp4)$");
+	//"_<height>p", then the images per second when they are not the 15 of the copies before 2.0.177 (fpsTag())
+	static final java.util.regex.Pattern HEIGHT_PART = java.util.regex.Pattern.compile("_([0-9]+)p([0-9.]*)(_3De_WorkCopy(HQ|HDR)[.]mp4)$");
 
 	/**
 	 * The work / HDR copy aCopy (path2workingcopy(), path2hdrcopy()) at the height aH: "_<aH>p" before its suffix, one
@@ -68,8 +69,36 @@ public class StringUtils {
 	 * before 1.16.50, is renamed with its height by VideoReader.checkWorkCopy())
 	 */
 	public static String sizedCopy(String aCopy,int aH) {
+		return sizedCopy(aCopy, aH, "");
+	}
+
+	/**
+	 * The same at aFpsTag images per second ("_576p30"; "": the 15 images per second of the monitor by default, or the
+	 * rate of a video slower than that, named as before: fpsTag()): one copy per rate too (the rate of the monitor,
+	 * TDConfig.monitorFps)
+	 */
+	public static String sizedCopy(String aCopy,int aH,String aFpsTag) {
 		java.util.regex.Matcher aM = SIZED_SUFFIX.matcher(aCopy);
-		return aM.find() ? aCopy.substring(0, aM.start())+"_"+aH+"p"+aCopy.substring(aM.start()) : aCopy;
+		return aM.find() ? aCopy.substring(0, aM.start())+"_"+aH+"p"+aFpsTag+aCopy.substring(aM.start()) : aCopy;
+	}
+
+	/**
+	 * The images per second aFps of a work copy as written in its name (up to 3 decimals: "30", "29.97"), "" when it is
+	 * the rate of the copies by default (aDefaultFps: 15, or the rate of a video slower than that)
+	 */
+	public static String fpsTag(double aFps,double aDefaultFps) {
+		if(Math.abs(aFps-aDefaultFps) < 0.0005) {
+			return "";
+		}
+		String aS = String.format(java.util.Locale.ROOT, "%.3f", aFps);
+		aS = aS.replaceFirst("0+$", "").replaceFirst("[.]$", "");
+		return aS;
+	}
+
+	/** The images per second in the name of a sized copy (sizedCopy()), "" for the rate by default or no height */
+	public static String copyFpsTag(String aCopy) {
+		java.util.regex.Matcher aM = HEIGHT_PART.matcher(new File(aCopy).getName());
+		return aM.find() ? aM.group(2) : "";
 	}
 
 	/** Height in the name of a sized copy (sizedCopy()), -1 for a copy without height */
@@ -99,7 +128,7 @@ public class StringUtils {
 		}
 		String aStem = aPrefix+aBase.getName().substring(0, aM.start());
 		String aSuffix = aBase.getName().substring(aM.start());
-		java.util.regex.Pattern aP = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(aStem)+"(_[0-9]+p)?"+java.util.regex.Pattern.quote(aSuffix));
+		java.util.regex.Pattern aP = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(aStem)+"(_[0-9]+p[0-9.]*)?"+java.util.regex.Pattern.quote(aSuffix));
 		File[] aFs = aDir.listFiles((d, n) -> aP.matcher(n).matches());
 		if(aFs != null) {
 			for(File aF : aFs) {
@@ -114,7 +143,7 @@ public class StringUtils {
 	/** The same copy (sized or not, copyHeight()) for the copy without height aOtherCopy: same height */
 	public static String sameSizeAs(File aSizedOrNot,String aOtherCopy) {
 		int aH = copyHeight(aSizedOrNot.getPath());
-		return aH < 0 ? aOtherCopy : sizedCopy(aOtherCopy, aH);
+		return aH < 0 ? aOtherCopy : sizedCopy(aOtherCopy, aH, copyFpsTag(aSizedOrNot.getPath()));
 	}
 
 	/**

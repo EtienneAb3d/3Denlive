@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 The world of the benches on the REAL application (run_real_bench.sh): the projects of projects.json as real .3De files with
-real medias, and the files of the disk the requests name (~/Videos/Ski.mp4, the projects Demo, Coaster, Mountain,
-Holidays, Demos/Remix...), so that the assistant sees the application as a user has it (window, thumbnails, film strips)
+real medias, and the files of the disk the requests name (~/Videos/Lac miroir alpin_2.mp4, the projects Corbier, Coaster,
+Mountain, Vienne, Demos/Remix...), so that the assistant sees the application as a user has it (window, thumbnails, film strips)
 and acts on it for real.
 
     tools/assistant_bench/real/make_world.py [-f]
@@ -28,7 +28,9 @@ if not os.path.exists(FFMPEG):
 FORCE = "-f" in sys.argv
 
 # The world of projects.json -> the folder of its project under ~/3Denlive (None: a new project, never saved)
-WORLDS = {"demo": "Demo", "trip": "Trip", "board": "Assistant", "library": "TestAssistant", "jasmine": "TestAssistant", "empty": None}
+WORLDS = {"demo": "Corbier", "trip": "Savoie", "board": "Assistant", "library": "TestAssistant", "jasmine": "TestAssistant", "empty": None,
+		  # The worlds of the training bench (cases_train.json, lora/make_train_cases.py): never those of the held-out
+		  "studio": "Studio", "album": "Album"}
 EMPTY_DIR = ".bench/Empty"
 
 W, H = 960, 540
@@ -138,6 +140,49 @@ def medias():
 		("dog.mp4", lambda p: clip_video(p, ski, 80, 8)),
 		("Heartbeat remix.mp4", lambda p: ff("-ss", "30", "-i", remix, "-map", "0", "-t", "20", "-c", "copy", p) if remix else clip_video(p, None, 0, 20)),
 		("Heartbeat original.webm", lambda p: ff("-ss", "30", "-i", heart, "-t", "20", "-c", "copy", p) if heart else clip_video(p, None, 0, 20, aCodec="vp9")),
+	]
+	# The medias of the plans / held-out / help worlds (2.0.180): the demos of the application under their ORIGINAL names,
+	# what the requests say of them is what they show (Corbier.jpg = a panorama of the ski resort, Surf.jpg = a
+	# snowboarder, the archive video of Le Corbier in black and white, the real roller coaster anaglyph in HLG...)
+	coaster = os.path.expanduser("~/3Denlive/Coaster/Coaster Kondaa Walibi HDR POV.webm")
+	coaster = coaster if os.path.exists(coaster) else None
+	lac = src("StereoMasque/Lac miroir alpin_2.mp4")
+	sleigh = src("AI-Anim-Inpainting/AI_20261113_115150.mp4")
+	voice = src("CorbierDoublage/Les 50 ans de la station du Corbier en Savoie - EN_2.wav")
+	# Demos of the web site not in ~/3Denlive/Demos (DemoTransparency, DemoFraming), copied there once
+	dl = os.path.join(OUT, "sources")
+	def extra(aRel):
+		aP = os.path.join(dl, aRel)
+		return aP if os.path.exists(aP) else None
+	clown, nyl, nyr = extra("ClownX.jpg"), extra("NY_L_0017.JPG"), extra("NY_R_0017.JPG")
+	todo += [
+		("Corbier.jpg", lambda p: image(p, corbier, 1920)),
+		("Surf.jpg", lambda p: image(p, surf, 1920)),
+		("Les 50 ans de la station du Corbier en Savoie.mp4", lambda p: clip_video(p, ski, 20, 20)),
+		("Inspired.mp3", lambda p: ff("-i", music, "-t", "30", "-c:a", "libmp3lame", "-b:a", "128k", p) if music else sound(p, None, 0, 30)),
+		("Lac miroir alpin_2.mp4", lambda p: shutil.copy2(lac, p) if lac else still_video(p, None, 5, aSbsRight="x")),
+		("Les 50 ans de la station du Corbier en Savoie - EN_2.wav", lambda p: sound(p, voice, 5, 12)),
+		("Coaster Kondaa Walibi HDR POV.webm", lambda p: ff("-ss", "30", "-i", coaster, "-t", "12", "-vf", "scale=1280:720:flags=lanczos,fps=25",
+			"-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-b:v", "3M", "-pix_fmt", "yuv444p10le",
+			"-color_primaries", "bt2020", "-color_trc", "arib-std-b67", "-colorspace", "bt2020nc", "-c:a", "libopus", "-b:a", "96k", p)
+			if coaster else clip_video(p, None, 0, 12, aCodec="vp9")),
+		("Coaster Kondaa Walibi HDR POV.png", lambda p: ff("-ss", "40", "-i", coaster, "-vf", "scale=1280:720", "-frames:v", "1", p) if coaster else anaglyph(p, vl, vr)),
+		("Jasmine Rae - Heartbeat.webm", lambda p: clip_video(p, heart, 30, 20, aCodec="vp9")),
+		("Jasmine Rae - Heartbeat remix.mp4", lambda p: ff("-ss", "30", "-i", remix, "-map", "0", "-t", "20", "-c", "copy", p) if remix else clip_video(p, None, 0, 20)),
+		("AI_20261113_115150.mp4", lambda p: shutil.copy2(sleigh, p) if sleigh else clip_video(p, None, 0, 5)),
+		("ClownX.jpg", lambda p: shutil.copy2(clown, p) if clown else still_video(p, None, 1)),
+		("NY_L_0017.JPG", lambda p: image(p, nyl, 1600)),
+		("NY_R_0017.JPG", lambda p: image(p, nyr, 1600)),
+		("Vienne2L_20201117_140643.jpg", lambda p: image(p, vl, 1920)),
+		("Vienne2R_20201117_140653.jpg", lambda p: image(p, vr, 1920)),
+		# The files of the tutorials (tutos/tutos.json), demos of the web site under their names and formats
+		("Corbier video 12s.mp4", lambda p: clip_video(p, ski, 20, 12)),
+		("LEFT.JPG", lambda p: image(p, extra("LEFT.JPG"), 1600)),
+		("RIGHT.JPG", lambda p: image(p, extra("RIGHT.JPG"), 1600)),
+		("GirlJump.jpg", lambda p: ff("-i", extra("GirlJump.jpg"), "-vf", "scale=-2:1440", "-frames:v", "1", p)),
+		("20240111_103226.jpg", lambda p: image(p, extra("20240111_103226.jpg"), 1920)),
+		("20170313-112836_islande__L0-R0.mpo", lambda p: shutil.copy2(extra("20170313-112836_islande__L0-R0.mpo"), p)),
+		("Ouroboros.mp3", lambda p: ff("-i", extra("Ouroboros.mp3"), "-t", "40", "-c:a", "libmp3lame", "-b:a", "128k", p)),
 	]
 	for aName, aMake in todo:
 		aP = os.path.join(MEDIA, aName)
@@ -282,6 +327,101 @@ STATUE_MODEL = """			<Model3D>
 """
 
 
+TITLE_MODEL = """			<Model3D>
+				<name>%s</name>
+				<target>0.0;0.5;0.0</target>
+				<yaw>20.0</yaw>
+				<pitch>10.0</pitch>
+				<distance>9.0</distance>
+				<fov>40.0</fov>
+				<depth>0.035</depth>
+				<spin>0.0</spin>
+				<lamp>0;0.0;50.0;6.0</lamp>
+				<lastId>1</lastId>
+				<Object3D>
+					<id>0</id>
+					<type>Text</type>
+					<pos>0.0;0.5;0.0</pos>
+					<rot>0.0;0.0;0.0</rot>
+					<scale>1.0;1.0;1.0</scale>
+					<color>16777215</color>
+					<text>%s</text>
+					<fontName>=Roboto</fontName>
+					<bold>true</bold>
+					<italic>false</italic>
+					<extrusion>0.2</extrusion>
+				</Object3D>
+			</Model3D>
+"""
+
+SNOWMAN_MODEL = """			<Model3D>
+				<name>%s</name>
+				<target>0.0;1.1;0.0</target>
+				<yaw>30.0</yaw>
+				<pitch>12.0</pitch>
+				<distance>6.5</distance>
+				<fov>40.0</fov>
+				<depth>0.035</depth>
+				<spin>0.0</spin>
+				<lamp>0;0.0;50.0;6.0</lamp>
+				<lastId>5</lastId>
+				<Object3D>
+					<id>5</id>
+					<type>Group</type>
+					<pos>0.0;0.0;0.0</pos>
+					<rot>0.0;0.0;0.0</rot>
+					<scale>1.0;1.0;1.0</scale>
+					<color>16777215</color>
+				</Object3D>
+				<Object3D>
+					<id>0</id>
+					<type>Sphere</type>
+					<parent>5</parent>
+					<pos>0.0;0.55;0.0</pos>
+					<rot>0.0;0.0;0.0</rot>
+					<scale>1.1;1.1;1.1</scale>
+					<color>16777215</color>
+				</Object3D>
+				<Object3D>
+					<id>1</id>
+					<type>Sphere</type>
+					<parent>5</parent>
+					<pos>0.0;1.45;0.0</pos>
+					<rot>0.0;0.0;0.0</rot>
+					<scale>0.8;0.8;0.8</scale>
+					<color>16777215</color>
+				</Object3D>
+				<Object3D>
+					<id>2</id>
+					<type>Sphere</type>
+					<parent>5</parent>
+					<pos>0.0;2.1;0.0</pos>
+					<rot>0.0;0.0;0.0</rot>
+					<scale>0.55;0.55;0.55</scale>
+					<color>16777215</color>
+				</Object3D>
+				<Object3D>
+					<id>3</id>
+					<type>Cone</type>
+					<parent>5</parent>
+					<pos>0.0;2.1;0.35</pos>
+					<rot>90.0;0.0;0.0</rot>
+					<scale>0.1;0.3;0.1</scale>
+					<color>16744448</color>
+				</Object3D>
+				<Object3D>
+					<id>4</id>
+					<type>Cylinder</type>
+					<parent>5</parent>
+					<pos>0.0;2.45;0.0</pos>
+					<rot>0.0;0.0;0.0</rot>
+					<scale>0.45;0.35;0.45</scale>
+					<color>2105376</color>
+				</Object3D>
+			</Model3D>
+"""
+
+
 def title_shapes(aText):
 	return ("\t\t\t<libName>%s</libName>\n\t\t\t<Shape>\n\t\t\t\t<id>0</id>\n\t\t\t\t<type>10</type>\n"
 			"\t\t\t\t<pts>0.25,0.40;0.75,0.40;0.75,0.60;0.25,0.60</pts>\n\t\t\t\t<filled>true</filled>\n\t\t\t\t<fillColor>-1</fillColor>\n"
@@ -338,6 +478,18 @@ MEDIA_DEFS = {
 	"Sea_sunset.mp4": ("movie", "Sea_sunset.mp4", 0),
 	"Heartbeat remix.mp4": ("movie", "Heartbeat remix.mp4", 0),
 	"Heartbeat original.webm": ("movie", "Heartbeat original.webm", 0),
+	# The worlds of the plans / held-out / help benches: original names of the demos
+	"Corbier.jpg": ("image", "Corbier.jpg", 0),
+	"Surf.jpg": ("image", "Surf.jpg", 0),
+	"Les 50 ans de la station du Corbier en Savoie.mp4": ("movie", "Les 50 ans de la station du Corbier en Savoie.mp4", 0),
+	"Inspired.mp3": ("audio", "Inspired.mp3", 0),
+	"Lac miroir alpin_2.mp4": ("movie", "Lac miroir alpin_2.mp4", 0),
+	"Les 50 ans de la station du Corbier en Savoie - EN_2.wav": ("audio", "Les 50 ans de la station du Corbier en Savoie - EN_2.wav", 0),
+	"Coaster Kondaa Walibi HDR POV.webm": ("movie", "Coaster Kondaa Walibi HDR POV.webm", 0, "\t\t\t<anaglyph>redCyan</anaglyph>\n"),
+	"Jasmine Rae - Heartbeat.webm": ("movie", "Jasmine Rae - Heartbeat.webm", 0),
+	"Jasmine Rae - Heartbeat remix.mp4": ("movie", "Jasmine Rae - Heartbeat remix.mp4", 0),
+	# A stereo pair of two files: "<left> / <right>"
+	"Vienne2L_20201117_140643.jpg": ("pair", "Vienne2L_20201117_140643.jpg", 0, "Vienne2R_20201117_140653.jpg"),
 }
 
 
@@ -356,10 +508,19 @@ def project(aDir, aName, aMedias, aLines, aClips):
 			aXml.append(base_media("Model3DMedia", u, 0, "null", "null", 5000, STATUE_MODEL))
 		elif aM == "Title":
 			aXml.append(base_media("ShapesMedia", u, 0, "null", "null", 5000, title_shapes("Title")))
+		elif aM == "Titre 3D":
+			aXml.append(base_media("Model3DMedia", u, 0, "null", "null", 5000, TITLE_MODEL % (enc(aM), enc("Le Corbier"))))
+		elif aM == "Bonhomme de neige":
+			aXml.append(base_media("Model3DMedia", u, 0, "null", "null", 5000, SNOWMAN_MODEL % enc(aM)))
 		else:
-			aKind, aFile, aStereo = MEDIA_DEFS[aM]
+			aDef = MEDIA_DEFS[aM]
+			aKind, aFile, aStereo = aDef[:3]
 			aSrc = os.path.join(MEDIA, aFile)
 			shutil.copy2(aSrc, os.path.join(aDir, aM))
+			if aKind == "pair":
+				shutil.copy2(os.path.join(MEDIA, aDef[3]), os.path.join(aDir, aDef[3]))
+				aXml.append(base_media("StereoImage", u, 0, aM, aDef[3], 5000))
+				continue
 			if aKind == "audio":
 				ms = duration_ms(aSrc)
 				aXml.append("\t\t<AudioMedia>\n\t\t\t<UID>%d</UID>\n\t\t\t<path>%s</path>\n\t\t\t<durationMS>%d</durationMS>\n\t\t</AudioMedia>\n" % (u, aM, ms))
@@ -368,7 +529,7 @@ def project(aDir, aName, aMedias, aLines, aClips):
 			else:
 				ms = duration_ms(aSrc)
 				aLong[aM] = ms
-				aXml.append(base_media("StereoMovie", u, aStereo, aM, aM, ms))
+				aXml.append(base_media("StereoMovie", u, aStereo, aM, aM, ms, aDef[3] if len(aDef) > 3 else ""))
 	aLineXml = []
 	for aL in aLines:
 		aIn = []
@@ -412,21 +573,35 @@ def main():
 			shutil.rmtree(aDir)
 		aName = aFolder or "Empty"
 		project(aDir, aName, [m["name"] for m in aP["medias"]], aP["lines"], aP["clips"])
-	# The projects of the disk (projects.json: Demo, Coaster, Mountain, Holidays)
-	shutil.copytree(os.path.join(OUT, "worlds", "demo"), os.path.join(TDE, "Demo"), copy_function=shutil.copy2)
-	project(os.path.join(TDE, "Coaster"), "Coaster", ["Coaster_SBS.mp4"], ["V1", "V2", "A1"],
-			[{"name": "Coaster_SBS.mp4", "line": "V1", "start": 0, "end": 10}])
-	project(os.path.join(TDE, "Mountain"), "Mountain", ["Mountain.jpg", "Color"], ["V1", "V2", "A1"],
-			[{"name": "Color", "line": "V1", "start": 0, "end": 5}, {"name": "Mountain.jpg", "line": "V2", "start": 0, "end": 5}])
-	project(os.path.join(TDE, "Holidays"), "Holidays", ["Sea_sunset.mp4", "Lake.jpg"], ["V1", "V2", "A1"],
-			[{"name": "Sea_sunset.mp4", "line": "V1", "start": 0, "end": 10}, {"name": "Lake.jpg", "line": "V1", "start": 10, "end": 15}])
-	# Demos/Remix: the remix (multi-track) used by its montage, the original video in its library only
-	project(os.path.join(TDE, "Demos", "Remix"), "Remix", ["Heartbeat remix.mp4", "Heartbeat original.webm"], ["V1", "V2", "A1"],
-			[{"name": "Heartbeat remix.mp4", "line": "V1", "start": 0, "end": 20}])
-	# The files of the disk the requests name (~ = the home of the run)
-	for aRel, aFile in [("Videos/Ski.mp4", "Ski.mp4"), ("Videos/Lac_SBS.mp4", "Lac_SBS.mp4"), ("Music/intro.mp3", "intro.mp3"),
-						("Bilder/rotcyan.png", "rotcyan.png"), ("Fotos/jardin.jpg", "jardin.jpg"), ("Video/gara.mp4", "gara.mp4"),
-						("Videos/rio_X.mp4", "rio_X.mp4"), ("v/left.mp4", "left.mp4"), ("v/right.mp4", "right.mp4"), ("v/dog.mp4", "dog.mp4")]:
+	# The projects of the disk (projects.json): Corbier (the world demo), Coaster (the real roller coaster anaglyph in
+	# HLG), Mountain (the photos of Le Corbier), Vienne (a stereo pair of a garden in Vienna), Demos/Remix (the remix
+	# its montage uses, the original video in its library only)
+	# Only the projects of the demos of the web site (3denlive.com/demos): Demos/Remix
+	project(os.path.join(TDE, "Demos", "Remix"), "Remix", ["Jasmine Rae - Heartbeat remix.mp4", "Jasmine Rae - Heartbeat.webm"], ["V1", "V2", "A1"],
+			[{"name": "Jasmine Rae - Heartbeat remix.mp4", "line": "V1", "start": 0, "end": 20}])
+	# The files of the disk the requests name (~ = the home of the run), under their original names
+	for aRel, aFile in [("Videos/Jasmine Rae - Heartbeat.webm", "Jasmine Rae - Heartbeat.webm"),
+						("Videos/Lac miroir alpin_2.mp4", "Lac miroir alpin_2.mp4"), ("Music/Inspired.mp3", "Inspired.mp3"),
+						("Bilder/Coaster Kondaa Walibi HDR POV.png", "Coaster Kondaa Walibi HDR POV.png"), ("Fotos/Surf.jpg", "Surf.jpg"),
+						("Video/AI_20261113_115150.mp4", "AI_20261113_115150.mp4"), ("Imagens/ClownX.jpg", "ClownX.jpg"),
+						("v/NY_L_0017.JPG", "NY_L_0017.JPG"), ("v/NY_R_0017.JPG", "NY_R_0017.JPG"),
+						("v/AI_20261113_115150.mp4", "AI_20261113_115150.mp4")]:
+		aP = os.path.join(HOME, aRel)
+		os.makedirs(os.path.dirname(aP), exist_ok=True)
+		shutil.copy2(os.path.join(MEDIA, aFile), aP)
+	# The files of the tutorials (tutos/tutos.json): the demos, under their original names and formats
+	for aRel, aFile in [("Videos/Les 50 ans de la station du Corbier en Savoie.mp4", "Corbier video 12s.mp4"),
+						("Photos/Surf.jpg", "Surf.jpg"), ("Photos/LEFT.JPG", "LEFT.JPG"), ("Photos/RIGHT.JPG", "RIGHT.JPG"),
+						("Photos/ClownX.jpg", "ClownX.jpg"), ("Photos/GirlJump.jpg", "GirlJump.jpg"),
+						("Photos/20240111_103226.jpg", "20240111_103226.jpg"),
+						("Photos/20170313-112836_islande__L0-R0.mpo", "20170313-112836_islande__L0-R0.mpo"),
+						("Music/Inspired.mp3", "Inspired.mp3"), ("Music/Ouroboros.mp3", "Ouroboros.mp3")]:
+		aP = os.path.join(HOME, aRel)
+		os.makedirs(os.path.dirname(aP), exist_ok=True)
+		shutil.copy2(os.path.join(MEDIA, aFile), aP)
+	# The files of the disk the training requests name (cases_train.json): copies of the medias, under other names
+	for aRel, aFile in [("Clips/mer.mp4", "Ski.mp4"), ("Photos/chateau.jpg", "jardin.jpg"), ("Sons/pluie.mp3", "intro.mp3"),
+						("3D/vallee_SBS.mp4", "Lac_SBS.mp4"), ("3D/pont_X.mp4", "rio_X.mp4"), ("Anaglyphes/tour.png", "rotcyan.png")]:
 		aP = os.path.join(HOME, aRel)
 		os.makedirs(os.path.dirname(aP), exist_ok=True)
 		shutil.copy2(os.path.join(MEDIA, aFile), aP)

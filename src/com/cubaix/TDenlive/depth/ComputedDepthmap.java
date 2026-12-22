@@ -142,6 +142,13 @@ public class ComputedDepthmap {
 	public static double[] mediaRange(Clip aC) {
 		double aS = Math.max(0, aC.mediaTimeD(aC.getStartTimeMS()));
 		double aE = aC.mediaTimeD(aC.getStartTimeMS()+aC.getDurationMS());
+		//Views shifted in time after the conversion (processors.ViewTimeShift): their images too
+		com.cubaix.TDenlive.processors.ViewTimeShift aVTS = aC.getViewTimeShift(true);
+		if(aVTS != null && aC.convertsBeforeShift()) {
+			double[] aReach = aVTS.reach();
+			aS = Math.max(0, aS-aReach[0]);
+			aE += aReach[1];
+		}
 		long aDur = aC.getMedia() == null ? -1 : aC.getMedia().getDurationMS();
 		if(aDur > 0) {
 			aE = Math.min(aE, aDur);

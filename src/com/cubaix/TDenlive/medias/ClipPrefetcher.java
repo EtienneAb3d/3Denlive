@@ -20,13 +20,14 @@ import java.util.concurrent.Executors;
  */
 public class ClipPrefetcher {
 	/**
-	 * The images of the feeding buffer (TDConfig.videoBuffer(), option of the settings) at the 15 fps of the work
-	 * copies: 200 ms for the 3 images by default
+	 * The images of the feeding buffer (TDConfig.videoBuffer(), option of the settings) at the rate of the monitor
+	 * (TDConfig.monitorPlayFps(), 15 fps by default): 200 ms for the 3 images by default
 	 */
 	public static long aheadMS(TimeLineStack aTLS) {
 		int aN = aTLS.tde != null && aTLS.tde.config != null ? aTLS.tde.config.videoBuffer()
 				: com.cubaix.TDenlive.TDConfig.VIDEO_BUFFER_DEFAULT;
-		return aN*1000L/15;
+		double aFps = aTLS.tde != null && aTLS.tde.config != null ? aTLS.tde.config.monitorPlayFps() : 15;
+		return Math.round(aN*1000/aFps);
 	}
 
 	//One thread: the preparations one after the other, never on the thread computing the montage
@@ -114,6 +115,10 @@ public class ClipPrefetcher {
 					}
 					continue;
 				}
+				//Its views at their times when they are shifted (ViewTimeShift)
+				com.cubaix.TDenlive.processors.ViewTimeShift.At aShift = aC.viewShiftAt(aC.startTimeMS);
+				//Converted before the shift (2D -> stereo): both views at the time of each view
+				boolean aConverted = aShift != null && aC.convertsBeforeShift();
 				for(Media aM : mediasOf(aC)) {
 					if(!(aM instanceof StereoMovie) || aM instanceof MontagePlaceholder
 							|| aBusy.contains(aM) || !aDone.add(aM)) {
@@ -122,7 +127,7 @@ public class ClipPrefetcher {
 					StereoMovie aSM = (StereoMovie)aM;
 					POOL.execute(() -> {
 						try {
-							aSM.prefetch(aProcessingMode, aMediaMS);
+							aSM.prefetch(aProcessingMode, aMediaMS, aShift, aConverted);
 						}
 						catch(Throwable t) {
 							t.printStackTrace(System.err);

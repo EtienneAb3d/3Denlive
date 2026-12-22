@@ -1,0 +1,3575 @@
+{
+ "about": "Each step of tutos.json in the other languages, same start state and plan: training of the LoRA adapters (make_tuto_train.py)",
+ "cases": [
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "save_project_as name=Montagne"
+   ],
+   "project": "empty",
+   "id": "f1_de",
+   "lng": "DE",
+   "request": "Erstelle ein neues Projekt Montagne",
+   "variantOf": "f1",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "save_project_as name=Montagne"
+   ],
+   "project": "empty",
+   "id": "f1_en",
+   "lng": "EN",
+   "request": "Create a new project Montagne",
+   "variantOf": "f1",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "save_project_as name=Montagne"
+   ],
+   "project": "empty",
+   "id": "f1_es",
+   "lng": "ES",
+   "request": "Crea un nuevo proyecto Montagne",
+   "variantOf": "f1",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "save_project_as name=Montagne"
+   ],
+   "project": "empty",
+   "id": "f1_it",
+   "lng": "IT",
+   "request": "Crea un nuovo progetto Montagne",
+   "variantOf": "f1",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "save_project_as name=Montagne"
+   ],
+   "project": "empty",
+   "id": "f1_pt",
+   "lng": "PT",
+   "request": "Cria um novo projeto Montagne",
+   "variantOf": "f1",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4",
+    "add_to_timeline name=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f1",
+   "id": "f2_de",
+   "lng": "DE",
+   "request": "Füge das Video ~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4 in die Zeitleiste ein",
+   "variantOf": "f2",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4",
+    "add_to_timeline name=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f1",
+   "id": "f2_es",
+   "lng": "ES",
+   "request": "Añade el vídeo ~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4 a la línea de tiempo",
+   "variantOf": "f2",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4",
+    "add_to_timeline name=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f1",
+   "id": "f2_fr",
+   "lng": "FR",
+   "request": "Ajoute la vidéo ~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4 dans la timeline",
+   "variantOf": "f2",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4",
+    "add_to_timeline name=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f1",
+   "id": "f2_it",
+   "lng": "IT",
+   "request": "Aggiungi il video ~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4 nella timeline",
+   "variantOf": "f2",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4",
+    "add_to_timeline name=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f1",
+   "id": "f2_pt",
+   "lng": "PT",
+   "request": "Adiciona o vídeo ~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4 na timeline",
+   "variantOf": "f2",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeIn text=00:00:01:00",
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeOut text=00:00:01:00"
+   ],
+   "after": "f2",
+   "id": "f3_en",
+   "lng": "EN",
+   "request": "Add a one-second fade-in and fade-out to the video",
+   "variantOf": "f3",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeIn text=00:00:01:00",
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeOut text=00:00:01:00"
+   ],
+   "after": "f2",
+   "id": "f3_es",
+   "lng": "ES",
+   "request": "Añade al vídeo un fundido de entrada y de salida de un segundo",
+   "variantOf": "f3",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeIn text=00:00:01:00",
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeOut text=00:00:01:00"
+   ],
+   "after": "f2",
+   "id": "f3_fr",
+   "lng": "FR",
+   "request": "Ajoute un fondu d'entrée et un fondu de sortie d'une seconde à la vidéo",
+   "variantOf": "f3",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeIn text=00:00:01:00",
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeOut text=00:00:01:00"
+   ],
+   "after": "f2",
+   "id": "f3_it",
+   "lng": "IT",
+   "request": "Aggiungi al video una dissolvenza in entrata e in uscita di un secondo",
+   "variantOf": "f3",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeIn text=00:00:01:00",
+    "select_clip name=Les 50 ans de la station du Corbier en Savoie.mp4 line=V1",
+    "type key=ClipFadeOut text=00:00:01:00"
+   ],
+   "after": "f2",
+   "id": "f3_pt",
+   "lng": "PT",
+   "request": "Adiciona ao vídeo um fundido de entrada e de saída de um segundo",
+   "variantOf": "f3",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_processor name=Depthmap clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f3",
+   "id": "f4_de",
+   "lng": "DE",
+   "request": "Wandle das Video in Stereo-3D um",
+   "variantOf": "f4",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_processor name=Depthmap clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f3",
+   "id": "f4_en",
+   "lng": "EN",
+   "request": "Convert the video to stereo 3D",
+   "variantOf": "f4",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_processor name=Depthmap clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f3",
+   "id": "f4_fr",
+   "lng": "FR",
+   "request": "Convertis la vidéo en 3D stéréo",
+   "variantOf": "f4",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_processor name=Depthmap clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f3",
+   "id": "f4_it",
+   "lng": "IT",
+   "request": "Converti il video in 3D stereo",
+   "variantOf": "f4",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_processor name=Depthmap clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "f3",
+   "id": "f4_pt",
+   "lng": "PT",
+   "request": "Converte o vídeo em 3D estéreo",
+   "variantOf": "f4",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=true",
+    "object shape=text text=Le Corbier",
+    "..."
+   ],
+   "after": "f4",
+   "id": "f5_de",
+   "lng": "DE",
+   "request": "Erstelle einen 3D-Titel „Le Corbier“ und füge ihn direkt nach dem Video in die Zeitleiste ein",
+   "variantOf": "f5",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=true",
+    "object shape=text text=Le Corbier",
+    "..."
+   ],
+   "after": "f4",
+   "id": "f5_en",
+   "lng": "EN",
+   "request": "Create a 3D title “Le Corbier” and add it to the time line right after the video",
+   "variantOf": "f5",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=true",
+    "object shape=text text=Le Corbier",
+    "..."
+   ],
+   "after": "f4",
+   "id": "f5_es",
+   "lng": "ES",
+   "request": "Crea un título 3D «Le Corbier» y añádelo a la línea de tiempo justo después del vídeo",
+   "variantOf": "f5",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=true",
+    "object shape=text text=Le Corbier",
+    "..."
+   ],
+   "after": "f4",
+   "id": "f5_fr",
+   "lng": "FR",
+   "request": "Crée un titre 3D « Le Corbier » et ajoute-le dans la timeline juste après la vidéo",
+   "variantOf": "f5",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=true",
+    "object shape=text text=Le Corbier",
+    "..."
+   ],
+   "after": "f4",
+   "id": "f5_pt",
+   "lng": "PT",
+   "request": "Cria um título 3D «Le Corbier» e adiciona-o na timeline logo a seguir ao vídeo",
+   "variantOf": "f5",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=y"
+   ],
+   "after": "f5",
+   "id": "f6_de",
+   "lng": "DE",
+   "request": "Lass den 3D-Titel sich während seines ganzen Clips um sich selbst drehen",
+   "variantOf": "f6",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=y"
+   ],
+   "after": "f5",
+   "id": "f6_en",
+   "lng": "EN",
+   "request": "Make the 3D title turn around itself during its whole clip",
+   "variantOf": "f6",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=y"
+   ],
+   "after": "f5",
+   "id": "f6_es",
+   "lng": "ES",
+   "request": "Haz que el título 3D gire sobre sí mismo durante todo su clip",
+   "variantOf": "f6",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=y"
+   ],
+   "after": "f5",
+   "id": "f6_fr",
+   "lng": "FR",
+   "request": "Fais tourner le titre 3D sur lui-même pendant toute la durée de son clip",
+   "variantOf": "f6",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=y"
+   ],
+   "after": "f5",
+   "id": "f6_it",
+   "lng": "IT",
+   "request": "Fai girare il titolo 3D su sé stesso per tutta la durata della sua clip",
+   "variantOf": "f6",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_background color=Black"
+   ],
+   "after": "f6",
+   "id": "f7_de",
+   "lng": "DE",
+   "request": "Füge unter der ganzen Montage einen schwarzen Hintergrund hinzu",
+   "variantOf": "f7",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_background color=Black"
+   ],
+   "after": "f6",
+   "id": "f7_en",
+   "lng": "EN",
+   "request": "Add a black background under the whole montage",
+   "variantOf": "f7",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_background color=Black"
+   ],
+   "after": "f6",
+   "id": "f7_es",
+   "lng": "ES",
+   "request": "Añade un fondo negro debajo de todo el montaje",
+   "variantOf": "f7",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_background color=Black"
+   ],
+   "after": "f6",
+   "id": "f7_it",
+   "lng": "IT",
+   "request": "Aggiungi uno sfondo nero sotto tutto il montaggio",
+   "variantOf": "f7",
+   "series": "first"
+  },
+  {
+   "group": "first",
+   "cat": "edit",
+   "expect": [
+    "add_background color=Black"
+   ],
+   "after": "f6",
+   "id": "f7_pt",
+   "lng": "PT",
+   "request": "Adiciona um fundo preto por baixo de toda a montagem",
+   "variantOf": "f7",
+   "series": "first"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorAdapter clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "select key=AdaptRedPreset item=Brown"
+   ],
+   "after": "f4",
+   "id": "i0_de",
+   "lng": "DE",
+   "request": "Passe die Rottöne des Pullovers für den Anaglyphen in Braun an",
+   "variantOf": "i0",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorAdapter clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "select key=AdaptRedPreset item=Brown"
+   ],
+   "after": "f4",
+   "id": "i0_es",
+   "lng": "ES",
+   "request": "Adapta los rojos del jersey a marrón para el anaglifo",
+   "variantOf": "i0",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorAdapter clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "select key=AdaptRedPreset item=Brown"
+   ],
+   "after": "f4",
+   "id": "i0_fr",
+   "lng": "FR",
+   "request": "Adapte les rouges du pull en marron pour l'anaglyphe",
+   "variantOf": "i0",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorAdapter clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "select key=AdaptRedPreset item=Brown"
+   ],
+   "after": "f4",
+   "id": "i0_it",
+   "lng": "IT",
+   "request": "Adatta i rossi del maglione al marrone per l'anaglifo",
+   "variantOf": "i0",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorAdapter clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "select key=AdaptRedPreset item=Brown"
+   ],
+   "after": "f4",
+   "id": "i0_pt",
+   "lng": "PT",
+   "request": "Adapta os vermelhos da camisola para castanho para o anáglifo",
+   "variantOf": "i0",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=BrightnessContrast clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Brightness value=500..1500"
+   ],
+   "after": "i0",
+   "id": "i1_en",
+   "lng": "EN",
+   "request": "Make the video a bit brighter",
+   "variantOf": "i1",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=BrightnessContrast clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Brightness value=500..1500"
+   ],
+   "after": "i0",
+   "id": "i1_es",
+   "lng": "ES",
+   "request": "Haz el vídeo un poco más luminoso",
+   "variantOf": "i1",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=BrightnessContrast clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Brightness value=500..1500"
+   ],
+   "after": "i0",
+   "id": "i1_fr",
+   "lng": "FR",
+   "request": "Rends la vidéo un peu plus lumineuse",
+   "variantOf": "i1",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=BrightnessContrast clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Brightness value=500..1500"
+   ],
+   "after": "i0",
+   "id": "i1_it",
+   "lng": "IT",
+   "request": "Rendi il video un po' più luminoso",
+   "variantOf": "i1",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=BrightnessContrast clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Brightness value=500..1500"
+   ],
+   "after": "i0",
+   "id": "i1_pt",
+   "lng": "PT",
+   "request": "Torna o vídeo um pouco mais luminoso",
+   "variantOf": "i1",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "...",
+    "set_value key=Contrast value=300..1200"
+   ],
+   "after": "i1",
+   "id": "i2_de",
+   "lng": "DE",
+   "request": "Gib dem Video mehr Kontrast",
+   "variantOf": "i2",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "...",
+    "set_value key=Contrast value=300..1200"
+   ],
+   "after": "i1",
+   "id": "i2_en",
+   "lng": "EN",
+   "request": "Give the video more contrast",
+   "variantOf": "i2",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "...",
+    "set_value key=Contrast value=300..1200"
+   ],
+   "after": "i1",
+   "id": "i2_fr",
+   "lng": "FR",
+   "request": "Donne plus de contraste à la vidéo",
+   "variantOf": "i2",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "...",
+    "set_value key=Contrast value=300..1200"
+   ],
+   "after": "i1",
+   "id": "i2_it",
+   "lng": "IT",
+   "request": "Dai più contrasto al video",
+   "variantOf": "i2",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "...",
+    "set_value key=Contrast value=300..1200"
+   ],
+   "after": "i1",
+   "id": "i2_pt",
+   "lng": "PT",
+   "request": "Dá mais contraste ao vídeo",
+   "variantOf": "i2",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Vignette clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "i2",
+   "id": "i3_de",
+   "lng": "DE",
+   "request": "Füge dem Video eine Vignette hinzu",
+   "variantOf": "i3",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Vignette clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "i2",
+   "id": "i3_en",
+   "lng": "EN",
+   "request": "Add a vignette to the video",
+   "variantOf": "i3",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Vignette clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "i2",
+   "id": "i3_es",
+   "lng": "ES",
+   "request": "Añade una viñeta al vídeo",
+   "variantOf": "i3",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Vignette clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "i2",
+   "id": "i3_fr",
+   "lng": "FR",
+   "request": "Ajoute un vignettage à la vidéo",
+   "variantOf": "i3",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Vignette clip=Les 50 ans de la station du Corbier en Savoie.mp4"
+   ],
+   "after": "i2",
+   "id": "i3_pt",
+   "lng": "PT",
+   "request": "Adiciona uma vinheta ao vídeo",
+   "variantOf": "i3",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Grain clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Grain_strength value=40..100"
+   ],
+   "after": "i3",
+   "id": "i4_de",
+   "lng": "DE",
+   "request": "Füge dem Video ein starkes, gut sichtbares Filmkorn hinzu",
+   "variantOf": "i4",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Grain clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Grain_strength value=40..100"
+   ],
+   "after": "i3",
+   "id": "i4_en",
+   "lng": "EN",
+   "request": "Add a strong, well visible film grain to the video",
+   "variantOf": "i4",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Grain clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Grain_strength value=40..100"
+   ],
+   "after": "i3",
+   "id": "i4_es",
+   "lng": "ES",
+   "request": "Añade al vídeo un grano de película fuerte y bien visible",
+   "variantOf": "i4",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Grain clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Grain_strength value=40..100"
+   ],
+   "after": "i3",
+   "id": "i4_fr",
+   "lng": "FR",
+   "request": "Ajoute un grain de film fort et bien visible à la vidéo",
+   "variantOf": "i4",
+   "series": "filters"
+  },
+  {
+   "group": "filters",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Grain clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Grain_strength value=40..100"
+   ],
+   "after": "i3",
+   "id": "i4_it",
+   "lng": "IT",
+   "request": "Aggiungi al video una grana di pellicola forte e ben visibile",
+   "variantOf": "i4",
+   "series": "filters"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "save_project_as name=Surf",
+    "add_media layout=2d path=~/Photos/Surf.jpg",
+    "add_to_timeline name=Surf.jpg"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "c1_en",
+   "lng": "EN",
+   "request": "Create the project Surf and add the photo ~/Photos/Surf.jpg to the time line",
+   "variantOf": "c1",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "save_project_as name=Surf",
+    "add_media layout=2d path=~/Photos/Surf.jpg",
+    "add_to_timeline name=Surf.jpg"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "c1_es",
+   "lng": "ES",
+   "request": "Crea el proyecto Surf y añade la foto ~/Photos/Surf.jpg a la línea de tiempo",
+   "variantOf": "c1",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "save_project_as name=Surf",
+    "add_media layout=2d path=~/Photos/Surf.jpg",
+    "add_to_timeline name=Surf.jpg"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "c1_fr",
+   "lng": "FR",
+   "request": "Crée le projet Surf et ajoute la photo ~/Photos/Surf.jpg dans la timeline",
+   "variantOf": "c1",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "save_project_as name=Surf",
+    "add_media layout=2d path=~/Photos/Surf.jpg",
+    "add_to_timeline name=Surf.jpg"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "c1_it",
+   "lng": "IT",
+   "request": "Crea il progetto Surf e aggiungi la foto ~/Photos/Surf.jpg nella timeline",
+   "variantOf": "c1",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "save_project_as name=Surf",
+    "add_media layout=2d path=~/Photos/Surf.jpg",
+    "add_to_timeline name=Surf.jpg"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "c1_pt",
+   "lng": "PT",
+   "request": "Cria o projeto Surf e adiciona a foto ~/Photos/Surf.jpg na timeline",
+   "variantOf": "c1",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorTemperature clip=Surf.jpg",
+    "set_value key=ColorTemperature_kelvin value=3500..6000"
+   ],
+   "after": "c1",
+   "id": "c2_de",
+   "lng": "DE",
+   "request": "Mach die Farben des Fotos wärmer",
+   "variantOf": "c2",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorTemperature clip=Surf.jpg",
+    "set_value key=ColorTemperature_kelvin value=3500..6000"
+   ],
+   "after": "c1",
+   "id": "c2_en",
+   "lng": "EN",
+   "request": "Make the colors of the photo warmer",
+   "variantOf": "c2",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorTemperature clip=Surf.jpg",
+    "set_value key=ColorTemperature_kelvin value=3500..6000"
+   ],
+   "after": "c1",
+   "id": "c2_fr",
+   "lng": "FR",
+   "request": "Rends les couleurs de la photo plus chaudes",
+   "variantOf": "c2",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorTemperature clip=Surf.jpg",
+    "set_value key=ColorTemperature_kelvin value=3500..6000"
+   ],
+   "after": "c1",
+   "id": "c2_it",
+   "lng": "IT",
+   "request": "Rendi più caldi i colori della foto",
+   "variantOf": "c2",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=ColorTemperature clip=Surf.jpg",
+    "set_value key=ColorTemperature_kelvin value=3500..6000"
+   ],
+   "after": "c1",
+   "id": "c2_pt",
+   "lng": "PT",
+   "request": "Torna as cores da foto mais quentes",
+   "variantOf": "c2",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=HueSaturation clip=Surf.jpg",
+    "set_value key=Saturation value=-600..-100"
+   ],
+   "after": "c2",
+   "id": "c3_de",
+   "lng": "DE",
+   "request": "Senke die Sättigung des Fotos ein wenig, damit die kräftigen Farben im Anaglyphen weniger stören",
+   "variantOf": "c3",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=HueSaturation clip=Surf.jpg",
+    "set_value key=Saturation value=-600..-100"
+   ],
+   "after": "c2",
+   "id": "c3_en",
+   "lng": "EN",
+   "request": "Lower the saturation of the photo a little, so that the bright colors disturb less in anaglyph",
+   "variantOf": "c3",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=HueSaturation clip=Surf.jpg",
+    "set_value key=Saturation value=-600..-100"
+   ],
+   "after": "c2",
+   "id": "c3_es",
+   "lng": "ES",
+   "request": "Baja un poco la saturación de la foto, para que los colores vivos molesten menos en anaglifo",
+   "variantOf": "c3",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=HueSaturation clip=Surf.jpg",
+    "set_value key=Saturation value=-600..-100"
+   ],
+   "after": "c2",
+   "id": "c3_fr",
+   "lng": "FR",
+   "request": "Baisse un peu la saturation de la photo, pour que les couleurs vives gênent moins en anaglyphe",
+   "variantOf": "c3",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=HueSaturation clip=Surf.jpg",
+    "set_value key=Saturation value=-600..-100"
+   ],
+   "after": "c2",
+   "id": "c3_pt",
+   "lng": "PT",
+   "request": "Baixa um pouco a saturação da foto, para que as cores vivas incomodem menos em anáglifo",
+   "variantOf": "c3",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Sharpen clip=Surf.jpg",
+    "set_value key=Sharpen_amount value=110..400"
+   ],
+   "after": "c3",
+   "id": "c4_de",
+   "lng": "DE",
+   "request": "Mach das Foto schärfer",
+   "variantOf": "c4",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Sharpen clip=Surf.jpg",
+    "set_value key=Sharpen_amount value=110..400"
+   ],
+   "after": "c3",
+   "id": "c4_en",
+   "lng": "EN",
+   "request": "Make the photo sharper",
+   "variantOf": "c4",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Sharpen clip=Surf.jpg",
+    "set_value key=Sharpen_amount value=110..400"
+   ],
+   "after": "c3",
+   "id": "c4_es",
+   "lng": "ES",
+   "request": "Haz la foto más nítida",
+   "variantOf": "c4",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Sharpen clip=Surf.jpg",
+    "set_value key=Sharpen_amount value=110..400"
+   ],
+   "after": "c3",
+   "id": "c4_fr",
+   "lng": "FR",
+   "request": "Rends la photo plus nette",
+   "variantOf": "c4",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Sharpen clip=Surf.jpg",
+    "set_value key=Sharpen_amount value=110..400"
+   ],
+   "after": "c3",
+   "id": "c4_it",
+   "lng": "IT",
+   "request": "Rendi la foto più nitida",
+   "variantOf": "c4",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Depthmap clip=Surf.jpg"
+   ],
+   "after": "c4",
+   "id": "c5_de",
+   "lng": "DE",
+   "request": "Wandle das Foto in 3D um",
+   "variantOf": "c5",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Depthmap clip=Surf.jpg"
+   ],
+   "after": "c4",
+   "id": "c5_en",
+   "lng": "EN",
+   "request": "Convert the photo to 3D",
+   "variantOf": "c5",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Depthmap clip=Surf.jpg"
+   ],
+   "after": "c4",
+   "id": "c5_es",
+   "lng": "ES",
+   "request": "Convierte la foto a 3D",
+   "variantOf": "c5",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Depthmap clip=Surf.jpg"
+   ],
+   "after": "c4",
+   "id": "c5_it",
+   "lng": "IT",
+   "request": "Converti la foto in 3D",
+   "variantOf": "c5",
+   "series": "photo"
+  },
+  {
+   "group": "photo",
+   "cat": "image",
+   "expect": [
+    "add_processor name=Depthmap clip=Surf.jpg"
+   ],
+   "after": "c4",
+   "id": "c5_pt",
+   "lng": "PT",
+   "request": "Converte a foto em 3D",
+   "variantOf": "c5",
+   "series": "photo"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_media layout=sound path=~/Music/Inspired.mp3",
+    "select_line line=A1",
+    "add_to_timeline name=Inspired.mp3"
+   ],
+   "after": "f7",
+   "id": "s1_de",
+   "lng": "DE",
+   "request": "Füge die Musik ~/Music/Inspired.mp3 auf der Audiospur hinzu",
+   "variantOf": "s1",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_media layout=sound path=~/Music/Inspired.mp3",
+    "select_line line=A1",
+    "add_to_timeline name=Inspired.mp3"
+   ],
+   "after": "f7",
+   "id": "s1_en",
+   "lng": "EN",
+   "request": "Add the music ~/Music/Inspired.mp3 on the audio line",
+   "variantOf": "s1",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_media layout=sound path=~/Music/Inspired.mp3",
+    "select_line line=A1",
+    "add_to_timeline name=Inspired.mp3"
+   ],
+   "after": "f7",
+   "id": "s1_fr",
+   "lng": "FR",
+   "request": "Ajoute la musique ~/Music/Inspired.mp3 sur la ligne audio",
+   "variantOf": "s1",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_media layout=sound path=~/Music/Inspired.mp3",
+    "select_line line=A1",
+    "add_to_timeline name=Inspired.mp3"
+   ],
+   "after": "f7",
+   "id": "s1_it",
+   "lng": "IT",
+   "request": "Aggiungi la musica ~/Music/Inspired.mp3 sulla traccia audio",
+   "variantOf": "s1",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_media layout=sound path=~/Music/Inspired.mp3",
+    "select_line line=A1",
+    "add_to_timeline name=Inspired.mp3"
+   ],
+   "after": "f7",
+   "id": "s1_pt",
+   "lng": "PT",
+   "request": "Adiciona a música ~/Music/Inspired.mp3 na linha de áudio",
+   "variantOf": "s1",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipDuration|ClipEndTime text=00:00:17:00"
+   ],
+   "after": "s1",
+   "id": "s1b_de",
+   "lng": "DE",
+   "request": "Kürze die Musik auf 17 Sekunden",
+   "variantOf": "s1b",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipDuration|ClipEndTime text=00:00:17:00"
+   ],
+   "after": "s1",
+   "id": "s1b_en",
+   "lng": "EN",
+   "request": "Shorten the music to 17 seconds",
+   "variantOf": "s1b",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipDuration|ClipEndTime text=00:00:17:00"
+   ],
+   "after": "s1",
+   "id": "s1b_es",
+   "lng": "ES",
+   "request": "Acorta la música a 17 segundos",
+   "variantOf": "s1b",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipDuration|ClipEndTime text=00:00:17:00"
+   ],
+   "after": "s1",
+   "id": "s1b_fr",
+   "lng": "FR",
+   "request": "Raccourcis la musique à 17 secondes",
+   "variantOf": "s1b",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipDuration|ClipEndTime text=00:00:17:00"
+   ],
+   "after": "s1",
+   "id": "s1b_pt",
+   "lng": "PT",
+   "request": "Encurta a música para 17 segundos",
+   "variantOf": "s1b",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Inspired.mp3",
+    "set_value key=Gain value=2000..9000"
+   ],
+   "after": "s1b",
+   "id": "s2_de",
+   "lng": "DE",
+   "request": "Mach die Musik etwas leiser",
+   "variantOf": "s2",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Inspired.mp3",
+    "set_value key=Gain value=2000..9000"
+   ],
+   "after": "s1b",
+   "id": "s2_en",
+   "lng": "EN",
+   "request": "Make the music a bit quieter",
+   "variantOf": "s2",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Inspired.mp3",
+    "set_value key=Gain value=2000..9000"
+   ],
+   "after": "s1b",
+   "id": "s2_es",
+   "lng": "ES",
+   "request": "Baja un poco la música",
+   "variantOf": "s2",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Inspired.mp3",
+    "set_value key=Gain value=2000..9000"
+   ],
+   "after": "s1b",
+   "id": "s2_fr",
+   "lng": "FR",
+   "request": "Baisse un peu la musique",
+   "variantOf": "s2",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Inspired.mp3",
+    "set_value key=Gain value=2000..9000"
+   ],
+   "after": "s1b",
+   "id": "s2_it",
+   "lng": "IT",
+   "request": "Abbassa un po' la musica",
+   "variantOf": "s2",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipFadeOut text=00:00:02:00"
+   ],
+   "after": "s2",
+   "id": "s3_de",
+   "lng": "DE",
+   "request": "Blende die Musik am Ende über 2 Sekunden aus",
+   "variantOf": "s3",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipFadeOut text=00:00:02:00"
+   ],
+   "after": "s2",
+   "id": "s3_en",
+   "lng": "EN",
+   "request": "Fade the music out over 2 seconds at its end",
+   "variantOf": "s3",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipFadeOut text=00:00:02:00"
+   ],
+   "after": "s2",
+   "id": "s3_es",
+   "lng": "ES",
+   "request": "Haz un fundido de salida de 2 segundos al final de la música",
+   "variantOf": "s3",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipFadeOut text=00:00:02:00"
+   ],
+   "after": "s2",
+   "id": "s3_it",
+   "lng": "IT",
+   "request": "Dissolvenza in uscita di 2 secondi alla fine della musica",
+   "variantOf": "s3",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "select_clip name=Inspired.mp3 line=A1",
+    "type key=ClipFadeOut text=00:00:02:00"
+   ],
+   "after": "s2",
+   "id": "s3_pt",
+   "lng": "PT",
+   "request": "Faz um fundido de saída de 2 segundos no fim da música",
+   "variantOf": "s3",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Gain value=0..0"
+   ],
+   "after": "s3",
+   "id": "s4_de",
+   "lng": "DE",
+   "request": "Schalte den Ton des Videos stumm",
+   "variantOf": "s4",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Gain value=0..0"
+   ],
+   "after": "s3",
+   "id": "s4_es",
+   "lng": "ES",
+   "request": "Silencia el sonido del vídeo",
+   "variantOf": "s4",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Gain value=0..0"
+   ],
+   "after": "s3",
+   "id": "s4_fr",
+   "lng": "FR",
+   "request": "Coupe le son de la vidéo",
+   "variantOf": "s4",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Gain value=0..0"
+   ],
+   "after": "s3",
+   "id": "s4_it",
+   "lng": "IT",
+   "request": "Togli l'audio del video",
+   "variantOf": "s4",
+   "series": "sound"
+  },
+  {
+   "group": "sound",
+   "cat": "sound",
+   "expect": [
+    "add_processor name=Volume clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=Gain value=0..0"
+   ],
+   "after": "s3",
+   "id": "s4_pt",
+   "lng": "PT",
+   "request": "Corta o som do vídeo",
+   "variantOf": "s4",
+   "series": "sound"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "save_project_as name=Gnomo",
+    "add_media layout=left_right path=~/Photos/LEFT.JPG right=~/Photos/RIGHT.JPG"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "p1_de",
+   "lng": "DE",
+   "request": "Erstelle das Projekt Gnomo und füge die zwei Fotos ~/Photos/LEFT.JPG und ~/Photos/RIGHT.JPG hinzu, eins pro Auge",
+   "variantOf": "p1",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "save_project_as name=Gnomo",
+    "add_media layout=left_right path=~/Photos/LEFT.JPG right=~/Photos/RIGHT.JPG"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "p1_en",
+   "lng": "EN",
+   "request": "Create the project Gnomo and add the two photos ~/Photos/LEFT.JPG and ~/Photos/RIGHT.JPG, one per eye",
+   "variantOf": "p1",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "save_project_as name=Gnomo",
+    "add_media layout=left_right path=~/Photos/LEFT.JPG right=~/Photos/RIGHT.JPG"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "p1_es",
+   "lng": "ES",
+   "request": "Crea el proyecto Gnomo y añade las dos fotos ~/Photos/LEFT.JPG y ~/Photos/RIGHT.JPG, una por ojo",
+   "variantOf": "p1",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "save_project_as name=Gnomo",
+    "add_media layout=left_right path=~/Photos/LEFT.JPG right=~/Photos/RIGHT.JPG"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "p1_fr",
+   "lng": "FR",
+   "request": "Crée le projet Gnomo et ajoute les deux photos ~/Photos/LEFT.JPG et ~/Photos/RIGHT.JPG, une par œil",
+   "variantOf": "p1",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "save_project_as name=Gnomo",
+    "add_media layout=left_right path=~/Photos/LEFT.JPG right=~/Photos/RIGHT.JPG"
+   ],
+   "project": "empty",
+   "conf": {
+    "outRatioName": "1M"
+   },
+   "id": "p1_pt",
+   "lng": "PT",
+   "request": "Cria o projeto Gnomo e adiciona as duas fotos ~/Photos/LEFT.JPG e ~/Photos/RIGHT.JPG, uma por olho",
+   "variantOf": "p1",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_to_timeline name=LEFT.JPG / RIGHT.JPG|LEFT.JPG"
+   ],
+   "after": "p1",
+   "id": "p2_de",
+   "lng": "DE",
+   "request": "Lege das Stereofoto in die Zeitleiste",
+   "variantOf": "p2",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_to_timeline name=LEFT.JPG / RIGHT.JPG|LEFT.JPG"
+   ],
+   "after": "p1",
+   "id": "p2_en",
+   "lng": "EN",
+   "request": "Put the stereo photo on the time line",
+   "variantOf": "p2",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_to_timeline name=LEFT.JPG / RIGHT.JPG|LEFT.JPG"
+   ],
+   "after": "p1",
+   "id": "p2_es",
+   "lng": "ES",
+   "request": "Pon la foto estéreo en la línea de tiempo",
+   "variantOf": "p2",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_to_timeline name=LEFT.JPG / RIGHT.JPG|LEFT.JPG"
+   ],
+   "after": "p1",
+   "id": "p2_fr",
+   "lng": "FR",
+   "request": "Mets la photo stéréo dans la timeline",
+   "variantOf": "p2",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_to_timeline name=LEFT.JPG / RIGHT.JPG|LEFT.JPG"
+   ],
+   "after": "p1",
+   "id": "p2_it",
+   "lng": "IT",
+   "request": "Metti la foto stereo nella timeline",
+   "variantOf": "p2",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Cropper clip=*",
+    "set_value key=CropLeftL value=200..1500",
+    "set_value key=CropLeftR value=200..1500",
+    "set_value key=CropRightL value=8500..9800",
+    "set_value key=CropRightR value=8500..9800",
+    "set_value key=CropTop value=8500..9800",
+    "set_value key=CropBottom value=200..1500"
+   ],
+   "after": "p2",
+   "id": "p3_de",
+   "lng": "DE",
+   "request": "Beschneide die Ränder des Fotos",
+   "variantOf": "p3",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Cropper clip=*",
+    "set_value key=CropLeftL value=200..1500",
+    "set_value key=CropLeftR value=200..1500",
+    "set_value key=CropRightL value=8500..9800",
+    "set_value key=CropRightR value=8500..9800",
+    "set_value key=CropTop value=8500..9800",
+    "set_value key=CropBottom value=200..1500"
+   ],
+   "after": "p2",
+   "id": "p3_en",
+   "lng": "EN",
+   "request": "Crop the edges of the photo",
+   "variantOf": "p3",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Cropper clip=*",
+    "set_value key=CropLeftL value=200..1500",
+    "set_value key=CropLeftR value=200..1500",
+    "set_value key=CropRightL value=8500..9800",
+    "set_value key=CropRightR value=8500..9800",
+    "set_value key=CropTop value=8500..9800",
+    "set_value key=CropBottom value=200..1500"
+   ],
+   "after": "p2",
+   "id": "p3_es",
+   "lng": "ES",
+   "request": "Recorta los bordes de la foto",
+   "variantOf": "p3",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Cropper clip=*",
+    "set_value key=CropLeftL value=200..1500",
+    "set_value key=CropLeftR value=200..1500",
+    "set_value key=CropRightL value=8500..9800",
+    "set_value key=CropRightR value=8500..9800",
+    "set_value key=CropTop value=8500..9800",
+    "set_value key=CropBottom value=200..1500"
+   ],
+   "after": "p2",
+   "id": "p3_it",
+   "lng": "IT",
+   "request": "Ritaglia i bordi della foto",
+   "variantOf": "p3",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Cropper clip=*",
+    "set_value key=CropLeftL value=200..1500",
+    "set_value key=CropLeftR value=200..1500",
+    "set_value key=CropRightL value=8500..9800",
+    "set_value key=CropRightR value=8500..9800",
+    "set_value key=CropTop value=8500..9800",
+    "set_value key=CropBottom value=200..1500"
+   ],
+   "after": "p2",
+   "id": "p3_pt",
+   "lng": "PT",
+   "request": "Recorta as margens da foto",
+   "variantOf": "p3",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=LEFT.JPG / RIGHT.JPG line=*",
+    "set_value key=AlignX value=-3000..-1"
+   ],
+   "after": "p3",
+   "id": "p4_de",
+   "lng": "DE",
+   "request": "Das Foto kommt zu weit aus dem Bildschirm, schiebe die Bildschirmebene zurück",
+   "variantOf": "p4",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=LEFT.JPG / RIGHT.JPG line=*",
+    "set_value key=AlignX value=-3000..-1"
+   ],
+   "after": "p3",
+   "id": "p4_es",
+   "lng": "ES",
+   "request": "La foto sale demasiado de la pantalla, retrasa el plano de la pantalla",
+   "variantOf": "p4",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=LEFT.JPG / RIGHT.JPG line=*",
+    "set_value key=AlignX value=-3000..-1"
+   ],
+   "after": "p3",
+   "id": "p4_fr",
+   "lng": "FR",
+   "request": "La photo sort trop de l'écran, recule le plan de l'écran",
+   "variantOf": "p4",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=LEFT.JPG / RIGHT.JPG line=*",
+    "set_value key=AlignX value=-3000..-1"
+   ],
+   "after": "p3",
+   "id": "p4_it",
+   "lng": "IT",
+   "request": "La foto esce troppo dallo schermo, arretra il piano dello schermo",
+   "variantOf": "p4",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=LEFT.JPG / RIGHT.JPG line=*",
+    "set_value key=AlignX value=-3000..-1"
+   ],
+   "after": "p3",
+   "id": "p4_pt",
+   "lng": "PT",
+   "request": "A foto sai demasiado do ecrã, recua o plano do ecrã",
+   "variantOf": "p4",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=crossed path=~/Photos/ClownX.jpg",
+    "...",
+    "add_to_timeline name=ClownX.jpg",
+    "..."
+   ],
+   "after": "p4",
+   "id": "p5_en",
+   "lng": "EN",
+   "request": "Add the crossed photo ~/Photos/ClownX.jpg after the gnome photo",
+   "variantOf": "p5",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=crossed path=~/Photos/ClownX.jpg",
+    "...",
+    "add_to_timeline name=ClownX.jpg",
+    "..."
+   ],
+   "after": "p4",
+   "id": "p5_es",
+   "lng": "ES",
+   "request": "Añade la foto cruzada ~/Photos/ClownX.jpg después de la foto del gnomo",
+   "variantOf": "p5",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=crossed path=~/Photos/ClownX.jpg",
+    "...",
+    "add_to_timeline name=ClownX.jpg",
+    "..."
+   ],
+   "after": "p4",
+   "id": "p5_fr",
+   "lng": "FR",
+   "request": "Ajoute la photo croisée ~/Photos/ClownX.jpg après la photo du gnome",
+   "variantOf": "p5",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=crossed path=~/Photos/ClownX.jpg",
+    "...",
+    "add_to_timeline name=ClownX.jpg",
+    "..."
+   ],
+   "after": "p4",
+   "id": "p5_it",
+   "lng": "IT",
+   "request": "Aggiungi la foto incrociata ~/Photos/ClownX.jpg dopo la foto dello gnomo",
+   "variantOf": "p5",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=crossed path=~/Photos/ClownX.jpg",
+    "...",
+    "add_to_timeline name=ClownX.jpg",
+    "..."
+   ],
+   "after": "p4",
+   "id": "p5_pt",
+   "lng": "PT",
+   "request": "Adiciona a foto cruzada ~/Photos/ClownX.jpg depois da foto do gnomo",
+   "variantOf": "p5",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=* path=~/Photos/20170313-112836_islande__L0-R0.mpo",
+    "...",
+    "add_to_timeline name=20170313-112836_islande__L0-R0.mpo",
+    "..."
+   ],
+   "after": "p5",
+   "id": "p6_de",
+   "lng": "DE",
+   "request": "Füge das MPO-Foto ~/Photos/20170313-112836_islande__L0-R0.mpo am Ende der Montage hinzu",
+   "variantOf": "p6",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=* path=~/Photos/20170313-112836_islande__L0-R0.mpo",
+    "...",
+    "add_to_timeline name=20170313-112836_islande__L0-R0.mpo",
+    "..."
+   ],
+   "after": "p5",
+   "id": "p6_en",
+   "lng": "EN",
+   "request": "Add the MPO photo ~/Photos/20170313-112836_islande__L0-R0.mpo at the end of the montage",
+   "variantOf": "p6",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=* path=~/Photos/20170313-112836_islande__L0-R0.mpo",
+    "...",
+    "add_to_timeline name=20170313-112836_islande__L0-R0.mpo",
+    "..."
+   ],
+   "after": "p5",
+   "id": "p6_fr",
+   "lng": "FR",
+   "request": "Ajoute la photo MPO ~/Photos/20170313-112836_islande__L0-R0.mpo à la fin du montage",
+   "variantOf": "p6",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=* path=~/Photos/20170313-112836_islande__L0-R0.mpo",
+    "...",
+    "add_to_timeline name=20170313-112836_islande__L0-R0.mpo",
+    "..."
+   ],
+   "after": "p5",
+   "id": "p6_it",
+   "lng": "IT",
+   "request": "Aggiungi la foto MPO ~/Photos/20170313-112836_islande__L0-R0.mpo alla fine del montaggio",
+   "variantOf": "p6",
+   "series": "stereo"
+  },
+  {
+   "group": "stereo",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=* path=~/Photos/20170313-112836_islande__L0-R0.mpo",
+    "...",
+    "add_to_timeline name=20170313-112836_islande__L0-R0.mpo",
+    "..."
+   ],
+   "after": "p5",
+   "id": "p6_pt",
+   "lng": "PT",
+   "request": "Adiciona a foto MPO ~/Photos/20170313-112836_islande__L0-R0.mpo no fim da montagem",
+   "variantOf": "p6",
+   "series": "stereo"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "save_project_as name=Logo",
+    "add_media layout=2d path=~/Photos/20240111_103226.jpg",
+    "add_to_timeline name=20240111_103226.jpg"
+   ],
+   "project": "empty",
+   "id": "d1_de",
+   "lng": "DE",
+   "request": "Erstelle das Projekt Logo und füge das Foto ~/Photos/20240111_103226.jpg in die Zeitleiste ein",
+   "variantOf": "d1",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "save_project_as name=Logo",
+    "add_media layout=2d path=~/Photos/20240111_103226.jpg",
+    "add_to_timeline name=20240111_103226.jpg"
+   ],
+   "project": "empty",
+   "id": "d1_en",
+   "lng": "EN",
+   "request": "Create the project Logo and add the photo ~/Photos/20240111_103226.jpg to the time line",
+   "variantOf": "d1",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "save_project_as name=Logo",
+    "add_media layout=2d path=~/Photos/20240111_103226.jpg",
+    "add_to_timeline name=20240111_103226.jpg"
+   ],
+   "project": "empty",
+   "id": "d1_es",
+   "lng": "ES",
+   "request": "Crea el proyecto Logo y añade la foto ~/Photos/20240111_103226.jpg a la línea de tiempo",
+   "variantOf": "d1",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "save_project_as name=Logo",
+    "add_media layout=2d path=~/Photos/20240111_103226.jpg",
+    "add_to_timeline name=20240111_103226.jpg"
+   ],
+   "project": "empty",
+   "id": "d1_fr",
+   "lng": "FR",
+   "request": "Crée le projet Logo et ajoute la photo ~/Photos/20240111_103226.jpg dans la timeline",
+   "variantOf": "d1",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "save_project_as name=Logo",
+    "add_media layout=2d path=~/Photos/20240111_103226.jpg",
+    "add_to_timeline name=20240111_103226.jpg"
+   ],
+   "project": "empty",
+   "id": "d1_it",
+   "lng": "IT",
+   "request": "Crea il progetto Logo e aggiungi la foto ~/Photos/20240111_103226.jpg nella timeline",
+   "variantOf": "d1",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Depthmap clip=20240111_103226.jpg"
+   ],
+   "after": "d1",
+   "id": "d1b_de",
+   "lng": "DE",
+   "request": "Wandle das Foto in Stereo-3D um",
+   "variantOf": "d1b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Depthmap clip=20240111_103226.jpg"
+   ],
+   "after": "d1",
+   "id": "d1b_en",
+   "lng": "EN",
+   "request": "Convert the photo to stereo 3D",
+   "variantOf": "d1b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Depthmap clip=20240111_103226.jpg"
+   ],
+   "after": "d1",
+   "id": "d1b_es",
+   "lng": "ES",
+   "request": "Convierte la foto a 3D estéreo",
+   "variantOf": "d1b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Depthmap clip=20240111_103226.jpg"
+   ],
+   "after": "d1",
+   "id": "d1b_it",
+   "lng": "IT",
+   "request": "Converti la foto in 3D stereo",
+   "variantOf": "d1b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Depthmap clip=20240111_103226.jpg"
+   ],
+   "after": "d1",
+   "id": "d1b_pt",
+   "lng": "PT",
+   "request": "Converte a foto em 3D estéreo",
+   "variantOf": "d1b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "d2_de",
+   "lng": "DE",
+   "request": "Erstelle einen 3D-Text 3Denlive, eingelassen in ein Holzbrett, und lege ihn auf die Spur V2, über das Foto",
+   "variantOf": "d2",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "d2_es",
+   "lng": "ES",
+   "request": "Crea un texto 3D 3Denlive incrustado en una tabla de madera y ponlo en la pista V2, encima de la foto",
+   "variantOf": "d2",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "d2_fr",
+   "lng": "FR",
+   "request": "Crée un texte 3D 3Denlive incrusté dans une planche de bois et mets-le sur la ligne V2, au-dessus de la photo",
+   "variantOf": "d2",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "d2_it",
+   "lng": "IT",
+   "request": "Crea un testo 3D 3Denlive incastonato in una tavola di legno e mettilo sulla traccia V2, sopra la foto",
+   "variantOf": "d2",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "d2_pt",
+   "lng": "PT",
+   "request": "Cria um texto 3D 3Denlive incrustado numa prancha de madeira e põe-no na linha V2, por cima da foto",
+   "variantOf": "d2",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "d2",
+   "id": "d3_en",
+   "lng": "EN",
+   "request": "Make the logo turn all the time",
+   "variantOf": "d3",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "d2",
+   "id": "d3_es",
+   "lng": "ES",
+   "request": "Haz girar el logo sin parar",
+   "variantOf": "d3",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "d2",
+   "id": "d3_fr",
+   "lng": "FR",
+   "request": "Fais tourner le logo en permanence",
+   "variantOf": "d3",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "d2",
+   "id": "d3_it",
+   "lng": "IT",
+   "request": "Fai girare il logo di continuo",
+   "variantOf": "d3",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "d2",
+   "id": "d3_pt",
+   "lng": "PT",
+   "request": "Faz o logótipo girar continuamente",
+   "variantOf": "d3",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Brushed aluminum|Brushed aluminium*"
+   ],
+   "after": "d3",
+   "id": "d4_de",
+   "lng": "DE",
+   "request": "Gib dem 3D-Text eine Textur aus gebürstetem Aluminium",
+   "variantOf": "d4",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Brushed aluminum|Brushed aluminium*"
+   ],
+   "after": "d3",
+   "id": "d4_en",
+   "lng": "EN",
+   "request": "Put a brushed aluminum texture on the 3D text",
+   "variantOf": "d4",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Brushed aluminum|Brushed aluminium*"
+   ],
+   "after": "d3",
+   "id": "d4_fr",
+   "lng": "FR",
+   "request": "Mets une texture d'alu brossé sur le texte 3D",
+   "variantOf": "d4",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Brushed aluminum|Brushed aluminium*"
+   ],
+   "after": "d3",
+   "id": "d4_it",
+   "lng": "IT",
+   "request": "Metti una texture di alluminio spazzolato sul testo 3D",
+   "variantOf": "d4",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Brushed aluminum|Brushed aluminium*"
+   ],
+   "after": "d3",
+   "id": "d4_pt",
+   "lng": "PT",
+   "request": "Põe uma textura de alumínio escovado no texto 3D",
+   "variantOf": "d4",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=20240111_103226.jpg"
+   ],
+   "after": "d4",
+   "id": "d4b_de",
+   "lng": "DE",
+   "request": "Lege das Foto 20240111_103226.jpg als Textur auf das Brett des Logos",
+   "variantOf": "d4b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=20240111_103226.jpg"
+   ],
+   "after": "d4",
+   "id": "d4b_en",
+   "lng": "EN",
+   "request": "Put the photo 20240111_103226.jpg as the texture of the board of the logo",
+   "variantOf": "d4b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=20240111_103226.jpg"
+   ],
+   "after": "d4",
+   "id": "d4b_es",
+   "lng": "ES",
+   "request": "Pon la foto 20240111_103226.jpg como textura en la tabla del logo",
+   "variantOf": "d4b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=20240111_103226.jpg"
+   ],
+   "after": "d4",
+   "id": "d4b_fr",
+   "lng": "FR",
+   "request": "Mets la photo 20240111_103226.jpg comme texture sur la planche du logo",
+   "variantOf": "d4b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=20240111_103226.jpg"
+   ],
+   "after": "d4",
+   "id": "d4b_pt",
+   "lng": "PT",
+   "request": "Põe a foto 20240111_103226.jpg como textura na prancha do logótipo",
+   "variantOf": "d4b",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=sound path=~/Music/Ouroboros.mp3",
+    "...",
+    "add_to_timeline name=Ouroboros.mp3"
+   ],
+   "after": "d4b",
+   "id": "d5_de",
+   "lng": "DE",
+   "request": "Füge die Musik ~/Music/Ouroboros.mp3 in die Zeitleiste ein",
+   "variantOf": "d5",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=sound path=~/Music/Ouroboros.mp3",
+    "...",
+    "add_to_timeline name=Ouroboros.mp3"
+   ],
+   "after": "d4b",
+   "id": "d5_en",
+   "lng": "EN",
+   "request": "Add the music ~/Music/Ouroboros.mp3 to the time line",
+   "variantOf": "d5",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=sound path=~/Music/Ouroboros.mp3",
+    "...",
+    "add_to_timeline name=Ouroboros.mp3"
+   ],
+   "after": "d4b",
+   "id": "d5_es",
+   "lng": "ES",
+   "request": "Añade la música ~/Music/Ouroboros.mp3 a la línea de tiempo",
+   "variantOf": "d5",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=sound path=~/Music/Ouroboros.mp3",
+    "...",
+    "add_to_timeline name=Ouroboros.mp3"
+   ],
+   "after": "d4b",
+   "id": "d5_fr",
+   "lng": "FR",
+   "request": "Ajoute la musique ~/Music/Ouroboros.mp3 dans la timeline",
+   "variantOf": "d5",
+   "series": "model3d"
+  },
+  {
+   "group": "model3d",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=sound path=~/Music/Ouroboros.mp3",
+    "...",
+    "add_to_timeline name=Ouroboros.mp3"
+   ],
+   "after": "d4b",
+   "id": "d5_it",
+   "lng": "IT",
+   "request": "Aggiungi la musica ~/Music/Ouroboros.mp3 nella timeline",
+   "variantOf": "d5",
+   "series": "model3d"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "t1_de",
+   "lng": "DE",
+   "request": "Erstelle einen 3D-Würfel und lege ihn auf die Spur V2, über das Foto",
+   "variantOf": "t1",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "t1_en",
+   "lng": "EN",
+   "request": "Create a 3D cube and put it on the line V2, above the photo",
+   "variantOf": "t1",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "t1_es",
+   "lng": "ES",
+   "request": "Crea un cubo 3D y ponlo en la pista V2, encima de la foto",
+   "variantOf": "t1",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "t1_it",
+   "lng": "IT",
+   "request": "Crea un cubo 3D e mettilo sulla traccia V2, sopra la foto",
+   "variantOf": "t1",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "build_3d_model name=* add_to_timeline=*",
+    "..."
+   ],
+   "after": "d1b",
+   "id": "t1_pt",
+   "lng": "PT",
+   "request": "Cria um cubo 3D e põe-no na linha V2, por cima da foto",
+   "variantOf": "t1",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Lac miroir alpin_2.mp4"
+   ],
+   "after": "t1",
+   "id": "t2_de",
+   "lng": "DE",
+   "request": "Füge das Video ~/Videos/Lac miroir alpin_2.mp4 der Medienliste hinzu",
+   "variantOf": "t2",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Lac miroir alpin_2.mp4"
+   ],
+   "after": "t1",
+   "id": "t2_es",
+   "lng": "ES",
+   "request": "Añade el vídeo ~/Videos/Lac miroir alpin_2.mp4 a la biblioteca",
+   "variantOf": "t2",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Lac miroir alpin_2.mp4"
+   ],
+   "after": "t1",
+   "id": "t2_fr",
+   "lng": "FR",
+   "request": "Ajoute la vidéo ~/Videos/Lac miroir alpin_2.mp4 à la bibliothèque",
+   "variantOf": "t2",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Lac miroir alpin_2.mp4"
+   ],
+   "after": "t1",
+   "id": "t2_it",
+   "lng": "IT",
+   "request": "Aggiungi il video ~/Videos/Lac miroir alpin_2.mp4 alla libreria",
+   "variantOf": "t2",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "add_media layout=2d path=~/Videos/Lac miroir alpin_2.mp4"
+   ],
+   "after": "t1",
+   "id": "t2_pt",
+   "lng": "PT",
+   "request": "Adiciona o vídeo ~/Videos/Lac miroir alpin_2.mp4 à biblioteca",
+   "variantOf": "t2",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Lac miroir alpin_2.mp4"
+   ],
+   "after": "t2",
+   "id": "t3_en",
+   "lng": "EN",
+   "request": "Put the video of the lake as the texture of the cube",
+   "variantOf": "t3",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Lac miroir alpin_2.mp4"
+   ],
+   "after": "t2",
+   "id": "t3_es",
+   "lng": "ES",
+   "request": "Pon el vídeo del lago como textura del cubo",
+   "variantOf": "t3",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Lac miroir alpin_2.mp4"
+   ],
+   "after": "t2",
+   "id": "t3_fr",
+   "lng": "FR",
+   "request": "Mets la vidéo du lac comme texture sur le cube",
+   "variantOf": "t3",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Lac miroir alpin_2.mp4"
+   ],
+   "after": "t2",
+   "id": "t3_it",
+   "lng": "IT",
+   "request": "Metti il video del lago come texture del cubo",
+   "variantOf": "t3",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* target=* texture=Lac miroir alpin_2.mp4"
+   ],
+   "after": "t2",
+   "id": "t3_pt",
+   "lng": "PT",
+   "request": "Põe o vídeo do lago como textura do cubo",
+   "variantOf": "t3",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "t3",
+   "id": "t4_de",
+   "lng": "DE",
+   "request": "Lass den Würfel ständig drehen",
+   "variantOf": "t4",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "t3",
+   "id": "t4_en",
+   "lng": "EN",
+   "request": "Make the cube turn all the time",
+   "variantOf": "t4",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "t3",
+   "id": "t4_fr",
+   "lng": "FR",
+   "request": "Fais tourner le cube en permanence",
+   "variantOf": "t4",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "t3",
+   "id": "t4_it",
+   "lng": "IT",
+   "request": "Fai girare il cubo di continuo",
+   "variantOf": "t4",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_model name=* spin=*"
+   ],
+   "after": "t3",
+   "id": "t4_pt",
+   "lng": "PT",
+   "request": "Faz o cubo girar sem parar",
+   "variantOf": "t4",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "t4",
+   "id": "t5_de",
+   "lng": "DE",
+   "request": "Lass den Würfel während seines Clips einen Salto machen",
+   "variantOf": "t5",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "t4",
+   "id": "t5_en",
+   "lng": "EN",
+   "request": "Make the cube do a somersault during its clip",
+   "variantOf": "t5",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "t4",
+   "id": "t5_es",
+   "lng": "ES",
+   "request": "Haz que el cubo dé un salto mortal durante su clip",
+   "variantOf": "t5",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "t4",
+   "id": "t5_fr",
+   "lng": "FR",
+   "request": "Fais faire un salto au cube pendant son clip",
+   "variantOf": "t5",
+   "series": "textured"
+  },
+  {
+   "group": "textured",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "t4",
+   "id": "t5_pt",
+   "lng": "PT",
+   "request": "Faz o cubo dar um salto mortal durante o seu clip",
+   "variantOf": "t5",
+   "series": "textured"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "build_shapes name=* add_to_timeline=false",
+    "...",
+    "add_to_timeline name=*"
+   ],
+   "after": "f7",
+   "id": "h1_de",
+   "lng": "DE",
+   "request": "Zeichne einen gelben Stern links im Bild und den 2D-Text „Bienvenue“ in Weiß oben, auf einer neuen Spur über allem",
+   "variantOf": "h1",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "build_shapes name=* add_to_timeline=false",
+    "...",
+    "add_to_timeline name=*"
+   ],
+   "after": "f7",
+   "id": "h1_es",
+   "lng": "ES",
+   "request": "Dibuja una estrella amarilla a la izquierda de la imagen y el texto 2D «Bienvenue» en blanco arriba, en una nueva pista encima de todo",
+   "variantOf": "h1",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "build_shapes name=* add_to_timeline=false",
+    "...",
+    "add_to_timeline name=*"
+   ],
+   "after": "f7",
+   "id": "h1_fr",
+   "lng": "FR",
+   "request": "Dessine une étoile jaune à gauche de l'image et le texte 2D « Bienvenue » en blanc en haut, sur une nouvelle ligne au-dessus de tout",
+   "variantOf": "h1",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "build_shapes name=* add_to_timeline=false",
+    "...",
+    "add_to_timeline name=*"
+   ],
+   "after": "f7",
+   "id": "h1_it",
+   "lng": "IT",
+   "request": "Disegna una stella gialla a sinistra dell'immagine e il testo 2D «Bienvenue» in bianco in alto, su una nuova traccia sopra tutto",
+   "variantOf": "h1",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "build_shapes name=* add_to_timeline=false",
+    "...",
+    "add_to_timeline name=*"
+   ],
+   "after": "f7",
+   "id": "h1_pt",
+   "lng": "PT",
+   "request": "Desenha uma estrela amarela à esquerda da imagem e o texto 2D «Bienvenue» em branco em cima, numa nova linha por cima de tudo",
+   "variantOf": "h1",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "animate_shapes clip=* shape=* at=start x=0..0.35",
+    "animate_shapes clip=* shape=* at=end x=0.65..1"
+   ],
+   "after": "h1",
+   "id": "h2_en",
+   "lng": "EN",
+   "request": "Make the star cross the image, from left to right, during its clip",
+   "variantOf": "h2",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "animate_shapes clip=* shape=* at=start x=0..0.35",
+    "animate_shapes clip=* shape=* at=end x=0.65..1"
+   ],
+   "after": "h1",
+   "id": "h2_es",
+   "lng": "ES",
+   "request": "Haz que la estrella cruce la imagen, de izquierda a derecha, durante su clip",
+   "variantOf": "h2",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "animate_shapes clip=* shape=* at=start x=0..0.35",
+    "animate_shapes clip=* shape=* at=end x=0.65..1"
+   ],
+   "after": "h1",
+   "id": "h2_fr",
+   "lng": "FR",
+   "request": "Fais traverser l'image à l'étoile, de gauche à droite, pendant son clip",
+   "variantOf": "h2",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "animate_shapes clip=* shape=* at=start x=0..0.35",
+    "animate_shapes clip=* shape=* at=end x=0.65..1"
+   ],
+   "after": "h1",
+   "id": "h2_it",
+   "lng": "IT",
+   "request": "Fai attraversare l'immagine alla stella, da sinistra a destra, durante la sua clip",
+   "variantOf": "h2",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "animate_shapes clip=* shape=* at=start x=0..0.35",
+    "animate_shapes clip=* shape=* at=end x=0.65..1"
+   ],
+   "after": "h1",
+   "id": "h2_pt",
+   "lng": "PT",
+   "request": "Faz a estrela atravessar a imagem, da esquerda para a direita, durante o seu clip",
+   "variantOf": "h2",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end depth=-100..-0.1",
+    "..."
+   ],
+   "after": "h2",
+   "id": "h3_de",
+   "lng": "DE",
+   "request": "Lass den Text Bienvenue am Ende des Clips auf den Zuschauer zukommen",
+   "variantOf": "h3",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end depth=-100..-0.1",
+    "..."
+   ],
+   "after": "h2",
+   "id": "h3_en",
+   "lng": "EN",
+   "request": "Make the text Bienvenue come toward the viewer at the end of the clip",
+   "variantOf": "h3",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end depth=-100..-0.1",
+    "..."
+   ],
+   "after": "h2",
+   "id": "h3_fr",
+   "lng": "FR",
+   "request": "Fais venir le texte Bienvenue vers le spectateur à la fin du clip",
+   "variantOf": "h3",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end depth=-100..-0.1",
+    "..."
+   ],
+   "after": "h2",
+   "id": "h3_it",
+   "lng": "IT",
+   "request": "Fai venire il testo Bienvenue verso lo spettatore alla fine della clip",
+   "variantOf": "h3",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end depth=-100..-0.1",
+    "..."
+   ],
+   "after": "h2",
+   "id": "h3_pt",
+   "lng": "PT",
+   "request": "Faz o texto Bienvenue vir em direção ao espectador no fim do clip",
+   "variantOf": "h3",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end color=*",
+    "..."
+   ],
+   "after": "h3",
+   "id": "h4_de",
+   "lng": "DE",
+   "request": "Lass den Text Bienvenue am Ende des Clips rot werden",
+   "variantOf": "h4",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end color=*",
+    "..."
+   ],
+   "after": "h3",
+   "id": "h4_en",
+   "lng": "EN",
+   "request": "Make the text Bienvenue turn red at the end of the clip",
+   "variantOf": "h4",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end color=*",
+    "..."
+   ],
+   "after": "h3",
+   "id": "h4_es",
+   "lng": "ES",
+   "request": "Haz que el texto Bienvenue se vuelva rojo al final del clip",
+   "variantOf": "h4",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end color=*",
+    "..."
+   ],
+   "after": "h3",
+   "id": "h4_fr",
+   "lng": "FR",
+   "request": "Fais passer le texte Bienvenue au rouge à la fin du clip",
+   "variantOf": "h4",
+   "series": "shapes"
+  },
+  {
+   "group": "shapes",
+   "cat": "3d",
+   "expect": [
+    "...",
+    "animate_shapes clip=* shape=* at=end color=*",
+    "..."
+   ],
+   "after": "h3",
+   "id": "h4_pt",
+   "lng": "PT",
+   "request": "Faz o texto Bienvenue ficar vermelho no fim do clip",
+   "variantOf": "h4",
+   "series": "shapes"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "d2",
+   "id": "a1_en",
+   "lng": "EN",
+   "request": "Make the logo do a somersault during its clip",
+   "variantOf": "a1",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "d2",
+   "id": "a1_es",
+   "lng": "ES",
+   "request": "Haz que el logo dé un salto mortal durante su clip",
+   "variantOf": "a1",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "d2",
+   "id": "a1_fr",
+   "lng": "FR",
+   "request": "Fais faire un salto au logo pendant son clip",
+   "variantOf": "a1",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "d2",
+   "id": "a1_it",
+   "lng": "IT",
+   "request": "Fai fare una capriola al logo durante la sua clip",
+   "variantOf": "a1",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "edit_3d_clip clip=* rotate=360 axis=x"
+   ],
+   "after": "d2",
+   "id": "a1_pt",
+   "lng": "PT",
+   "request": "Faz o logótipo dar um salto mortal durante o seu clip",
+   "variantOf": "a1",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "executor"
+   ],
+   "after": "f7",
+   "id": "a2_de",
+   "lng": "DE",
+   "request": "Lass den 3D-Titel in der Mitte seines Clips auf den Zuschauer zukommen",
+   "variantOf": "a2",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "executor"
+   ],
+   "after": "f7",
+   "id": "a2_en",
+   "lng": "EN",
+   "request": "Bring the 3D title toward the viewer in the middle of its clip",
+   "variantOf": "a2",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "executor"
+   ],
+   "after": "f7",
+   "id": "a2_fr",
+   "lng": "FR",
+   "request": "Fais venir le titre 3D vers le spectateur au milieu de son clip",
+   "variantOf": "a2",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "executor"
+   ],
+   "after": "f7",
+   "id": "a2_it",
+   "lng": "IT",
+   "request": "Fai venire il titolo 3D verso lo spettatore a metà della sua clip",
+   "variantOf": "a2",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "executor"
+   ],
+   "after": "f7",
+   "id": "a2_pt",
+   "lng": "PT",
+   "request": "Faz o título 3D vir em direção ao espectador a meio do seu clip",
+   "variantOf": "a2",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Placer clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=PlaceS value=-10000..-1",
+    "...",
+    "set_value key=PlaceX value=-10000..-1",
+    "set_value key=PlaceY value=1..10000"
+   ],
+   "after": "f7",
+   "id": "a3_de",
+   "lng": "DE",
+   "request": "Mach das Video kleiner und setze es in die obere linke Ecke",
+   "variantOf": "a3",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Placer clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=PlaceS value=-10000..-1",
+    "...",
+    "set_value key=PlaceX value=-10000..-1",
+    "set_value key=PlaceY value=1..10000"
+   ],
+   "after": "f7",
+   "id": "a3_en",
+   "lng": "EN",
+   "request": "Make the video smaller and place it in the top left corner",
+   "variantOf": "a3",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Placer clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=PlaceS value=-10000..-1",
+    "...",
+    "set_value key=PlaceX value=-10000..-1",
+    "set_value key=PlaceY value=1..10000"
+   ],
+   "after": "f7",
+   "id": "a3_es",
+   "lng": "ES",
+   "request": "Haz el vídeo más pequeño y colócalo en la esquina superior izquierda",
+   "variantOf": "a3",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Placer clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=PlaceS value=-10000..-1",
+    "...",
+    "set_value key=PlaceX value=-10000..-1",
+    "set_value key=PlaceY value=1..10000"
+   ],
+   "after": "f7",
+   "id": "a3_fr",
+   "lng": "FR",
+   "request": "Rends la vidéo plus petite et place-la dans le coin en haut à gauche",
+   "variantOf": "a3",
+   "series": "animate"
+  },
+  {
+   "group": "animate",
+   "cat": "3d",
+   "expect": [
+    "add_processor name=Placer clip=Les 50 ans de la station du Corbier en Savoie.mp4",
+    "set_value key=PlaceS value=-10000..-1",
+    "...",
+    "set_value key=PlaceX value=-10000..-1",
+    "set_value key=PlaceY value=1..10000"
+   ],
+   "after": "f7",
+   "id": "a3_pt",
+   "lng": "PT",
+   "request": "Torna o vídeo mais pequeno e coloca-o no canto superior esquerdo",
+   "variantOf": "a3",
+   "series": "animate"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Framing clip=LEFT.JPG / RIGHT.JPG"
+   ],
+   "after": "p2",
+   "id": "k1_de",
+   "lng": "DE",
+   "request": "Füge einen Stereorahmen um das Foto hinzu",
+   "variantOf": "k1",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Framing clip=LEFT.JPG / RIGHT.JPG"
+   ],
+   "after": "p2",
+   "id": "k1_en",
+   "lng": "EN",
+   "request": "Add a stereo frame around the photo",
+   "variantOf": "k1",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Framing clip=LEFT.JPG / RIGHT.JPG"
+   ],
+   "after": "p2",
+   "id": "k1_fr",
+   "lng": "FR",
+   "request": "Ajoute un cadre stéréo autour de la photo",
+   "variantOf": "k1",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Framing clip=LEFT.JPG / RIGHT.JPG"
+   ],
+   "after": "p2",
+   "id": "k1_it",
+   "lng": "IT",
+   "request": "Aggiungi una cornice stereo intorno alla foto",
+   "variantOf": "k1",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_processor name=Framing clip=LEFT.JPG / RIGHT.JPG"
+   ],
+   "after": "p2",
+   "id": "k1_pt",
+   "lng": "PT",
+   "request": "Adiciona uma moldura estéreo à volta da foto",
+   "variantOf": "k1",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=2d path=~/Photos/GirlJump.jpg",
+    "...",
+    "add_to_timeline name=GirlJump.jpg",
+    "add_processor name=Chromakey clip=GirlJump.jpg"
+   ],
+   "after": "p2",
+   "id": "k2_de",
+   "lng": "DE",
+   "request": "Füge das Foto ~/Photos/GirlJump.jpg auf einer neuen Spur über dem Gnom hinzu und entferne seinen grünen Hintergrund",
+   "variantOf": "k2",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=2d path=~/Photos/GirlJump.jpg",
+    "...",
+    "add_to_timeline name=GirlJump.jpg",
+    "add_processor name=Chromakey clip=GirlJump.jpg"
+   ],
+   "after": "p2",
+   "id": "k2_en",
+   "lng": "EN",
+   "request": "Add the photo ~/Photos/GirlJump.jpg on a new line above the gnome and remove its green background",
+   "variantOf": "k2",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=2d path=~/Photos/GirlJump.jpg",
+    "...",
+    "add_to_timeline name=GirlJump.jpg",
+    "add_processor name=Chromakey clip=GirlJump.jpg"
+   ],
+   "after": "p2",
+   "id": "k2_es",
+   "lng": "ES",
+   "request": "Añade la foto ~/Photos/GirlJump.jpg en una nueva pista encima del gnomo y quita su fondo verde",
+   "variantOf": "k2",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=2d path=~/Photos/GirlJump.jpg",
+    "...",
+    "add_to_timeline name=GirlJump.jpg",
+    "add_processor name=Chromakey clip=GirlJump.jpg"
+   ],
+   "after": "p2",
+   "id": "k2_fr",
+   "lng": "FR",
+   "request": "Ajoute la photo ~/Photos/GirlJump.jpg sur une nouvelle ligne au-dessus du gnome et retire son fond vert",
+   "variantOf": "k2",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "add_media layout=2d path=~/Photos/GirlJump.jpg",
+    "...",
+    "add_to_timeline name=GirlJump.jpg",
+    "add_processor name=Chromakey clip=GirlJump.jpg"
+   ],
+   "after": "p2",
+   "id": "k2_pt",
+   "lng": "PT",
+   "request": "Adiciona a foto ~/Photos/GirlJump.jpg numa nova linha por cima do gnomo e remove o seu fundo verde",
+   "variantOf": "k2",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=ClownX.jpg line=V1",
+    "click key=MoveClipUp",
+    "type key=ClipStartTime text=00:00:04:00",
+    "type key=ClipFadeIn text=00:00:01:00"
+   ],
+   "after": "p5",
+   "id": "k3_de",
+   "lng": "DE",
+   "request": "Mach eine Überblendung von einer Sekunde zwischen dem Gnomfoto und dem Clownfoto",
+   "variantOf": "k3",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=ClownX.jpg line=V1",
+    "click key=MoveClipUp",
+    "type key=ClipStartTime text=00:00:04:00",
+    "type key=ClipFadeIn text=00:00:01:00"
+   ],
+   "after": "p5",
+   "id": "k3_en",
+   "lng": "EN",
+   "request": "Make a cross-fade of one second between the gnome photo and the clown photo",
+   "variantOf": "k3",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=ClownX.jpg line=V1",
+    "click key=MoveClipUp",
+    "type key=ClipStartTime text=00:00:04:00",
+    "type key=ClipFadeIn text=00:00:01:00"
+   ],
+   "after": "p5",
+   "id": "k3_es",
+   "lng": "ES",
+   "request": "Haz un fundido encadenado de un segundo entre la foto del gnomo y la del payaso",
+   "variantOf": "k3",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=ClownX.jpg line=V1",
+    "click key=MoveClipUp",
+    "type key=ClipStartTime text=00:00:04:00",
+    "type key=ClipFadeIn text=00:00:01:00"
+   ],
+   "after": "p5",
+   "id": "k3_fr",
+   "lng": "FR",
+   "request": "Fais un fondu enchaîné d'une seconde entre la photo du gnome et celle du clown",
+   "variantOf": "k3",
+   "series": "framing"
+  },
+  {
+   "group": "framing",
+   "cat": "stereo",
+   "expect": [
+    "select_clip name=ClownX.jpg line=V1",
+    "click key=MoveClipUp",
+    "type key=ClipStartTime text=00:00:04:00",
+    "type key=ClipFadeIn text=00:00:01:00"
+   ],
+   "after": "p5",
+   "id": "k3_it",
+   "lng": "IT",
+   "request": "Fai una dissolvenza incrociata di un secondo tra la foto dello gnomo e quella del clown",
+   "variantOf": "k3",
+   "series": "framing"
+  }
+ ]
+}

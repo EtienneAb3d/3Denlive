@@ -33,6 +33,7 @@ public class ProcessorLibGUI extends TreeView {
 	void populateTree() {
 		TreeItem aFolder = createFolder(tree, tde.gui.lngs.get("Processor.Stereo"));
 		createProcessor(aFolder,tde.gui.lngs.get("Processor.Align"), "StereoAligner",true);
+		createProcessor(aFolder,tde.gui.lngs.get("Processor.ViewTimeShift"), "ViewTimeShift",true);
 		createProcessor(aFolder,tde.gui.lngs.get("Processor.AdaptColor"), "ColorAdapter",true);
 		createProcessor(aFolder,tde.gui.lngs.get("Processor.Depthmap"), "Depthmap",true);
 		createProcessor(aFolder,tde.gui.lngs.get("Processor.DepthmapStereo"), "DepthmapStereo",true);
@@ -208,6 +209,17 @@ public class ProcessorLibGUI extends TreeView {
 			messageBox.setMessage(tde.gui.lngs.get("Processor.OneTrackMixer"));
 			messageBox.open();
 			return null;
+		}
+		if("ViewTimeShift".equals(aName)) {
+			//Time shift of the views: a clip of a video, only one
+			String aMsg = !(aClip.getMedia() instanceof com.cubaix.TDenlive.medias.StereoMovie) ? "Processor.SelectAVideoClipShift"
+					: (aClip.getViewTimeShift(false) != null ? "Processor.OneViewTimeShift" : null);
+			if(aMsg != null) {
+				AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);
+				messageBox.setMessage(tde.gui.lngs.get(aMsg));
+				messageBox.open();
+				return null;
+			}
 		}
 		if(Clip.isDepthProcessorName(aName) && aClip.getDepthProcessor() != null) {
 			AppMessageBox messageBox = new AppMessageBox(tde.gui.shell,SWT.ICON_INFORMATION|SWT.OK);

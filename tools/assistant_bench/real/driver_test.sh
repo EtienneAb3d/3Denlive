@@ -20,8 +20,8 @@ E="$(mktemp -d /tmp/3de_driver_XXXXXX)"
 mkdir -p "$E/home" "$E/log" "$E/distrib" "$E/run"
 chmod 700 "$E/run"
 cp -a "$WORLD/home/." "$E/home/"
-sed -e 's#<aiAssistantModel>[^<]*</aiAssistantModel>##' -e 's#<aiAssistantGpus>[^<]*</aiAssistantGpus>##' \
-	"$HOME/3Denlive/3De.conf" > "$E/home/3Denlive/3De.conf"
+# The standard configuration of a new installation, not the one of the user
+python3 "$BENCH/real/standard_conf.py" "$E/home/3Denlive/3De.conf" "$HOME/3Denlive/3De.conf"
 for F in "$ROOT"/distrib/*; do ln -s "$F" "$E/distrib/$(basename "$F")"; done
 timeout 600 bwrap --ro-bind / / --dev /dev --tmpfs /dev/shm --proc /proc --tmpfs /tmp --bind "$E" "$E" --ro-bind "$BUILD" "$BUILD" \
 	--setenv HOME "$E/home" --setenv XDG_RUNTIME_DIR "$E/run" --unsetenv DBUS_SESSION_BUS_ADDRESS \

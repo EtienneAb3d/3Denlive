@@ -66,6 +66,17 @@ class AssistantGraph {
 		double total;
 		//Strength of the source (the vocabulary of the user above the names of the interface)
 		double factor;
+		//A label of a glossary (glossary-<lng>.md): the words that make its meaning the more probable (folded), the place of
+		//its meaning among the meanings of the same words in its file (0 = the usual one)
+		Set<String> cues = Set.of();
+		int rank = 0;
+		//A label of a glossary for a notion that does nothing in the application (a clip, the frame rate, a light wood):
+		//its mention gives no fact and no action (only a definition for the help), but it still takes its words, so that
+		//another meaning of the same words is not said ("bois clair" is not "brighter")
+		boolean helpOnly;
+		//A meaning read only when one of its context words is in the text (Context starting with "!": "fond vert" is the
+		//green screen to remove only with "enlever", "supprimer"...; "ajoute un fond vert" stays a background and its color)
+		boolean needsCue;
 	}
 
 	record Edge(String s,String p,String o) {}
@@ -92,15 +103,51 @@ class AssistantGraph {
 			"quand", "quoi", "quel", "quelle", "quels", "ou", "wie", "was", "warum", "wann", "wo", "welche", "como", "que", "por",
 			"porque", "cuando", "donde", "cual", "come", "che", "cosa", "perche", "quando", "dove", "quale", "onde", "qual");
 
+	//The French "son" right before a word is "his / its" ("pendant son clip", "baisse son volume"), never the sound, which
+	//is said with a determiner ("le son", "du son", "piste son") or alone at the end ("une vidéo sans son"); the Spanish "son"
+	//is "are" ("los colores son apagados"): the kind sound was found in both and given as a fact
+	static final Set<String> SOUND_DETERMINERS = words("le", "du", "au", "un", "ce", "cet", "mon", "ton", "notre", "votre", "leur",
+			"leurs", "les", "des", "aux", "ces", "piste", "pistes");
+	/** A word of a text that names nothing: an interrogative, the possessive "son" */
+	//Words between a sound and its owner ("the sound of the video", "le son de la vidéo", "der Ton des Videos"...)
+	static final Set<String> OF_WORDS = Set.of("of", "the", "this", "that", "de", "du", "la", "le", "l", "des", "der", "dem",
+			"von", "vom", "del", "della", "dello", "dell", "di", "el", "il", "lo", "do", "da", "dos", "das", "o", "a", "cette", "ce");
+
+	static boolean namesNothing(List<Tok> aToks,int q) {
+		String aT = aToks.get(q).t;
+		if(FUNCTION_WORDS.contains(aT)) {
+			return true;
+		}
+		if(aT.equals("son") && q+1 < aToks.size() && aToks.get(q+1).from()-aToks.get(q).to() <= 1) {
+			return q == 0 || !SOUND_DETERMINERS.contains(aToks.get(q-1).t);
+		}
+		return false;
+	}
+
 	//Frequent words of each language: the languages of a text (the labels of another language are not tried: "dos" is two
 	//in Spanish and "of the" in Portuguese)
 	static final Map<String,Set<String>> LANGUAGE_WORDS = Map.of(
-			"EN", words("the", "a", "an", "of", "to", "in", "on", "at", "and", "it", "its", "with", "make", "add", "put", "this", "is", "clip", "video", "from", "into"),
-			"FR", words("le", "la", "les", "l", "un", "une", "des", "de", "du", "d", "au", "aux", "et", "sur", "dans", "pour", "avec", "mets", "rends", "fais", "ajoute", "plus", "est", "en"),
-			"DE", words("der", "die", "das", "den", "dem", "ein", "eine", "einen", "und", "mit", "auf", "im", "am", "zu", "mach", "füge", "fuge", "hinzu", "ist", "es", "von"),
-			"ES", words("el", "la", "los", "las", "un", "una", "del", "al", "y", "en", "con", "por", "para", "pon", "haz", "añade", "anade", "más", "mas", "es"),
-			"IT", words("il", "lo", "la", "i", "gli", "le", "un", "una", "di", "del", "della", "e", "con", "per", "nel", "nella", "metti", "aggiungi", "fai", "più", "piu"),
-			"PT", words("o", "a", "os", "as", "um", "uma", "do", "da", "dos", "das", "no", "na", "e", "com", "para", "em", "põe", "poe", "adiciona", "faz", "mais", "cria"));
+			//(the words of a question too: "Was bedeutet Parallaxe?" had none of them, its answer was given in English)
+			"EN", words("the", "a", "an", "of", "to", "in", "on", "at", "and", "it", "its", "with", "make", "add", "put", "this", "is", "from", "into", "as", "than", "for", "by", "left", "right", "top", "bottom",
+					"what", "how", "does", "mean", "means", "can", "i", "my", "why", "where", "which", "are", "should", "would"),
+			"FR", words("le", "la", "les", "l", "un", "une", "des", "de", "du", "d", "au", "aux", "et", "sur", "dans", "pour", "avec", "mets", "rends", "fais", "ajoute", "plus", "est", "en",
+					"comment", "pourquoi", "quoi", "signifie", "veut", "dire", "je", "mon", "ma", "mes", "ce", "qu", "puis", "peux", "faut",
+					"gauche", "droite", "haut", "bas", "coin"),
+			"DE", words("der", "die", "das", "den", "dem", "ein", "eine", "einen", "und", "mit", "auf", "im", "am", "zu", "mach", "füge", "fuge", "hinzu", "ist", "es", "von",
+					"was", "wie", "warum", "wo", "bedeutet", "heisst", "ich", "kann", "man", "mein", "meine", "nicht", "bitte", "welche", "wozu",
+					"links", "rechts", "oben", "unten", "ecke", "lass", "lege", "kannst", "machen", "mache", "losche", "setze", "schneide"),
+			"ES", words("el", "la", "los", "las", "un", "una", "del", "de", "al", "y", "en", "con", "por", "para", "pon", "haz", "añade", "anade", "más", "mas", "es",
+					"puedo", "hago", "pongo", "quiero", "donde", "cual", "esto", "hacer", "significa",
+					"izquierda", "derecha", "arriba", "abajo", "esquina", "ponlo", "ponla"),
+			"IT", words("il", "lo", "la", "i", "gli", "le", "un", "una", "di", "del", "della", "e", "con", "per", "nel", "nella", "metti", "aggiungi", "fai", "più", "piu",
+					"cosa", "come", "perche", "dove", "posso", "faccio", "metto", "voglio", "vuol", "questo", "significa",
+					"nell", "nello", "alla", "al", "sul", "sulla", "dal", "dalla", "sinistra", "destra", "alto", "basso", "angolo", "mettilo", "mettila", "rendi"),
+			"PT", words("o", "a", "os", "as", "um", "uma", "do", "da", "dos", "das", "no", "na", "e", "com", "para", "em", "põe", "poe", "adiciona", "faz", "mais", "cria",
+					"onde", "posso", "faco", "ponho", "quero", "isso", "voce", "nao", "significa",
+					"esquerda", "direita", "cima", "baixo", "canto", "coloca", "torna"));
+
+	//The words of the sound itself (folded), last word of a mention whose sound another thing owns
+	static final Set<String> SOUND_WORDS = Set.of("sound", "audio", "son", "som", "ton", "sonido", "suono");
 
 	static Set<String> words(String... aWords) {
 		return Set.copyOf(new HashSet<String>(List.of(aWords)));
@@ -135,6 +182,13 @@ class AssistantGraph {
 	static String fold(char aC) {
 		if(aC == 'ß') {
 			return "ss";
+		}
+		//The ligatures ("œil" was read "il")
+		if(aC == 'œ' || aC == 'Œ') {
+			return "oe";
+		}
+		if(aC == 'æ' || aC == 'Æ') {
+			return "ae";
 		}
 		String aS = Normalizer.normalize(String.valueOf(aC), Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
 		return aS.matches("[a-z0-9]+") ? aS : "";
@@ -178,13 +232,86 @@ class AssistantGraph {
 		return aLabel.length() >= 5 && aText.length() >= aLabel.length()+3 && aText.endsWith(aLabel);
 	}
 
-	/** The language of a text (EN, FR...) when one only is the most likely, else null */
-	static String languageOf(String aText) {
-		Set<String> aL = languagesOf(tokens(aText));
-		return aL.size() == 1 ? aL.iterator().next() : null;
+	/**
+	 * The same for the expression of a glossary, read as written: its words or their inflections only (English: -s, -es,
+	 * -d, -ed, -ing; the other languages: endings of at most 3 letters on both sides, the conjugations of a verb; the head
+	 * of a compound in German only): "colors" is not "colorize", "Bilder" not "Bilderrahmen", "remplace" not "place"
+	 */
+	//The endings of the conjugations and plurals of French, German, Spanish, Italian and Portuguese ("enlève" / "enlever",
+	//"togli" / "togliere"), not of derived words ("modèle" is not "modeleur")
+	static final Set<String> INFLECTIONS = Set.of("", "a", "e", "i", "o", "s", "x", "n", "r", "t", "z", "as", "es", "os", "is", "er",
+			"ez", "ar", "ir", "en", "an", "on", "ns", "et", "te", "ta", "to", "ai", "ei", "ent", "are", "ere", "ire", "ate", "ete", "ite",
+			"ado", "ido", "ada", "ida", "ons", "ais", "ait", "iez", "ano", "ono", "ati", "iti", "st", "ste", "ten");
+	//The ends of the verbs in -ar / -are after the root a noun shares ("colore|ar" / "colore|s", "color|are" / "color|i")
+	static final Set<String> PLURAL_NOT_VERB = Set.of("ar", "ear", "are");
+	static boolean sameStrict(String aText,String aLabel,boolean aEnglish,boolean aGerman) {
+		if(aText.equals(aLabel)) {
+			return true;
+		}
+		if(!same(aText, aLabel, true, aEnglish)) {
+			return false;
+		}
+		int aP = 0;
+		while(aP < aText.length() && aP < aLabel.length() && aText.charAt(aP) == aLabel.charAt(aP)) {
+			aP++;
+		}
+		String aRt = aText.substring(aP), aRl = aLabel.substring(aP);
+		if(aEnglish) {
+			Set<String> aInfl = Set.of("", "s", "es", "d", "ed", "ing", "e");
+			return aP >= 3 && aInfl.contains(aRt) && aInfl.contains(aRl);
+		}
+		//A plural of a noun is not a form of the verb of the same root: "colores" (the colors) is not "colorear", "colori" not
+		//"colorare", "les coupes" not "couper" (the facts said "colorize by AI" for "desatura un poco los colores"). Only
+		//against the verbs in -ar / -are / -er, whose imperatives never end so ("corta", "taglia", "coupe"); the imperatives
+		//of the other verbs do ("agrandis", "réduis", "aggiungi"), and the second person of a verb ("tu coupes") is rare in
+		//a request
+		if(!aGerman && ((aRt.equals("s") || aRt.equals("es")) && PLURAL_NOT_VERB.contains(aRl) || aRt.equals("s") && aRl.equals("r") && aP > 0 && aText.charAt(aP-1) == 'e'
+				|| aRt.equals("i") && aRl.equals("are"))) {
+			return false;
+		}
+		if(aP >= Math.min(aText.length(), aLabel.length())-1 && aP >= 3 && INFLECTIONS.contains(aRt) && INFLECTIONS.contains(aRl)) {
+			return true;
+		}
+		return aGerman && aText.endsWith(aLabel) && aLabel.length() >= 5;
 	}
 
+	/**
+	 * The language of a text (EN, FR...) when one only is the most likely, else null; a tie of the frequent words is
+	 * decided by the letters only one language of the tie writes (ß ä ö ü: German, ñ ¿ ¡: Spanish, ã õ: Portuguese...)
+	 */
+	static String languageOf(String aText) {
+		Set<String> aL = languagesOf(aText);
+		if(aL.size() > 1 && aText != null) {
+			Set<String> aBy = new LinkedHashSet<String>();
+			for(Map.Entry<String,String> aE : LETTERS.entrySet()) {
+				if(aL.contains(aE.getKey()) && aText.toLowerCase(Locale.ROOT).chars().anyMatch(c -> aE.getValue().indexOf(c) >= 0)) {
+					aBy.add(aE.getKey());
+				}
+			}
+			if(aBy.size() == 1) {
+				return aBy.iterator().next();
+			}
+		}
+		return aL.size() == 1 ? aL.iterator().next() : null;
+	}
+	//The letters of a language that the others of the 6 seldom write
+	static final Map<String,String> LETTERS = Map.of("DE", "ßäöü", "ES", "ñ¿¡", "PT", "ãõ", "FR", "èêëîïôûùœ", "IT", "ìò");
+
 	/** The languages of a text: those whose frequent words it holds the most (all when none) */
+	/**
+	 * The languages of a text by its words, without its paths of files and its quoted texts: the words of a name are not
+	 * the language of the user ("Add the video ~/Videos/Les 50 ans de la station du Corbier en Savoie.mp4 to the time line"
+	 * read as French)
+	 */
+	static Set<String> languagesOf(String aText) {
+		if(aText == null) {
+			return languagesOf(new ArrayList<Tok>());
+		}
+		String aT = aText.replaceAll("(~|/|[A-Za-z]:\\\\)[^\\s\"]*(\\s+[^\\s\"]*)*?\\.[A-Za-z0-9]{2,4}\\b", " ")
+				.replaceAll("[\"«“][^\"»”]*[\"»”]", " ");
+		return languagesOf(tokens(aT));
+	}
+
 	static Set<String> languagesOf(List<Tok> aToks) {
 		Map<String,Integer> aN = new HashMap<String,Integer>();
 		int aMax = 0;
@@ -391,11 +518,17 @@ class AssistantGraph {
 		aG.addControls();
 		aG.addColors();
 		aG.addVocabulary(AssistantDocs.read(VOCABULARY));
+		for(String aLng : GLOSSARIES ? LNGS : new String[0]) {
+			aG.addGlossary(aLng, AssistantDocs.read(glossaryFile(aLng)));
+		}
 		//The units of the user: what they set
 		for(String aU : List.of("unit:faster", "unit:slower", "unit:speed", "unit:slow motion")) {
 			aG.edge(aU, "of", "proc:Speed");
 		}
 		aG.edge("unit:turn", "of", "fn:Clip.rotate_3d");
+		for(Label aL : aG.labels) {
+			aL.helpOnly = GLOSSARY.equals(aL.source) && "concept".equals(aL.node.type) && aG.actionOf(aL.node) == null;
+		}
 		aG.weigh();
 		aG.addSections(AssistantDocs.sections());
 		return aG;
@@ -577,7 +710,12 @@ class AssistantGraph {
 			String aType = aId.contains(":") ? aId.substring(0, aId.indexOf(':')) : "word";
 			Node aN = nodes.get(aId);
 			if(aN == null) {
-				aN = node(aId, aType, aCells[0]);
+				//An effect the planner does not set (proc:ColorAdapter, proc:Framing): a processor all the same, done by the
+				//action processor (typed "proc" before, without action: "adapt the reds for the anaglyph" gave no fact)
+				aN = aType.equals("proc") ? node(aId, "processor", aId.substring(5)) : node(aId, aType, aCells[0]);
+				if(aType.equals("proc")) {
+					edge(aN.id, "does", "action:processor");
+				}
 			}
 			//Its meaning in the words of the user (fade in, brighter, a somersault)
 			aN.props.put("means", aCells[0]);
@@ -594,6 +732,123 @@ class AssistantGraph {
 			}
 		}
 	}
+
+	/** The glossary of a language: distrib/Assistant/glossary-<lng>.md */
+	static String glossaryFile(String aLng) {
+		return "glossary-"+aLng.toLowerCase(Locale.ROOT)+".md";
+	}
+
+	/**
+	 * The rows of the tables of a glossary (glossary-<lng>.md): | Terms | Meaning | Context | Graph | Definition |, the 4th
+	 * column named "Graph". Each row = one meaning of its terms in that language: its terms become labels of the node of
+	 * the Graph column (a thing of the application, or a concept "concept:<id>", "concept:<id> > <node>" = the concept is
+	 * done by that node, e.g. an action), with the context words that make that meaning the more probable and its rank
+	 * among the meanings of the same term in the file (0 = the usual one); the definition and the meaning are kept on the
+	 * node per language (def.<LNG>, meaning.<LNG>; the English ones "def" and the name of a concept)
+	 */
+	void addGlossary(String aLng,String aText) {
+		if(aText == null) {
+			return;
+		}
+		String[] aCols = null;
+		Map<String,Integer> aSeen = new HashMap<String,Integer>();
+		for(String aLine : aText.split("\n")) {
+			if(!aLine.startsWith("|")) {
+				aCols = null;
+				continue;
+			}
+			String[] aCells = aLine.substring(1).split("\\|", -1);
+			for(int i = 0;i < aCells.length;i++) {
+				aCells[i] = aCells[i].trim();
+			}
+			if(aCols == null) {
+				aCols = aCells;
+				continue;
+			}
+			if(aCells.length < 5 || aCells[0].startsWith("---") || aCols.length < 5 || !aCols[3].equalsIgnoreCase("Graph")) {
+				continue;
+			}
+			String aGraph = aCells[3].replace("`", "").trim();
+			if(aGraph.isEmpty()) {
+				continue;
+			}
+			String aTarget = null;
+			int aGt = aGraph.indexOf('>');
+			if(aGt > 0) {
+				aTarget = aGraph.substring(aGt+1).trim();
+				aGraph = aGraph.substring(0, aGt).trim();
+			}
+			Node aN = nodes.get(aGraph);
+			if(aN == null) {
+				if(!aGraph.startsWith("concept:")) {
+					//A thing of the application that does not exist (a typo, a key renamed): said, the row left out
+					System.err.println("Assistant glossary "+glossaryFile(aLng)+": unknown node "+aGraph+" ("+aCells[0]+")");
+					continue;
+				}
+				aN = node(aGraph, "concept", aCells[1]);
+			}
+			if(aTarget != null && !aTarget.isEmpty()) {
+				if(nodes.containsKey(aTarget)) {
+					edge(aN.id, "is", aTarget);
+				}
+				else {
+					System.err.println("Assistant glossary "+glossaryFile(aLng)+": unknown node "+aTarget+" ("+aCells[0]+")");
+				}
+			}
+			aN.sources.add(glossaryFile(aLng));
+			aN.props.putIfAbsent("meaning."+aLng, aCells[1]);
+			aN.props.putIfAbsent("def."+aLng, aCells[4]);
+			if("EN".equals(aLng)) {
+				aN.props.putIfAbsent("def", aCells[4]);
+				aN.props.putIfAbsent("meaning", aCells[1]);
+				if("concept".equals(aN.type)) {
+					aN.name = aCells[1];
+				}
+			}
+			Set<String> aCues = new HashSet<String>();
+			boolean aNeeds = aCells[2].startsWith("!");
+			for(String aC : aCells[2].replaceFirst("^!", "").split(",")) {
+				if(aC.trim().startsWith("@")) {
+					//A kind of thing named in the text ("@effect": a mention of an effect or of one of its settings)
+					aCues.add(aC.trim().toLowerCase(Locale.ROOT));
+					continue;
+				}
+				for(Tok aT : tokens(aC)) {
+					if(!FILLERS.contains(aT.t) && aT.t.length() > 1) {
+						aCues.add(aT.t);
+					}
+				}
+			}
+			for(String aW : aCells[0].split(",")) {
+				String aTerm = aW.trim();
+				if(aTerm.isEmpty()) {
+					continue;
+				}
+				String aKey = String.join(" ", tokens(aTerm).stream().map(Tok::t).toList());
+				int aRank = aSeen.getOrDefault(aKey, 0);
+				aSeen.put(aKey, aRank+1);
+				int aBefore = aN.labels.size();
+				label(aN, aLng, aTerm, GLOSSARY, 1.1);
+				if(aN.labels.size() > aBefore) {
+					Label aL = aN.labels.get(aN.labels.size()-1);
+					aL.cues = aCues;
+					aL.rank = aRank;
+					aL.needsCue = aNeeds;
+				}
+			}
+		}
+	}
+	static final String GLOSSARY = "glossary";
+	//The kinds of things a context "@<kind>" of a glossary stands for
+	static final Map<String,Set<String>> CUE_TYPES = Map.of(
+			"effect", Set.of("processor", "setting", "direction", "end"),
+			"thing", Set.of("media", "kind"));
+	//The glossaries of the user's words read (-Dtde.assistantGlossary=off: the vocabulary alone, to measure them)
+	static final boolean GLOSSARIES = !"off".equals(System.getProperty("tde.assistantGlossary", "on"));
+	//The score a context word of a meaning adds to its mention (at most CUE_MAX of them), and what each meaning after
+	//the usual one loses
+	static final double CUE_W = 1.5, RANK_W = 0.4;
+	static final int CUE_MAX = 3;
 
 	/** The weight of each word: rarer in the labels = more telling */
 	void weigh() {
@@ -631,6 +886,8 @@ class AssistantGraph {
 		int[] at;
 		int end;
 		String surface;
+		//Its words as read (the key of the meaning the model chose for them, SENSES)
+		String key;
 		Label label;
 		double score;
 		//The project: the medias / clips this mention points to (a kind, a name)
@@ -641,8 +898,20 @@ class AssistantGraph {
 		boolean ofRequest = false;
 		//A kind whose media is also named in the same text ("the beach video"): the name says it
 		boolean namedToo = false;
+		//The sound of this other mention ("the video's audio")
+		Mention soundOf = null;
+		//A mention ending with a word of sound that another one owns ("Coupe le son de la vidéo": "couper le son" =
+		//mute, the video owns the sound): the thing whose sound it is, its facts unchanged (AssistantPlanner.soundOwnerClip())
+		Mention soundOwner = null;
 		//A word of a request of several tasks, not in any of them: said so
 		boolean inRequest = false;
+		//The other meanings of the same words (glossaries), less probable here
+		List<Mention> others = new ArrayList<Mention>();
+		//Its meaning chosen by the model among those of its words (SENSES)
+		boolean chosen = false;
+		//The context words that chose its meaning, and their places in the text
+		List<String> cuesFound = new ArrayList<String>();
+		Set<Integer> cueAt = new HashSet<Integer>();
 	}
 
 	/** What a text means for the application: its mentions, the quantities derived, the actions they point to */
@@ -701,6 +970,28 @@ class AssistantGraph {
 				for(String aW : nameWords(aM.name)) {
 					aWords.putIfAbsent(aW, "*");
 				}
+				//The texts it shows (a shapes clip, a 3D model: "le texte Bienvenue" = the shapes clip holding it)
+				try {
+					String aDesc = aM.kind.startsWith("shapes") ? aWorld.shapesOf(aM.name) : null;
+					if(aM.kind.startsWith("3D model") && aWorld.modelObjects(aM.name) != null) {
+						StringBuilder aSB = new StringBuilder();
+						for(String[] aO : aWorld.modelObjects(aM.name)) {
+							aSB.append(aO[1]).append(" ");
+						}
+						aDesc = aSB.toString();
+					}
+					if(aDesc != null) {
+						java.util.regex.Matcher aQ = java.util.regex.Pattern.compile("[\"«“]([^\"»”]+)[\"»”]").matcher(aDesc);
+						while(aQ.find()) {
+							for(String aW : nameWords(aQ.group(1))) {
+								aWords.putIfAbsent(aW, aM.kind.startsWith("shapes") ? "shape-text" : "*");
+							}
+						}
+					}
+				}
+				catch(Throwable t) {
+					t.printStackTrace(System.err);
+				}
 				for(String aW : new ArrayList<String>(aWords.keySet())) {
 					for(String aLng : LNGS) {
 						Set<String> aG = NAME_GLOSS.get(aW+"|"+aLng);
@@ -715,14 +1006,25 @@ class AssistantGraph {
 					String aW = aE.getKey();
 					Label aL = new Label();
 					aL.node = aN;
-					aL.lng = aE.getValue();
+					aL.lng = aE.getValue().equals("shape-text") ? "*" : aE.getValue();
 					aL.text = aW;
-					aL.source = aE.getValue().equals("*") ? "project" : "project-translated";
+					aL.source = aE.getValue().equals("*") ? "project" : aE.getValue().equals("shape-text") ? "shape-text" : "project-translated";
 					aL.factor = 1;
 					aL.toks = new String[] {aW};
 					aL.w = new double[] {2};
 					aL.total = 2;
 					aAll.add(aL);
+				}
+			}
+		}
+		//The words of a path or of a file name ("~/Bilder/rotcyan.png", "Demos/Remix", "Forest.mp4") are names, not words
+		//of the glossaries
+		Set<Integer> aInPath = new HashSet<Integer>();
+		java.util.regex.Matcher aPm = java.util.regex.Pattern.compile("\\S*[/\\\\]\\S*|\\S+\\.[A-Za-z0-9]{2,4}\\b").matcher(aText);
+		while(aPm.find()) {
+			for(int q = 0;q < aToks.size();q++) {
+				if(aToks.get(q).from >= aPm.start() && aToks.get(q).to <= aPm.end()) {
+					aInPath.add(q);
 				}
 			}
 		}
@@ -732,6 +1034,9 @@ class AssistantGraph {
 				continue;
 			}
 			Mention aM = match(aL, aToks);
+			if(aM != null && GLOSSARY.equals(aL.source) && java.util.Arrays.stream(aM.at).anyMatch(aInPath::contains)) {
+				continue;
+			}
 			//The translation of a word of the name of a media is a common word: a name written by the user is not it
 			//("Cria o projeto Praia": the project, not the beach)
 			if(aM != null && "project-translated".equals(aL.source)) {
@@ -757,10 +1062,48 @@ class AssistantGraph {
 					aS.append(aText, aToks.get(aM.at[i]).from, aToks.get(aM.at[i]).to);
 				}
 				aM.surface = aS.toString();
+				aM.key = senseKey(aToks, aM.at);
 				aM.end = aToks.get(aM.at[aM.at.length-1]).to;
 				aFound.add(aM);
 			}
 		}
+		//The meanings of a glossary: the context words of the text that make each one the more probable (a word of the
+		//mention itself does not count), the usual meaning first ("fondu" alone = a fade in; "fondu enchaîné" = a cross-fade)
+		for(Mention aM : aFound) {
+			Label aL = aM.label;
+			if(aL.cues.isEmpty() && aL.rank == 0) {
+				continue;
+			}
+			Set<Integer> aOwn = new HashSet<Integer>();
+			for(int aAt : aM.at) {
+				aOwn.add(aAt);
+			}
+			int aHits = 0;
+			for(String aC : aL.cues) {
+				if(aC.startsWith("@")) {
+					Set<String> aTypes = CUE_TYPES.getOrDefault(aC.substring(1), Set.of(aC.substring(1)));
+					for(Mention aO : aFound) {
+						if(aHits < CUE_MAX && aO != aM && aTypes.contains(aO.label.node.type)
+								&& java.util.Arrays.stream(aO.at).noneMatch(aOwn::contains)) {
+							aHits++;
+							aM.cuesFound.add(aO.surface);
+							break;
+						}
+					}
+					continue;
+				}
+				for(int q = 0;q < aToks.size() && aHits < CUE_MAX;q++) {
+					if(!aOwn.contains(q) && same(aToks.get(q).t, aC, true, "EN".equals(aL.lng))) {
+						aHits++;
+						aM.cuesFound.add(aToks.get(q).t);
+						aM.cueAt.add(q);
+						break;
+					}
+				}
+			}
+			aM.score += CUE_W*aHits-RANK_W*aL.rank;
+		}
+		aFound.removeIf(m -> m.label.needsCue && m.cuesFound.isEmpty());
 		//The longest, strongest mention of a place of the text wins ("coupe le son" = mute, not cut)
 		aFound.sort((x, y) -> {
 			int c = Integer.compare(y.b-y.a, x.b-x.a);
@@ -786,6 +1129,65 @@ class AssistantGraph {
 			if(!aOver) {
 				aKept.add(aM);
 			}
+			else {
+				//The same words with another meaning: kept as an other meaning of the mention that won
+				for(Mention aK : aKept) {
+					if(java.util.Arrays.equals(aK.at, aM.at) && aK.label.node != aM.label.node
+							&& aK.others.stream().noneMatch(o -> o.label.node == aM.label.node)) {
+						aK.others.add(aM);
+					}
+				}
+			}
+		}
+		//A meaning that holds only with its context words makes them part of its expression ("enlève le fond vert" =
+		//remove the green screen, Chromakey): a mention made only of those words is not a thing of its own ("enlève" is
+		//not the deletion of a clip there)
+		List<Mention> aCueOnly = new ArrayList<Mention>();
+		for(Mention aK : aKept) {
+			if(!aK.label.needsCue) {
+				continue;
+			}
+			for(Mention aO : aKept) {
+				if(aO != aK && java.util.Arrays.stream(aO.at).allMatch(aK.cueAt::contains)) {
+					aCueOnly.add(aO);
+				}
+			}
+		}
+		aKept.removeAll(aCueOnly);
+		//The meanings the model chose for the words of the request (AssistantPlanner.senses(), with the screen): the chosen
+		//meaning wins, "none" (a name, a text to write) drops the mention
+		Map<String,SenseChoice> aSenses = SENSES.get();
+		if(!aSenses.isEmpty()) {
+			List<Mention> aNone = new ArrayList<Mention>();
+			for(int i = 0;i < aKept.size();i++) {
+				Mention aK = aKept.get(i);
+				SenseChoice aSC = aK.key == null ? null : aSenses.get(aK.key);
+				if(aSC == null) {
+					continue;
+				}
+				String aC = aSC.chosen();
+				if(aC != null && aC.isEmpty()) {
+					aNone.add(aK);
+					continue;
+				}
+				if(aC != null && !aC.equals(aK.label.node.id)) {
+					for(Mention aO : aK.others) {
+						if(aO.label.node.id.equals(aC)) {
+							aO.others = new ArrayList<Mention>(aK.others);
+							aO.others.remove(aO);
+							aO.others.add(0, aK);
+							aO.chosen = true;
+							aK.others = new ArrayList<Mention>();
+							aKept.set(i, aO);
+							aK = aO;
+							break;
+						}
+					}
+				}
+				//The meanings the model rules out for these words: not said as other meanings
+				aK.others.removeIf(o -> aSC.drop().contains(o.label.node.id));
+			}
+			aKept.removeAll(aNone);
 		}
 		//The project things of the mentions: a media by its name, the medias of a kind
 		if(aWorld != null) {
@@ -827,6 +1229,41 @@ class AssistantGraph {
 				aK.namedToo = aKept.stream().anyMatch(m -> m.label.node.type.equals("media") && m.label.node.props.getOrDefault("kind", "").startsWith(aKind));
 			}
 		}
+		//The sound OF another thing ("the video's audio", "le son de la vidéo", "der Ton des Videos"): the sound of
+		//that thing, not a media of sound (the music was muted for "mute the video's audio")
+		for(Mention aK : aKept) {
+			boolean aEndsWithSound = SOUND_WORDS.contains(aToks.get(aK.b).t);
+			if(!aK.label.node.id.equals("kind:sound") && !aEndsWithSound) {
+				continue;
+			}
+			for(Mention aO : aKept) {
+				if(aO == aK || aO.ents.isEmpty() || !(aO.label.node.type.equals("media") || aO.label.node.type.equals("kind"))
+						|| aO.label.node.id.equals("kind:sound")) {
+					continue;
+				}
+				boolean aOwned = false;
+				//(a and b: the first and the last word of a mention)
+				if(aO.b < aK.a && aK.a-aO.b == 2 && aToks.get(aO.b+1).t.equals("s")) {
+					aOwned = true;
+				}
+				else if(aK.b < aO.a && aO.a-aK.b-1 >= 1 && aO.a-aK.b-1 <= 3) {
+					aOwned = true;
+					for(int q = aK.b+1;q < aO.a;q++) {
+						aOwned &= OF_WORDS.contains(aToks.get(q).t);
+					}
+				}
+				if(aOwned && !aK.label.node.id.equals("kind:sound")) {
+					aK.soundOwner = aO;
+					break;
+				}
+				if(aOwned) {
+					aK.soundOf = aO;
+					aK.ents = new ArrayList<AssistantPlanner.Ent>(aO.ents);
+					aK.namedToo = false;
+					break;
+				}
+			}
+		}
 		aKept.sort((x, y) -> Integer.compare(x.a, y.a));
 		return aKept;
 	}
@@ -847,16 +1284,50 @@ class AssistantGraph {
 		return aIndex == 0 || aGerman || aW.equals(aW.toLowerCase());
 	}
 
+	static boolean sameAs(String aText,String aLabel,boolean aStem,boolean aEnglish,boolean aGlossary,boolean aGerman) {
+		return aGlossary ? sameStrict(aText, aLabel, aEnglish, aGerman) : same(aText, aLabel, aStem, aEnglish);
+	}
+
+	/** The separable prefixes of the German verbs: "Blende die Musik ... aus" = ausblenden */
+	static final String[] SEPARABLE = {"zurück", "hinzu", "heraus", "herein", "weg", "ein", "aus", "auf", "ab", "an", "zu", "um", "vor", "nach", "mit", "dazu"};
+
+	/**
+	 * A German label made of a separable prefix and a verb ("Einblenden"), found on a word without that prefix (the verb
+	 * alone, "Blende", as the head of the compound): only when the prefix stands as a word further in the sentence ("Blende
+	 * ... aus" is ausblenden, never einblenden: "Blende die Musik am Ende über 2 Sekunden aus" was read as a fade in, s3 of
+	 * the tutorials)
+	 */
+	static boolean separableOk(String aLabel,List<Tok> aToks,int aAt) {
+		String aL = aLabel.toLowerCase();
+		String aW = aToks.get(aAt).t.toLowerCase();
+		for(String aP : SEPARABLE) {
+			if(aL.startsWith(aP) && aL.length() > aP.length()+3 && !aW.startsWith(aP)) {
+				for(int q = aAt+1;q < aToks.size();q++) {
+					String aT = aToks.get(q).t;
+					if(aT.equals(".") || aT.equals("!") || aT.equals("?") || aT.equals(";")) {
+						break;
+					}
+					if(aT.equalsIgnoreCase(aP)) {
+						return true;
+					}
+				}
+				return false;
+			}
+		}
+		return true;
+	}
+
 	static Mention match(Label aL,List<Tok> aToks) {
 		int aK = aL.toks.length;
 		int aSpan = aK+3;
 		Mention aBest = null;
+		boolean aGloss = GLOSSARY.equals(aL.source), aDe = "DE".equals(aL.lng);
 		for(int p = 0;p < aToks.size();p++) {
 			boolean aStem = !"*".equals(aL.lng), aEn = "EN".equals(aL.lng);
-			if(FUNCTION_WORDS.contains(aToks.get(p).t)) {
+			if(namesNothing(aToks, p)) {
 				continue;
 			}
-			if(!same(aToks.get(p).t, aL.toks[0], aStem, aEn) && (aK == 1 || !same(aToks.get(p).t, aL.toks[aK-1], aStem, aEn))) {
+			if(!sameAs(aToks.get(p).t, aL.toks[0], aStem, aEn, aGloss, aDe) && (aK == 1 || !sameAs(aToks.get(p).t, aL.toks[aK-1], aStem, aEn, aGloss, aDe))) {
 				continue;
 			}
 			double aGot = 0;
@@ -869,7 +1340,7 @@ class AssistantGraph {
 				int aAt = -1;
 				for(int d = 0;d <= aSpan && aAt < 0;d++) {
 					for(int q : new int[] {p+d, p-d}) {
-						if(q >= 0 && q < aToks.size() && !aUsed.contains(q) && !FUNCTION_WORDS.contains(aToks.get(q).t) && same(aToks.get(q).t, aL.toks[i], aStem, aEn)) {
+						if(q >= 0 && q < aToks.size() && !aUsed.contains(q) && !namesNothing(aToks, q) && sameAs(aToks.get(q).t, aL.toks[i], aStem, aEn, aGloss, aDe)) {
 							aAt = q;
 							break;
 						}
@@ -889,6 +1360,15 @@ class AssistantGraph {
 			if(aCover < (aK <= 2 ? 0.999 : 0.66) || aB-aA > aSpan) {
 				continue;
 			}
+			//An expression of a glossary is read as written: its words together, one other word between them at most
+			//("video track" is not "the video ... to the track")
+			boolean aAllWords = true;
+			for(boolean aW : aMatched) {
+				aAllWords &= aW;
+			}
+			if(aGloss && (!aAllWords || aB-aA > aK)) {
+				continue;
+			}
 			//A word of the label missing inside the mention, another word of the text at its place: not this label ("on
 			//the same line" is not "on a new line", "on the time lines" neither: the fact "a NEW line" was given to "Mets
 			//la plage sur la même ligne que la couleur"); a word missing at an end of the label, or nothing in its place,
@@ -900,9 +1380,12 @@ class AssistantGraph {
 			boolean aOtherInside = false;
 			for(int q = aA+1;q < aB;q++) {
 				//(a particle in its place does not count: "back in the screen plane" is "the screen plane further back")
-				aOtherInside |= !aUsed.contains(q) && aToks.get(q).t.length() > 2 && !FILLERS.contains(aToks.get(q).t) && !FUNCTION_WORDS.contains(aToks.get(q).t);
+				aOtherInside |= !aUsed.contains(q) && aToks.get(q).t.length() > 2 && !FILLERS.contains(aToks.get(q).t) && !namesNothing(aToks, q);
 			}
 			if(aMissingInside && aOtherInside) {
+				continue;
+			}
+			if(aDe && aK == 1 && !separableOk(aL.toks[0], aToks, aA)) {
 				continue;
 			}
 			double aScore = aGot*aL.factor;
@@ -933,7 +1416,7 @@ class AssistantGraph {
 		if(aTask != null) {
 			//A task left in the language of the user (the 2B gave "¿Cómo hago una cámara lenta?" back untranslated: no section
 			//found) is read with the labels of its language too
-			Set<String> aTL = languagesOf(tokens(aTask));
+			Set<String> aTL = languagesOf(aTask);
 			Set<String> aWith = new HashSet<String>(Set.of("EN"));
 			if(aTL.size() < LNGS.length && !aTL.contains("EN")) {
 				aWith.addAll(aTL);
@@ -945,7 +1428,7 @@ class AssistantGraph {
 			//on the color background, e09 of Gemma 4 E4B); only a mention all of whose words are words of the request,
 			//on words no mention of the task holds
 			if(aRequest != null && !aRequest.equals(aTask)) {
-				Set<String> aRL = new HashSet<String>(languagesOf(tokens(aRequest)));
+				Set<String> aRL = new HashSet<String>(languagesOf(aRequest));
 				aRL.removeAll(aWith);
 				if(!aRL.isEmpty() && aRL.size() < LNGS.length) {
 					Set<String> aReqWords = new HashSet<String>();
@@ -991,7 +1474,7 @@ class AssistantGraph {
 			}
 		}
 		if(aRequest != null && !aRequest.equals(aTask)) {
-			Set<String> aLngs = languagesOf(tokens(aRequest));
+			Set<String> aLngs = languagesOf(aRequest);
 			aQ.lngs = aLngs;
 			//The uses the tasks name (useOf()): a word of the request for one of them is covered too, whatever its node
 			//("Déplace" = the button MoveClipUp, the task "move the clip to the beginning of V2" = the function move: the same
@@ -1035,7 +1518,7 @@ class AssistantGraph {
 		if(aTask == null || aRequest == null) {
 			return null;
 		}
-		Set<String> aLngs = languagesOf(tokens(aRequest));
+		Set<String> aLngs = languagesOf(aRequest);
 		if(aLngs.isEmpty() || aLngs.contains("EN")) {
 			return null;
 		}
@@ -1073,6 +1556,14 @@ class AssistantGraph {
 		if(aEn == null || aWrong.at == null || aWrong.at.length == 0) {
 			return null;
 		}
+		//The task already says it in English (by another thing of the same name): nothing lost ("Füge dem Video eine
+		//Einblendung und Ausblendung ... hinzu" split "add a fade-in and fade-out effect of 1 second": "effect" replaced by
+		//"fade in", the fade out lost for the three 2B of the tutorials, f3)
+		String aTaskW = " "+String.join(" ", tokens(aTask).stream().map(Tok::t).toList())+" ";
+		String aEnW = " "+String.join(" ", tokens(aEn).stream().map(Tok::t).toList())+" ";
+		if(aTaskW.replace('-', ' ').contains(aEnW.replace('-', ' '))) {
+			return null;
+		}
 		//Its first word (the places are word indexes) to the end of its last word
 		return aTask.substring(0, tokens(aTask).get(aWrong.at[0]).from)+aEn+aTask.substring(aWrong.end);
 	}
@@ -1091,7 +1582,7 @@ class AssistantGraph {
 	 * its own; null: nothing to add (English, or no word known)
 	 */
 	String annotated(String aRequest,AssistantPlanner.World aWorld) throws Exception {
-		Set<String> aLngs = languagesOf(tokens(aRequest));
+		Set<String> aLngs = languagesOf(aRequest);
 		if(aLngs.contains("EN")) {
 			return null;
 		}
@@ -1235,8 +1726,90 @@ class AssistantGraph {
 		return null;
 	}
 
-	/** The thing a mention names, said for the model (null: nothing to say) */
+	/**
+	 * The thing a mention names, said for the model, with its definition (glossaries, in English) and, when the same words
+	 * have other meanings, the most probable one said so and the others named (null: nothing to say)
+	 */
 	String fact(Mention aM) {
+		Node aN = aM.label.node;
+		String aF = factBase(aM);
+		String aDef = aN.props.get("def");
+		if("concept".equals(aN.type)) {
+			String aAct = actionOf(aN);
+			if(aAct == null) {
+				//A notion that does nothing: no fact (its definition is for the help)
+				return null;
+			}
+			aF = aN.name+(aDef != null ? ": "+aDef : "")+" -> action "+aAct;
+		}
+		else if(aF != null && aDef != null && DEFINED_TYPES.contains(aN.type)) {
+			aF += ". Means: "+aDef;
+		}
+		if(aF == null) {
+			return null;
+		}
+		List<String> aO = new ArrayList<String>();
+		for(Mention aX : aM.others) {
+			Node aXN = aX.label.node;
+			if("concept".equals(aXN.type) && actionOf(aXN) == null) {
+				//A notion of the help only: not a meaning the task could act on
+				continue;
+			}
+			aO.add(aXN.props.getOrDefault("meaning", aXN.name));
+		}
+		if(!aO.isEmpty()) {
+			aF += " (the most probable meaning here"+(aM.chosen ? ", by the request and the screen" : aM.cuesFound.isEmpty() ? "" : ", by \""+String.join("\", \"", aM.cuesFound)+"\"")
+					+"; other meaning"+(aO.size() > 1 ? "s" : "")+" of these words: "+String.join("; ", aO)+")";
+		}
+		return aF;
+	}
+	//The kinds of things whose definition is said with their fact (a media, a kind, an amount, a number: never)
+	static final Set<String> DEFINED_TYPES = Set.of("control", "direction", "end", "setting", "processor", "value", "function", "action", "unit", "word");
+
+	/**
+	 * The definitions of the words of aText in the language aLng (glossary-<lng>.md), for an answer of the help: each term
+	 * with its meanings, the most probable one here first ("" none)
+	 */
+	String definitions(String aText,String aLng,AssistantPlanner.World aWorld) throws Exception {
+		if(aText == null || aLng == null) {
+			return "";
+		}
+		Set<String> aLngs = new HashSet<String>(languagesOf(aText));
+		aLngs.add(aLng);
+		StringBuilder aB = new StringBuilder();
+		Set<String> aSaid = new HashSet<String>();
+		for(Mention aM : link(aText, aWorld, aLngs)) {
+			List<Mention> aAll = new ArrayList<Mention>();
+			aAll.add(aM);
+			aAll.addAll(aM.others);
+			List<String> aLines = new ArrayList<String>();
+			for(Mention aX : aAll) {
+				Node aN = aX.label.node;
+				String aDef = aN.props.get("def."+aLng);
+				if(aDef == null || !aSaid.add(aN.id)) {
+					continue;
+				}
+				aLines.add(aN.props.getOrDefault("meaning."+aLng, aN.name)+": "+aDef);
+			}
+			if(aLines.isEmpty()) {
+				continue;
+			}
+			aB.append("- \"").append(aM.surface).append("\"");
+			if(aLines.size() == 1) {
+				aB.append(" = ").append(aLines.get(0)).append("\n");
+			}
+			else {
+				aB.append(", several meanings, the first the most probable here:\n");
+				for(String aL : aLines) {
+					aB.append("  - ").append(aL).append("\n");
+				}
+			}
+		}
+		return aB.toString();
+	}
+
+	/** The thing a mention names, said for the model (null: nothing to say) */
+	String factBase(Mention aM) {
 		Node aN = aM.label.node;
 		String aAct = actionOf(aN);
 		String aTo = aAct == null ? "" : " -> action "+aAct;
@@ -1246,6 +1819,9 @@ class AssistantGraph {
 				return "the media "+describe(aM.ents);
 			}
 			case "kind": {
+				if(aM.soundOf != null) {
+					return "the sound OF "+describe(aM.ents)+" (not another sound)";
+				}
 				if(aM.ents.isEmpty() || aM.namedToo) {
 					return null;
 				}
@@ -1301,6 +1877,158 @@ class AssistantGraph {
 		}
 	}
 
+	/**
+	 * The meanings of the words of a request not in English, in English, for its split (one line each: "fondu en entrée" =
+	 * a fade in of a clip; "plage" = the media Beach.mp4): the split translated "fondu en entrée" as "a dissolve
+	 * transition" and "plage" as "range", and its tasks then lost the clip (t05 of Qwen3-VL-4B Q8_0); "" none
+	 */
+	//The meaning the model chose for some words of the request being planned (their words -> the id of their node; ""
+	//= none: a name, a text to write); set by AssistantPlanner.senses(), for the thread of the request
+	static final ThreadLocal<Map<String,SenseChoice>> SENSES = ThreadLocal.withInitial(HashMap::new);
+	/** The meaning chosen for words (null: the meaning of the graph kept, "": none) and the meanings left out for them */
+	record SenseChoice(String chosen,Set<String> drop) {}
+
+	static String senseKey(List<Tok> aToks,int[] aAt) {
+		List<String> aW = new ArrayList<String>();
+		for(int aI : aAt) {
+			aW.add(aToks.get(aI).t);
+		}
+		return String.join(" ", aW);
+	}
+
+	/** Words of a request with several meanings in the application: their words, their surface, their meanings */
+	record Ambiguity(String key,String surface,String current,LinkedHashMap<String,String> meanings,Set<String> cued) {}
+
+	/**
+	 * The words of aRequest (its languages and English) that have several meanings (glossaries, vocabulary, interface),
+	 * outside a text in quotes (a text to write): each with its meanings (node id -> what it means, for a choice)
+	 */
+	List<Ambiguity> ambiguities(String aRequest,AssistantPlanner.World aWorld) throws Exception {
+		List<Ambiguity> aL = new ArrayList<Ambiguity>();
+		if(aRequest == null) {
+			return aL;
+		}
+		Set<String> aLngs = new HashSet<String>(languagesOf(aRequest));
+		aLngs.add("EN");
+		//The texts in quotes: written as they are
+		List<int[]> aQuoted = new ArrayList<int[]>();
+		java.util.regex.Matcher aQm = java.util.regex.Pattern.compile("\"[^\"]*\"|«[^»]*»|“[^”]*”").matcher(aRequest);
+		while(aQm.find()) {
+			aQuoted.add(new int[] {aQm.start(), aQm.end()});
+		}
+		Set<String> aSeen = new HashSet<String>();
+		List<Tok> aToks = tokens(aRequest);
+		for(Mention aM : link(aRequest, aWorld, aLngs)) {
+			if(aM.others.isEmpty() || aM.key == null || !aSeen.add(aM.key)) {
+				continue;
+			}
+			boolean aIn = false;
+			int aFrom = aToks.get(aM.at[0]).from;
+			for(int[] aQ : aQuoted) {
+				aIn |= aFrom >= aQ[0] && aM.end <= aQ[1];
+			}
+			if(aIn) {
+				continue;
+			}
+			//One meaning per action it leads to (a fade in by its field or by its function is one meaning; a cut, a trim and
+			//a mute are three); asked only when one of them acts and they lead to different actions
+			LinkedHashMap<String,String> aMeanings = new LinkedHashMap<String,String>();
+			Set<String> aCued = new HashSet<String>();
+			Set<String> aActs = new HashSet<String>();
+			boolean aActing = false;
+			List<Mention> aAll = new ArrayList<Mention>();
+			aAll.add(aM);
+			aAll.addAll(aM.others);
+			for(Mention aO : aAll) {
+				Node aN = aO.label.node;
+				String aAct = actionOf(aN);
+				aActing |= aAct != null;
+				if(aActs.add(aAct != null ? aAct : "-"+aN.id)) {
+					aMeanings.putIfAbsent(aN.id, meaningText(aN));
+				}
+				if(!aO.cuesFound.isEmpty()) {
+					aCued.add(aN.id);
+				}
+			}
+			if(aActing && aMeanings.size() > 1) {
+				aL.add(new Ambiguity(aM.key, aM.surface, aM.label.node.id, aMeanings, aCued));
+			}
+		}
+		return aL;
+	}
+
+	/** What a control of the interface does (its help key), in English; null: not a control of the graph */
+	String controlMeaning(String aKey) {
+		Node aN = nodes.get("control:"+aKey);
+		if(aN == null) {
+			aN = nodes.get("setting:"+aKey);
+		}
+		if(aN == null) {
+			return null;
+		}
+		String aM = aN.props.get("means");
+		return aM != null ? aM : aN.props.getOrDefault("meaning", aN.name);
+	}
+
+	/** What a thing of the graph means, short, in English, for a choice among the meanings of a word */
+	String meaningText(Node aN) {
+		String aM = aN.type.equals("media") ? "the media "+aN.name : aN.props.getOrDefault("meaning", aN.name);
+		String aDef = aN.props.get("def");
+		if(aDef != null) {
+			String aFirst = aDef.split("(?<=[.;:])\\s", 2)[0];
+			if(aFirst.length() > 150) {
+				aFirst = aFirst.substring(0, 150)+"...";
+			}
+			aM += " ("+aFirst+")";
+		}
+		return aM;
+	}
+
+	String meaningsForSplit(String aRequest,AssistantPlanner.World aWorld) throws Exception {
+		Set<String> aLngs = languagesOf(aRequest);
+		if(aLngs.contains("EN") || aLngs.size() >= LNGS.length) {
+			return "";
+		}
+		List<String> aL = new ArrayList<String>();
+		Set<String> aSaid = new HashSet<String>();
+		for(Mention aM : link(aRequest, aWorld, aLngs)) {
+			Node aN = aM.label.node;
+			if("EN".equals(aM.label.lng) || !aSaid.add(aN.id)) {
+				continue;
+			}
+			//A name of the interface only as written ("fond vert" = Chromakey; "Place" is not the effect Placer)
+			if(aM.label.source != null && aM.label.source.startsWith("lngs")
+					&& !tokens(aM.surface).stream().map(Tok::t).toList().equals(List.of(aM.label.toks))) {
+				continue;
+			}
+			String aW = null;
+			if(aN.type.equals("media")) {
+				aW = "the media "+aN.name;
+			}
+			else if(aN.type.equals("concept")) {
+				aW = aN.name;
+			}
+			else if(aN.type.equals("function")) {
+				//A function named by many words (the shapes of the modeler): its meaning, not its first English word ("cubo"
+				//was said "sphere"), and only for an expression (a noun alone, "sfera", is translated by the split itself)
+				if(aM.at.length < 2) {
+					continue;
+				}
+				aW = aN.props.getOrDefault("meaning", gloss(aM));
+			}
+			else if(acts(aN) || aN.type.equals("color")) {
+				aW = gloss(aM);
+				if(aW == null) {
+					aW = aN.props.getOrDefault("meaning", aN.name);
+				}
+			}
+			if(aW != null && !tokens(aW).stream().map(Tok::t).toList().equals(tokens(aM.surface).stream().map(Tok::t).toList())) {
+				aL.add("\""+aM.surface+"\" = "+aW);
+			}
+		}
+		return String.join("; ", aL);
+	}
+
 	/** The English words of a mention for the split of the request ("Einblendung" = fade in), null: none */
 	String gloss(Mention aM) {
 		Node aN = aM.label.node;
@@ -1316,6 +2044,8 @@ class AssistantGraph {
 		return switch(aN.type) {
 			case "control", "direction", "end", "value", "function" -> aMeans != null ? aMeans : aN.name;
 			case "processor" -> aN.name;
+			case "concept" -> aN.name;
+			case "color" -> aN.name;
 			case "amount" -> aN.id.substring(7);
 			case "unit" -> aN.id.substring(5);
 			default -> null;
@@ -1459,8 +2189,27 @@ class AssistantGraph {
 	List<String> retrieve(String aTask,String aRequest,AssistantPlanner.World aWorld,int aMaxChars,int aMax) throws Exception {
 		Map<String,Double> aW = new HashMap<String,Double>();
 		Qualification aQ = qualify(aTask, aRequest, aWorld);
+		Set<String> aTaskIds = new HashSet<String>(), aTaskUses = new HashSet<String>();
 		for(Mention aM : aQ.mentions) {
-			//The words of the request itself count half when the task gives them in English ("mudo" = I change, read "mute")
+			if(!aM.ofRequest) {
+				aTaskIds.add(aM.label.node.id);
+				String aU = useOf(aM.label.node);
+				if(aU != null) {
+					aTaskUses.add(aU);
+				}
+			}
+		}
+		for(Mention aM : aQ.mentions) {
+			//The words of the request itself count half when the task gives them in English, and not at all when the English
+			//of the task says nothing of them: "Como mudo a ordem das linhas da timeline?" ("mudo" = I change, read "mute"),
+			//rewritten "How do I change the order of lines in a timeline?": the section of the Volume came before the
+			//section of the lines, the 2B answered about the sound (q14 of the help bench on 2.0.173)
+			if(aM.ofRequest && aTask != null && !aTaskIds.contains(aM.label.node.id)) {
+				String aU = useOf(aM.label.node);
+				if(aU == null || !aTaskUses.contains(aU)) {
+					continue;
+				}
+			}
 			spread(aM.label.node, aM.ofRequest && aTask != null ? aM.score/2 : aM.score, aW, 0);
 		}
 		for(Object[] aQt : aQ.quantities) {

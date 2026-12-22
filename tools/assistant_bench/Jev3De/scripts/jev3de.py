@@ -26,7 +26,13 @@ Use it in-process:
 or as a process speaking the protocol of assistant_chat.py (one JSON request per stdin line: {"decide": {...}} or
 {"batch": [{"decide": {...}}, ...]}; answers "RESULT <json>" / "FAIL <reason>", then "STATUS AssistantReady"):
 
-	python jev3de.py --model-dir ~/models/Qwen3-VL-4B-Instruct [--device auto|cpu] [--quant 0|4|8]
+	python jev3de.py --model-dir ~/models/Qwen3-VL-4B-Instruct [--device auto|cpu] [--quant 0|4|8] [--pack on|off] [--attn <impl>]
+
+The packing with a 4D mask is an option (pack=True by default, the way of 3Denlive 2.0.168): it rules out the attention
+kernels that take no arbitrary mask (FlashAttention) and it cannot pack a hybrid model. pack=False reads the decisions one
+after the other from the shared start, without mask (any kernel, one pass per decision). The other way, for every model
+(hybrid included) with FlashAttention and one pass for all the decisions: jev3de_vllm.py (vLLM, the shared start
+computed once and indexed by a uuid, its blocks given back to each decision by that uuid).
 """
 import argparse
 import copy
@@ -110,10 +116,24 @@ class Jev3De:
 	read together (runBatchNoGrad()); both return {answer key: probability}. The start of the last batch is kept for the
 	next one (prefix cache, keyed by its tokens, the md5 of its images and the state of the adapter)."""
 
-	def __init__(self, aModelDir, device="auto", quant=0, cue=None, log=sys.stderr):
+	def __init__(self, aModelDir, device="auto", quant=0, cue=None, log=sys.stderr, pack=None, attn=None, dtype=None):
 		import torch
 		self.torch = torch
 		self.log = log
+		# pack: the ends of the decisions of a group packed in one row with a 4D mask (True, the default, as 3Denlive), or
+		# read one after the other from the shared start, without any mask (False, JEV3DE_PACK=off): the cache cropped back
+		# after each decision (a copy of the state for a hybrid model, as always). Without the mask, any attention kernel
+		# works (FlashAttention, which takes no arbitrary mask), at the cost of one pass per decision. attn: the attention
+		# of transformers (attn_implementation: "flash_attention_2", "sdpa", "eager"; JEV3DE_ATTN); FlashAttention turns
+		# the packing off
+		self.attn = attn or os.environ.get("JEV3DE_ATTN") or None
+		# dtype: that of the weights and of the images ("bfloat16", as 3Denlive; "float32" to compare engines on a CPU
+		# without bf16, where bf16 is emulated: JEV3DE_DTYPE). A model in 4 bits computes in bf16 whatever it is
+		self.dtype = getattr(torch, dtype or os.environ.get("JEV3DE_DTYPE") or "bfloat16")
+		self.pack = (os.environ.get("JEV3DE_PACK", "on").lower() not in ("off", "0", "false", "no")) if pack is None else bool(pack)
+		if self.attn and "flash" in self.attn and self.pack:
+			print("Jev3De: " + self.attn + " takes no 4D mask: the decisions read one after the other (pack off)", file=self.log, flush=True)
+			self.pack = False
 		aModelDir = os.path.expanduser(aModelDir)
 		self.modelDir = aModelDir
 		if device != "cpu" and torch.cuda.is_available():
@@ -197,11 +217,13 @@ class Jev3De:
 					bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True, llm_int8_skip_modules=aSkip)
 			else:
 				aQuant["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True, llm_int8_skip_modules=aSkip)
+		aAttn = {"attn_implementation": self.attn} if self.attn else {}
 		if aQuant:
 			# bitsandbytes places the quantized weights itself (no .to())
-			self.model = aModelClass.from_pretrained(aModelDir, dtype=torch.bfloat16, device_map={"": 0}, **aQuant, **aRemote)
+			self.dtype = torch.bfloat16
+			self.model = aModelClass.from_pretrained(aModelDir, dtype=torch.bfloat16, device_map={"": 0}, **aQuant, **aRemote, **aAttn)
 		else:
-			self.model = aModelClass.from_pretrained(aModelDir, dtype=torch.bfloat16, **aRemote)
+			self.model = aModelClass.from_pretrained(aModelDir, dtype=self.dtype, **aRemote, **aAttn)
 			self.model.to(self.device)
 		self.model.eval()
 		# The answer channel opened after the generation prompt (a template that writes one first): the cue starts at
@@ -216,7 +238,8 @@ class Jev3De:
 				if isinstance(aObj, type) and issubclass(aObj, DynamicCache) and aObj.__module__ == aModule.__name__:
 					self.ownCache = aObj
 		print("Jev3De: " + type(self.model).__name__ + " on " + str(self.device) + (" in " + str(quant) + " bits" if aQuant else "")
-			+ (" (hybrid: no packed row, a copy of the state per decision)" if self.hybrid else ""), file=self.log, flush=True)
+			+ (" (hybrid: no packed row, a copy of the state per decision)" if self.hybrid else ("" if self.pack else " (pack off: one pass per decision, no mask)"))
+			+ ((" attention " + self.attn) if self.attn else ""), file=self.log, flush=True)
 
 		# The cue: "natural" (since 2.0.146) = the prompt ends with the part of "Answer: " every answer shares as the
 		# tokenizer reads it; "space" = "Answer: " written whole (before 2.0.146)
@@ -235,6 +258,10 @@ class Jev3De:
 		self.visionStart = self.tok.convert_tokens_to_ids("<|vision_start|>") if self.isVl else -1
 		self.visionEnd = self.tok.convert_tokens_to_ids("<|vision_end|>") if self.isVl else -1
 		self.prefix = {"ids": None, "cache": None, "delta": 0, "imgKey": None}
+		self.lastCached = 0
+		# For the checks only (check_identity.py): the raw logits of the answers of each decision, never used by the readout
+		self.keepRaw = False
+		self.raw = {}
 
 		# Can the cache of a hybrid model go on with several tokens? Measured: the next token after a text read whole and
 		# after its start then its end (a recurrent layer whose prompt is always read from a zero state cannot: then each
@@ -318,7 +345,7 @@ class Jev3De:
 				aN = int(aPix["image_grid_thw"][k].prod()) // (self.imageProc.merge_size ** 2)
 				aText = aText.replace("<|image_pad|>", "<|placeholder|>" * aN, 1)
 			aText = aText.replace("<|placeholder|>", "<|image_pad|>")
-			aExtra = {"pixel_values": aPix["pixel_values"].to(self.device, dtype=torch.bfloat16), "image_grid_thw": aPix["image_grid_thw"].to(self.device)}
+			aExtra = {"pixel_values": aPix["pixel_values"].to(self.device, dtype=self.dtype), "image_grid_thw": aPix["image_grid_thw"].to(self.device)}
 		elif aImgs and self.genVl:
 			# Another vision model: its processor expands the placeholders of the images when the prompt is tokenized
 			# (inputs(), procIds())
@@ -335,7 +362,7 @@ class Jev3De:
 		for k, v in aR.items():
 			if k in ("input_ids", "attention_mask") or not hasattr(v, "to"):
 				continue
-			aExtra[k] = v.to(self.device, dtype=torch.bfloat16) if v.is_floating_point() else v.to(self.device)
+			aExtra[k] = v.to(self.device, dtype=self.dtype) if v.is_floating_point() else v.to(self.device)
 		return aR["input_ids"][0].to(self.device), aExtra
 
 	def genImageSpan(self, aIds, aExtra):
@@ -419,6 +446,8 @@ class Jev3De:
 		aLp = torch.log_softmax(aLogits, -1)
 		aS = torch.tensor([float(aLp[self.candToken(c)[0]]) for c in aCands]) / aT
 		aP = torch.softmax(aS, -1).tolist()
+		if self.keepRaw:
+			self.raw = {0: dict(zip(aKeys, [float(aLogits[self.candToken(c)[0]]) for c in aCands]))}
 		print("TIMING decide " + aType + " prompt=" + str(aIn.input_ids.shape[1]) + " options=" + str(len(aKeys)) + " time="
 			+ ("%.2f" % (time.time() - t0)) + "s" + ((" images=" + str(aNImg)) if aExtra else ""), file=self.log, flush=True)
 		return dict(zip(aKeys, aP))
@@ -576,16 +605,24 @@ class Jev3De:
 		"""The decisions read after the shared start, packed by PACK_TOKENS; their tokens removed from the cache after"""
 		torch = self.torch
 		aRes = {}
-		if self.hybrid:
+		if self.hybrid or not self.pack:
+			# One decision after the other from the shared start, no mask (the causal mask of the model: any attention
+			# kernel). A hybrid model goes on from a copy of the state of the start; a model of full attention from the
+			# cache itself, cropped back to the start after each decision
 			for aJ in aJobs:
-				aC = copy.deepcopy(aCache)
+				aC = copy.deepcopy(aCache) if self.hybrid else aCache
 				aP = torch.arange(aP0, aP0 + len(aJ.suffix), dtype=torch.long, device=self.device)
 				aLog = self.model(input_ids=torch.tensor([aJ.suffix], dtype=torch.long, device=self.device), position_ids=self.posIds(aP),
 					use_cache=True, logits_to_keep=1, **{self.cacheKw: aC}).logits[0, -1]
-				del aC
+				if self.hybrid:
+					del aC
+				else:
+					aCache.crop(-len(aJ.suffix))
 				aLp = torch.log_softmax(aLog.float(), -1)
 				aS = torch.tensor([float(aLp[c]) for c in aJ.cands]) / aJ.temp
 				aRes[aJ.idx] = dict(zip(aJ.keys, torch.softmax(aS, -1).tolist()))
+				if self.keepRaw:
+					self.raw[aJ.idx] = dict(zip(aJ.keys, [float(aLog[c]) for c in aJ.cands]))
 			return aRes
 		k = 0
 		while k < len(aJobs):
@@ -608,6 +645,8 @@ class Jev3De:
 				aLp = torch.log_softmax(aLog[j].float(), -1)
 				aS = torch.tensor([float(aLp[c]) for c in aJ.cands]) / aJ.temp
 				aRes[aJ.idx] = dict(zip(aJ.keys, torch.softmax(aS, -1).tolist()))
+				if self.keepRaw:
+					self.raw[aJ.idx] = dict(zip(aJ.keys, [float(aLog[j][c]) for c in aJ.cands]))
 		return aRes
 
 	def batch(self, aDecisions):
@@ -616,6 +655,7 @@ class Jev3De:
 		torch = self.torch
 		with torch.no_grad():
 			aResults = [None] * len(aDecisions)
+			self.raw = {}
 			t0 = time.time()
 			aGroups = {}
 			aPrompts = {}
@@ -661,6 +701,8 @@ class Jev3De:
 					aStart = None
 			print("TIMING batch items=" + str(len(aDecisions)) + " groups=" + str(len(aGroups)) + " tokens=" + str(aTokens)
 				+ " cached=" + str(aCachedAll) + " time=" + ("%.2f" % (time.time() - t0)) + "s", file=self.log, flush=True)
+			# The tokens of the shared starts taken from the start kept by the request before (0: all read)
+			self.lastCached = aCachedAll
 			return aResults
 
 
@@ -672,9 +714,13 @@ def main():
 	aP.add_argument("--model-dir", required=True)
 	aP.add_argument("--device", default="auto")
 	aP.add_argument("--quant", type=int, default=0)
+	aP.add_argument("--pack", default=None, choices=["on", "off"], help="the 4D mask packing (default on, JEV3DE_PACK)")
+	aP.add_argument("--attn", default=None, help="attn_implementation of transformers (flash_attention_2, sdpa, eager; JEV3DE_ATTN)")
+	aP.add_argument("--dtype", default=None, help="bfloat16 (default, JEV3DE_DTYPE) or float32")
 	aArgs = aP.parse_args()
 	out("STATUS Starting")
-	aJev = Jev3De(aArgs.model_dir, device=aArgs.device, quant=aArgs.quant)
+	aJev = Jev3De(aArgs.model_dir, device=aArgs.device, quant=aArgs.quant, pack=None if aArgs.pack is None else aArgs.pack == "on",
+		attn=aArgs.attn, dtype=aArgs.dtype)
 	out("DEVICE " + aJev.device.type)
 	out("STATUS AssistantReady")
 	for aLine in sys.stdin:

@@ -48,6 +48,7 @@ import com.cubaix.TDenlive.ai.MaskGenerator;
 import com.cubaix.TDenlive.ai.PromptExtender;
 import com.cubaix.TDenlive.ai.RemixGenerator;
 import com.cubaix.TDenlive.ai.PythonAI;
+import com.cubaix.TDenlive.ai.ObjectGenerator;
 import com.cubaix.TDenlive.ai.SceneGenerator;
 import com.cubaix.TDenlive.model3d.SmartFill;
 import com.cubaix.TDenlive.ai.SoundGenerator;
@@ -123,6 +124,11 @@ public class AiClipGUI {
 	SceneGenerator.Model sceneModel = SceneGenerator.MODELS[0];
 	//Scene file to open instead of a computation (button of the panel), else null
 	String scenePly = null;
+	//3D object of a photo (OBJECT: FLiTo, see ai.ObjectGenerator): opened in the 3D modeler once made
+	boolean object3d = false;
+	ObjectGenerator.Model objectModel = ObjectGenerator.MODELS[0];
+	//The whole photo is the object (its background not removed)
+	boolean objectKeepBg = false;
 	//Speech of a video (SUBS: subtitles, DUB: voice translation) instead of a generation
 	boolean speech = false;
 	boolean dub = false;
@@ -177,6 +183,8 @@ public class AiClipGUI {
 	RefImage colorImg = new RefImage();
 	//Photo of the 3D scene panel
 	RefImage sceneImg = new RefImage();
+	//Photo of the 3D object panel
+	RefImage objectImg = new RefImage();
 	//Images of the music and sound effects panels (a prompt suited to them proposed by the LLM)
 	RefImage musicImg = new RefImage();
 	RefImage sfxImg = new RefImage();
@@ -429,6 +437,7 @@ public class AiClipGUI {
 					: COLOR.equals(KINDS[k]) ? createColorPanel(aPanels[k])
 					: MASK.equals(KINDS[k]) || ERASER.equals(KINDS[k]) ? createMaskPanel(aPanels[k], ERASER.equals(KINDS[k]))
 					: SCENE.equals(KINDS[k]) ? createScenePanel(aPanels[k])
+					: OBJECT.equals(KINDS[k]) ? createObjectPanel(aPanels[k])
 					: SUBS.equals(KINDS[k]) || DUB.equals(KINDS[k]) ? createSpeechPanel(aPanels[k], DUB.equals(KINDS[k]))
 					: REMIX.equals(KINDS[k]) ? createRemixPanel(aPanels[k])
 					: createSoundPanel(aPanels[k], KINDS[k]);
@@ -506,10 +515,11 @@ public class AiClipGUI {
 				}
 			}
 			scene = SCENE.equals(kind);
+			object3d = OBJECT.equals(kind);
 			dub = DUB.equals(kind);
 			speech = dub || SUBS.equals(kind);
 			remix = REMIX.equals(kind);
-			music = !VIDEO.equals(kind) && !color && !mask && !scene && !speech && !remix;
+			music = !VIDEO.equals(kind) && !color && !mask && !scene && !object3d && !speech && !remix;
 			if(music) {
 				soundModel = (SoundGenerator.Model)aPanels[k].getData(MODEL);
 			}
@@ -588,20 +598,22 @@ public class AiClipGUI {
 	static final String ERASER = "eraser";
 	//Navigable 3D scene of a photo (Depth Pro or Flash3D, see ai.SceneGenerator and AiSceneGUI)
 	static final String SCENE = "scene";
+	//3D object of a photo, a mesh opened in the 3D modeler (FLiTo of Apple, see ai.ObjectGenerator)
+	static final String OBJECT = "object3d";
 	//Speech of a video: subtitles in one or several languages, voice translation (see ai.SpeechGenerator)
 	static final String SUBS = "subtitles";
 	static final String DUB = "dub";
 	//Tracks of a sound separated (Demucs, see ai.RemixGenerator), listened and saved into a multi-track MP4 (AiRemixGUI)
 	static final String REMIX = "remix";
-	static final String[] KINDS = {VIDEO, COLOR, MASK, ERASER, SCENE, MUSIC, SFX, REMIX, SUBS, DUB};
-	static final String[] KIND_KEYS = {"AI.KindVideo", "AI.KindColor", "AI.KindMask", "AI.KindEraser", "AI.KindScene", "AI.KindMusic", "AI.KindSfx", "AI.KindRemix", "AI.KindSubs", "AI.KindDub"};
+	static final String[] KINDS = {VIDEO, COLOR, MASK, ERASER, SCENE, OBJECT, MUSIC, SFX, REMIX, SUBS, DUB};
+	static final String[] KIND_KEYS = {"AI.KindVideo", "AI.KindColor", "AI.KindMask", "AI.KindEraser", "AI.KindScene", "AI.KindObject", "AI.KindMusic", "AI.KindSfx", "AI.KindRemix", "AI.KindSubs", "AI.KindDub"};
 	//Categories of the menu of the kinds: images / videos, sounds
 	static final String[] KIND_CATEGORY_KEYS = {"AI.KindCatImage", "AI.KindCatSound"};
 
 	static int categoryOf(String aKind) {
 		return MUSIC.equals(aKind) || SFX.equals(aKind) || REMIX.equals(aKind) || SUBS.equals(aKind) || DUB.equals(aKind) ? 1 : 0;
 	}
-	static final String[] KIND_TITLES = {"AI.Title", "AI.ColorTitle", "AI.MaskTitle", "AI.EraserTitle", "AI.SceneTitle", "AI.MusicTitle", "AI.SfxTitle", "AI.RemixTitle", "AI.SubsTitle", "AI.DubTitle"};
+	static final String[] KIND_TITLES = {"AI.Title", "AI.ColorTitle", "AI.MaskTitle", "AI.EraserTitle", "AI.SceneTitle", "AI.ObjectTitle", "AI.MusicTitle", "AI.SfxTitle", "AI.RemixTitle", "AI.SubsTitle", "AI.DubTitle"};
 	//OK button of the form (the panel of the 3D scene validates it to open a saved scene)
 	Button formOkB = null;
 	//Data of a sound panel: its model chosen
@@ -1777,6 +1789,121 @@ public class AiClipGUI {
 				clipName = aSrc.replaceAll("[.][A-Za-z0-9]{2,4}$", "")+" "+lng("AI.SceneSuffix");
 			}
 		};
+	}
+
+	/**
+	 * 3D object panel (FLiTo of Apple, see ai.ObjectGenerator): what it does, its models (the generators of its
+	 * release) with their notes, where it runs; the photo, the name, whether the whole photo is the object, the
+	 * downloads (environment, weights) and the licences. Not possible here: why, in red.
+	 * @return the check of the OK button: sets prompt (left null when the form is not valid)
+	 */
+	Runnable createObjectPanel(Composite aPanel) {
+		String aWhy = ObjectGenerator.unsupportedReason();
+		if(aWhy != null) {
+			Label aIntro = addLabel(aPanel, lng("AI.ObjectIntro"), 0);
+			aIntro.setFont(tde.gui.fontsSwt.robotoBold);
+			Label aU = addLabel(aPanel, lng(aWhy), 0);
+			aU.setForeground(tde.gui.colorsSwt.RED);
+			return () -> {};
+		}
+		Composite[] aCols = columns(aPanel);
+		Composite aLeft = aCols[0];
+		Composite aRight = aCols[1];
+		Label aIntro = addLabel(aLeft, lng("AI.ObjectIntro"), 0);
+		aIntro.setFont(tde.gui.fontsSwt.robotoBold);
+		addLabel(aLeft, lng("AI.GenObjectDesc"), 0);
+
+		objectModel = ObjectGenerator.modelById(tde.config.aiObjectModel);
+		Vector<Runnable> aModelChanged = new Vector<Runnable>();
+		Label aML = addLabel(aLeft, lng("AI.ObjectModel"), 0);
+		((GridData)aML.getLayoutData()).verticalIndent = 8;
+		for(ObjectGenerator.Model aM : ObjectGenerator.MODELS) {
+			Button aR = new Button(aLeft, SWT.RADIO);
+			tde.gui.applyColorFont(aR);
+			boolean aAdvised = aM == ObjectGenerator.MODELS[0];
+			aR.setText(lng(aM.key())+(aAdvised ? " "+lng("AI.MusicAdvised") : ""));
+			if(aAdvised) {
+				aR.setFont(tde.gui.fontsSwt.robotoBold);
+			}
+			aR.setSelection(aM == objectModel);
+			aR.addSelectionListener(new SelectionAdapter() {
+				@Override
+				public void widgetSelected(SelectionEvent e) {
+					if(aR.getSelection() && objectModel != aM) {
+						objectModel = aM;
+						for(Runnable aRun : aModelChanged) {
+							aRun.run();
+						}
+					}
+				}
+			});
+			addLabel(aLeft, lng(aM.key()+"Note"), 20);
+		}
+		Label aWhere = addLabel(aLeft, "", 0);
+		((GridData)aWhere.getLayoutData()).verticalIndent = 8;
+		Runnable aWhereText = () -> {
+			String aReason = ObjectGenerator.cpuReason(objectModel);
+			aWhere.setText(lng(aReason == null ? "AI.ObjectOnGpu" : "AI.ObjectGpuLow").replace("%GB%", gb(objectModel.gpuMemory)));
+			aWhere.setForeground(aReason == null ? null : tde.gui.colorsSwt.RED);
+		};
+		aWhereText.run();
+		aModelChanged.add(aWhereText);
+
+		Text aName = createNameField(aRight, OBJECT);
+		createImageRow(aRight, null, objectImg, lng("AI.ObjectImage"), () -> {});
+		Button aKeep = new Button(aRight, SWT.CHECK);
+		tde.gui.applyColorFont(aKeep);
+		aKeep.setText(lng("AI.ObjectKeepBackground"));
+		aKeep.setToolTipText(lng("AI.ObjectKeepBackgroundTip"));
+		aKeep.setSelection(objectKeepBg);
+		aKeep.addListener(SWT.Selection, e -> objectKeepBg = aKeep.getSelection());
+		Label aNote = addLabel(aRight, lng("AI.ObjectNote"), 0);
+		((GridData)aNote.getLayoutData()).verticalIndent = 8;
+		Label aDownload = addLabel(aRight, "", 0);
+		addLabel(aRight, lng("AI.ObjectLicence"), 0);
+		Runnable aDownloadText = () -> {
+			long aBytes = ObjectGenerator.bytesToDownload(tde.tdeDir, objectModel);
+			aDownload.setText(aBytes > 0
+					? lng(ObjectGenerator.isInstalled(tde.tdeDir) ? "AI.MusicDownload" : "AI.ObjectInstall").replace("%GB%", gb(aBytes))
+					: lng("AI.MusicReady"));
+		};
+		aDownloadText.run();
+		aModelChanged.add(aDownloadText);
+		labelWidth = 560;
+		return () -> {
+			tde.config.aiObjectModel = objectModel == ObjectGenerator.MODELS[0] ? "" : objectModel.id;
+			if(objectImg.path != null && !new File(objectImg.path).isFile()) {
+				objectImg.path = null;
+				objectImg.name = null;
+			}
+			if(objectImg.path == null) {
+				message(tde, SWT.ICON_INFORMATION, lng("AI.ObjectNoImage"));
+				return;
+			}
+			String aSrc = objectImg.name != null ? objectImg.name : new File(objectImg.path).getName();
+			prompt = lng("AI.ObjectPrompt").replace("%NAME%", aSrc);
+			clipName = aName.getText().trim();
+			if(clipName.isEmpty()) {
+				//The name of the photo, in 3D
+				clipName = aSrc.replaceAll("[.][A-Za-z0-9]{2,4}$", "")+" "+lng("AI.ObjectSuffix");
+			}
+		};
+	}
+
+	/**
+	 * The 3D object made (a GLB) in the 3D modeler, alone on the floor and framed: Save adds the model to the media
+	 * list (named as the object), Cancel keeps only the file in the AI folder
+	 */
+	void openObjectInModeler(File aGlb) {
+		String aName = clipName != null && !clipName.isEmpty() ? clipName : aGlb.getName().replaceAll("[.]glb$", "");
+		com.cubaix.TDenlive.model3d.Model3D aModel = Model3DGUI.ofMeshFile(aGlb, aName);
+		com.cubaix.TDenlive.model3d.Model3D aSaved = new Model3DGUI(tde, aModel).open();
+		if(aSaved != null) {
+			tde.mediaList.createModel3D(aSaved);
+			com.cubaix.TDenlive.medias.Media aM = tde.mediaList.mediaList.lastElement();
+			aM.libName = aName;
+			tde.gui.mediaListGUI.redraw();
+		}
 	}
 
 	/**
@@ -3472,6 +3599,9 @@ public class AiClipGUI {
 			addLabel(shell, lng(sceneModel.key())+" - "+lng("AI.SceneDetail"+sceneDetail.id).replace("%N%", String.format("%,d", sceneDetail.gaussians(sceneModel)))
 					+" - "+lng(SceneGenerator.cpuReason(sceneModel) == null ? "AI.MusicOnGpu" : "AI.MusicOnCpu"), 0);
 		}
+		else if(object3d) {
+			addLabel(shell, lng(objectModel.key())+" - "+lng("AI.MusicOnGpu"), 0);
+		}
 		else if(remix) {
 			addLabel(shell, "Demucs "+remixModel.id+" - "+lng(RemixGenerator.cpuReason(remixModel) == null ? "AI.MusicOnGpu" : "AI.MusicOnCpu"), 0);
 		}
@@ -3525,7 +3655,7 @@ public class AiClipGUI {
 		center(shell);
 		shell.open();
 		final Shell aShell = shell;
-		if(!music && !color && !scene && !speech && !remix) {
+		if(!music && !color && !scene && !object3d && !speech && !remix) {
 			animate();
 		}
 		if(speech) {
@@ -3538,16 +3668,16 @@ public class AiClipGUI {
 		}
 
 		File aOutDir = outDir();
-		String aExt = music ? ".wav" : color ? ".png" : scene ? ".ply" : ".mp4";
+		String aExt = music ? ".wav" : color ? ".png" : scene ? ".ply" : object3d ? ".glb" : ".mp4";
 		String aBase = fileBase(clipName);
 		if(aBase.isEmpty()) {
-			aBase = (music ? (SoundGenerator.SFX.equals(soundModel.kind) ? "AI_Sfx_" : "AI_Music_") : color ? "AI_Color_" : scene ? "AI_Scene_" : "AI_")+new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
+			aBase = (music ? (SoundGenerator.SFX.equals(soundModel.kind) ? "AI_Sfx_" : "AI_Music_") : color ? "AI_Color_" : scene ? "AI_Scene_" : object3d ? "AI_Object_" : "AI_")+new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
 		}
 		//A name already taken in the folder: name_2, name_3...
 		aBase = freeBase(aOutDir, aBase, aExt);
 		File aOut = new File(aOutDir, aBase+aExt);
 		File aPromptFile = new File(aOutDir, aBase+".txt");
-		String aRef = color ? colorImg.path : scene ? sceneImg.path : videoImg.path;
+		String aRef = color ? colorImg.path : scene ? sceneImg.path : object3d ? objectImg.path : videoImg.path;
 		//The result window shows the colorized photo in its ratio
 		if(color) {
 			try {
@@ -3592,7 +3722,12 @@ public class AiClipGUI {
 							return AiClipGUI.this.isCanceled(aRun);
 						}
 					};
-					if(scene) {
+					if(object3d) {
+						ObjectGenerator aOG = new ObjectGenerator(tde.tdeDir, objectModel, aProgress);
+						generator = aOG;
+						aDone = aOG.generate(new File(aRef), aOut, null, objectKeepBg) && !isCanceled(aRun);
+					}
+					else if(scene) {
 						SceneGenerator aSG = new SceneGenerator(tde.tdeDir, sceneModel, aProgress);
 						generator = aSG;
 						aDone = aSG.generate(new File(aRef), sceneDetail, aOut) && !isCanceled(aRun);
@@ -3634,6 +3769,13 @@ public class AiClipGUI {
 						}
 						if(!aShell.isDisposed()) {
 							aShell.dispose();
+						}
+						if(aOk && object3d) {
+							//The object in the 3D modeler: Save adds the model to the media list; the GLB and its
+							//photo stay in the AI folder
+							running = false;
+							openObjectInModeler(aOut);
+							return;
 						}
 						if(aOk && scene) {
 							//The scene stays in the AI folder (opened again with the button of the panel); the viewer
@@ -3879,6 +4021,9 @@ public class AiClipGUI {
 			if(remix && "NOSOUND".equals(e.code)) {
 				return lng("AI.SpeechNoSound");
 			}
+			if(object3d && "OOM".equals(e.code)) {
+				return lng("AI.ObjectErrorOom");
+			}
 			if(remix && "OOM".equals(e.code)) {
 				return lng("AI.RemixErrorOom");
 			}
@@ -3895,6 +4040,10 @@ public class AiClipGUI {
 			}
 			if("NOGPU".equals(e.code)) {
 				return lng("AI.ErrorNoGpu");
+			}
+			//A reason of the generator itself (a language key)
+			if(e.code.startsWith("AI.")) {
+				return lng(e.code);
 			}
 			return lng(errorKey())+"\n"+e.code;
 		}
@@ -3916,7 +4065,7 @@ public class AiClipGUI {
 	 * Language key of the failure message of the kind generated
 	 */
 	String errorKey() {
-		return remix ? "AI.RemixError" : speech ? "AI.SpeechError" : color ? "AI.ColorError" : scene ? "AI.SceneError" : !music ? "AI.Error" : SFX.equals(soundModel.kind) ? "AI.SfxError" : "AI.MusicError";
+		return remix ? "AI.RemixError" : speech ? "AI.SpeechError" : color ? "AI.ColorError" : scene ? "AI.SceneError" : object3d ? "AI.ObjectError" : !music ? "AI.Error" : SFX.equals(soundModel.kind) ? "AI.SfxError" : "AI.MusicError";
 	}
 
 	/**

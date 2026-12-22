@@ -17,6 +17,7 @@ import com.cubaix.TDenlive.TDenlive;
 import com.cubaix.TDenlive.GUI.Drawable;
 import com.cubaix.TDenlive.utils.FloatDraw;
 import com.cubaix.TDenlive.utils.ImageUtils;
+import com.cubaix.TDenlive.utils.JpsReader;
 import com.cubaix.TDenlive.utils.MpoReader;
 import com.cubaix.TDenlive.xml.XmlObject;
 import com.cubaix.TDenlive.xml.XmlTag;
@@ -58,6 +59,9 @@ public class StereoImage extends Media {
 				if(("/"+aType).equalsIgnoreCase(aT.tagName)) {
 					if(pathL.toLowerCase().endsWith(".mpo")) {
 						loadImageMPO(pathL);
+					}
+					else if(JpsReader.isJps(pathL)) {
+						loadImageJPS(pathL,TDConfig.PROCESSING_MODE_WORK,0);
 					}
 					else if(origStereo == 0) {
 						loadImageLR(pathL, pathR,TDConfig.PROCESSING_MODE_WORK,0);
@@ -194,6 +198,11 @@ public class StereoImage extends Media {
 	}
 
 	void reloadOrig(int aProcessingMode,long aTime) throws Exception {
+		if(getClass() == StereoImage.class && JpsReader.isJps(pathL)) {
+			//Its own layout, written in the file (not that of origStereo)
+			loadImageJPS(pathL,aProcessingMode,aTime);
+			return;
+		}
 		switch(origStereo) {
 		case 0:
 			loadImageLR(pathL,pathR,aProcessingMode,aTime);
@@ -296,6 +305,10 @@ public class StereoImage extends Media {
 	}
 
 	public void loadImageX(String aPath,int aProcessingMode,long aTime) throws Exception {
+		if(getClass() == StereoImage.class && JpsReader.isJps(aPath)) {
+			loadImageJPS(aPath,aProcessingMode,aTime);
+			return;
+		}
 		origStereo = 1;
 		pathL = findPath(aPath);
 		pathR = pathL;
@@ -327,6 +340,10 @@ public class StereoImage extends Media {
 			loadImageMPO(aPath);
 			return;
 		}
+		if(getClass() == StereoImage.class && JpsReader.isJps(aPath)) {
+			loadImageJPS(aPath,aProcessingMode,aTime);
+			return;
+		}
 		origStereo = 2;
 		pathL = findPath(aPath);
 		pathR = pathL;
@@ -354,6 +371,46 @@ public class StereoImage extends Media {
 		buildThumb();
 
 		addMetaData(pathL);
+	}
+
+	/**
+	 * A JPS file (JPEG Stereo, JpsReader): its views placed as its stereoscopic descriptor says, whatever the layout
+	 * asked (side by side, right view on the left by default: crossed; left view first: parallel; over / under and
+	 * interleaved lines: parallel views; squeezed views stretched back); an anaglyph JPS = an anaglyph media of its
+	 * colors, a monoscopic one = a 2D image. The descriptor is added to the metadata of the media panel.
+	 */
+	public void loadImageJPS(String aPath,int aProcessingMode,long aTime) throws Exception {
+		String aP = findPath(aPath);
+		JpsReader.Descriptor aD = JpsReader.read(aP);
+		System.out.println("JPS: "+new File(aP).getName()+": "+aD);
+		if(!aD.stereo || aD.layout == JpsReader.ANAGLYPH) {
+			anaglyph = aD.stereo ? aD.anaglyphType() : null;
+			loadImageLR(aP,aP,aProcessingMode,aTime);
+		}
+		else {
+			//Side by side: the layout of the file (the depth maps are written in it); the others: views left | right
+			origStereo = aD.layout == JpsReader.SIDE_BY_SIDE && !aD.leftFirst ? 1 : 2;
+			pathL = aP;
+			pathR = pathL;
+			origHdr = hdrFor(aProcessingMode);
+			BufferedImage aOrig = loadImage(pathL,aProcessingMode,aTime,true);
+			BufferedImage[] aViews = JpsReader.views(aOrig, aD, origHdr || FloatDraw.isFloat(aOrig));
+			loadedLeft = aViews[0];
+			loadedRight = aViews[1];
+			origWidth = loadedLeft.getWidth();
+			origHeight = origRes = loadedLeft.getHeight();
+			origRatio = origWidth/(double)origHeight;
+			fileName = new File(pathL).getName();
+			buildThumb();
+			addMetaData(pathL);
+		}
+		String aInfo = aD.describe(k -> tde.gui != null && tde.gui.lngs != null ? tde.gui.lngs.get(k) : k);
+		if(metaData == null) {
+			metaData = "";
+		}
+		if(!metaData.contains(aInfo)) {
+			metaData = metaData+aInfo+"\n";
+		}
 	}
 
 	public void loadImageMPO(String aPath) throws Exception {

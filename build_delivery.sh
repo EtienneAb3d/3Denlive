@@ -7,8 +7,10 @@
 # platform SWT, lumas/, frames/ and Assistant/, the platform ffmpeg (ffmpeg/), the Java runtime
 # (jre/) and a launcher using that runtime (3Denlive.sh, or 3Denlive.bat on Windows).
 #
-# Usage: ./build_delivery.sh [config...]
+# Usage: ./build_delivery.sh [--suffix S] [config...]
 #   configs: Linux PPC64le Win-x64 MacIntel MacSilicon (default: all)
+#   --suffix S: added to the names of the archives only, e.g. _2_DEV for an experimental version
+#               (3DenliveLinux_2_DEV.tar.gz; the folder inside keeps its name 3DenliveLinux/)
 #
 # Prerequisites: a JDK >= JAVA_RELEASE (see find_jdk.sh), tar, zip, and ./Install-Dev.sh run
 # beforehand (it fills distrib/ffmpeg/ and JVMs/).
@@ -25,9 +27,13 @@ DELIVERY="$ROOT/delivery"
 BUILD="$DELIVERY/build"
 
 CONFIGS=()
-for arg in "$@"; do
+SUFFIX=""
+while [ $# -gt 0 ]; do
+	arg="$1"; shift
 	case "$arg" in
-		-h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+		-h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+		--suffix) SUFFIX="${1:?--suffix needs a value}"; shift ;;
+		--suffix=*) SUFFIX="${arg#--suffix=}" ;;
 		Linux|PPC64le|Win-x64|MacIntel|MacSilicon) CONFIGS+=("$arg") ;;
 		*) echo "Unknown argument: $arg (configs: ${ALL_CONFIGS[*]})" >&2; exit 1 ;;
 	esac
@@ -129,11 +135,11 @@ for c in "${CONFIGS[@]}"; do
 	[ -f "$stage/3Denlive.sh" ] && chmod 755 "$stage/3Denlive.sh"
 
 	if [ "$c" = "Win-x64" ]; then
-		archive="$DELIVERY/$name.zip"
+		archive="$DELIVERY/$name$SUFFIX.zip"
 		rm -f "$archive"
 		(cd "$BUILD/stage" && zip -qr -X "$archive" "$name")
 	else
-		archive="$DELIVERY/$name.tar.gz"
+		archive="$DELIVERY/$name$SUFFIX.tar.gz"
 		rm -f "$archive"
 		# COPYFILE_DISABLE: no macOS ._* resource files in the archive
 		(cd "$BUILD/stage" && COPYFILE_DISABLE=1 tar -czf "$archive" "$name")

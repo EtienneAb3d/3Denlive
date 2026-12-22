@@ -51,18 +51,29 @@ public abstract class PythonAI {
 		final String[] packages;
 		//Added on an NVIDIA GPU
 		final String[] cudaPackages;
+		//It holds PyTorch (its build, CUDA or CPU, checked by isEnvInstalled()); false: a light environment (LLAMA_ENV)
+		final boolean torch;
 
 		Env(String aName,String aVersion,String[] aPackages,String[] aCudaPackages) {
+			this(aName, aVersion, aPackages, aCudaPackages, true);
+		}
+
+		Env(String aName,String aVersion,String[] aPackages,String[] aCudaPackages,boolean aTorch) {
 			name = aName;
 			version = aVersion;
 			packages = aPackages;
 			cudaPackages = aCudaPackages;
+			torch = aTorch;
 		}
 	}
 
 	//Name of the first use (Wan), kept: the environment is shared by the generators. bitsandbytes: 8 bits text
 	//encoder of Wan on the NVIDIA GPU
 	public static final Env SHARED = new Env("wan-env", ENV_VERSION, PACKAGES, new String[] {"bitsandbytes"});
+	//The AI assistant served by llama.cpp (Assistant, LlamaCpp): its script only drives llama-server (the standard
+	//library of Python, Pillow for the captures): Python and Pillow, about 60 MB
+	public static final Env LLAMA_ENV = new Env("assistant-env", "1", new String[] {"pillow"}, new String[0], false);
+	static final long LLAMA_ENV_SIZE = 64L*1024*1024;
 
 	public interface Progress {
 		/** Step (AI.* language key), with a detail (may be null) and a progress aDone/aTotal (aTotal <= 0: none) */
@@ -369,7 +380,7 @@ public abstract class PythonAI {
 			if(!aEnv.version.equals(aL[0].trim())) {
 				return false;
 			}
-			if(!DepthEstimator.useGpuRuntime()) {
+			if(!aEnv.torch || !DepthEstimator.useGpuRuntime()) {
 				return true;
 			}
 			String aBackend = aL.length > 1 ? aL[1].trim() : null;
@@ -428,6 +439,9 @@ public abstract class PythonAI {
 	public static long envBytesToInstall(String aTdeDir,Env aEnv) {
 		if(isEnvInstalled(aTdeDir, aEnv)) {
 			return 0;
+		}
+		if(!aEnv.torch) {
+			return LLAMA_ENV_SIZE;
 		}
 		return DepthEstimator.useGpuRuntime() ? ENV_SIZE_CUDA : ENV_SIZE;
 	}
@@ -765,7 +779,7 @@ public abstract class PythonAI {
 			return false;
 		}
 		String aMarker = aE.version+"\n";
-		if(DepthEstimator.useGpuRuntime()) {
+		if(aE.torch && DepthEstimator.useGpuRuntime()) {
 			String aBackend = torchBackend(tdeDir, aE);
 			if(aBackend != null) {
 				aMarker += aBackend+"\n"+(DepthEstimator.bestGpu() != null ? "driver\n" : "");

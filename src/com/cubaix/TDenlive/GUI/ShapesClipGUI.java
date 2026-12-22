@@ -29,6 +29,8 @@ import com.cubaix.TDenlive.shapes.ShapesEditor;
  */
 public class ShapesClipGUI implements ShapesEditor.Listener {
 	static final int MARGIN = 36;//Room for the handles around the frame
+	//Data of the shell: this window, for the AI assistant (AssistantDriver.buildShapes())
+	public static final String ASSISTANT_KEY = "ShapesClipGUI";
 	TDenlive tde = null;
 	Shell shell = null;
 	Canvas canvas = null;
@@ -137,6 +139,7 @@ public class ShapesClipGUI implements ShapesEditor.Listener {
 	void createContents() {
 		shell = new Shell(tde.gui.shell, SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL | SWT.RESIZE);
 		shell.setText(tde.gui.lngs.get("Shapes.Title"));
+		shell.setData(ASSISTANT_KEY, this);
 		shell.setLayout(new GridLayout(2, false));
 		shell.addListener(SWT.Traverse, e -> {
 			//ESC is for the editor (selection), not to close

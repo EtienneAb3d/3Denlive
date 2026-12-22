@@ -42,6 +42,7 @@
 #  lettered A, B..., "Allowed answers", cue "Answer: " cut before the space the answers carry, cueFor()), the logits
 #  of the allowed answers at the cue renormalized over them (softmax / T); RESULT = a JSON object {key: probability} (noul: {"1": p yes, "0": p no})
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -221,13 +222,54 @@ def genericProcessor(aDir, aTok, aTemplate):
 		ProcessorMixin.check_argument_for_proper_class = aCheck
 
 
+# FlashAttention 2 of the assistant (2.0.172): no flash_attn package (no wheel for torch 2.15 + CUDA 13.2), the kernel
+# kernels-community/flash-attn2 of the Hugging Face hub (a repository of type kernel, prebuilt by kernel-builder,
+# BSD-3-Clause; Linux x86_64 / aarch64 only, CUDA 12.6 to 13.5, archs 8.0 and later), downloaded by 3Denlive into
+# <Models>/Kernels/flash-attn2 (build/<variant>/: the variant of the torch of the environment, Assistant.java), loaded by
+# the library `kernels` through LOCAL_KERNELS: no network, no cache of the hub (the sandbox of the real benches)
+FLASH_KERNEL = "kernels-community/flash-attn2"
+FLASH_HEAD_DIM_MAX = 256
+
+
+def flashKernel(aModelDir, aTorch):
+	"""The folder of the kernel of FlashAttention 2 when it can run here (Linux, CUDA, every visible card of compute
+	capability 8.0 or more, a build of the CUDA of torch for this processor): (folder, None), else (None, the reason)"""
+	import platform
+	if not sys.platform.startswith("linux"):
+		return None, "not Linux"
+	if not aTorch.cuda.is_available() or not aTorch.version.cuda:
+		return None, "no CUDA"
+	for i in range(aTorch.cuda.device_count()):
+		if tuple(aTorch.cuda.get_device_capability(i)) < (8, 0):
+			return None, aTorch.cuda.get_device_name(i) + " older than Ampere"
+	aDir = os.path.join(os.path.dirname(os.path.abspath(aModelDir)), "Kernels", "flash-attn2")
+	aSuffix = "-cu" + aTorch.version.cuda.replace(".", "") + "-" + platform.machine() + "-linux"
+	aBuild = os.path.join(aDir, "build")
+	if os.path.isdir(aBuild) and any(v.endswith(aSuffix) for v in os.listdir(aBuild)):
+		return aDir, None
+	return None, "no kernel *" + aSuffix + " in " + aDir
+
+
+def headDims(aConfig):
+	"""The widths of the heads of attention a config declares (head_dim, global_head_dim..., its sub configs included)"""
+	aOut = []
+	if isinstance(aConfig, dict):
+		for k, v in aConfig.items():
+			if isinstance(v, dict):
+				aOut += headDims(v)
+			elif k.endswith("head_dim") and isinstance(v, int) and not isinstance(v, bool):
+				aOut.append(v)
+	return aOut
+
+
 def ggufOf(aDir):
 	"""The GGUF model file of a folder (or the file itself), None: a transformers model"""
 	if os.path.isfile(aDir) and aDir.endswith(".gguf"):
 		return aDir
 	if not os.path.isdir(aDir) or os.path.exists(os.path.join(aDir, "config.json")):
 		return None
-	aFs = sorted(f for f in os.listdir(aDir) if f.endswith(".gguf") and "mmproj" not in f.lower() and "-mtp" not in f.lower())
+	aFs = sorted(f for f in os.listdir(aDir) if f.endswith(".gguf") and "mmproj" not in f.lower() and "-mtp" not in f.lower()
+		and not f.lower().startswith("mtp-"))
 	aWanted = os.environ.get("TDE_GGUF")
 	if aWanted:
 		aFs = [f for f in aFs if aWanted in f] or aFs
@@ -247,6 +289,66 @@ def mmprojOf(aGguf):
 	else:
 		aFs = sorted(aFs, key=lambda f: 0 if "bf16" in f.lower() else (1 if "f16" in f.lower() else 2))
 	return os.path.join(aDir, aFs[0]) if aFs else None
+
+
+def ggufStrings(aPath, aKeys):
+	"""The string values of some keys of the metadata of a GGUF file (version 2 or 3; read up to the last of them),
+	{} when it cannot be read"""
+	import struct
+	SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+	aOut = {}
+	try:
+		with open(aPath, "rb") as f:
+			if f.read(4) != b"GGUF":
+				return aOut
+			aVer, aNt, aNkv = struct.unpack("<IQQ", f.read(20))
+
+			def text():
+				(n,) = struct.unpack("<Q", f.read(8))
+				return f.read(n).decode("utf-8", "replace")
+
+			def skip(aType):
+				if aType == 8:
+					text()
+				elif aType == 9:
+					aItem, n = struct.unpack("<IQ", f.read(12))
+					if aItem == 8:
+						for _ in range(n):
+							text()
+					else:
+						f.seek(SIZES[aItem] * n, 1)
+				else:
+					f.seek(SIZES[aType], 1)
+
+			for _ in range(aNkv):
+				aKey = text()
+				(aType,) = struct.unpack("<I", f.read(4))
+				if aKey in aKeys and aType == 8:
+					aOut[aKey] = text()
+					if len(aOut) == len(aKeys):
+						break
+				else:
+					skip(aType)
+	except Exception:
+		pass
+	return aOut
+
+
+# The most tokens of an image for the vision projectors of the Qwen-VL family (Qwen2-VL to Qwen3-VL, Qwen3.5: 32 x 32
+# pixels a token): the screenshots reduced to IMAGE_SIDE take fewer (1280 x 693: 880 tokens), the default of llama.cpp
+# (46 x 46 = 2116) reserved a compute buffer of the vision encoder for 2116 tokens; measured on the 2B: 322 -> 156 MiB on
+# the card, the same tokens and probabilities for a screenshot. Only lowers the default of the projector: the other
+# families keep theirs (Gemma 4: 280, which a cap of 1024 would raise). TDE_LLAMA_IMAGE_TOKENS: another value, 0 = none
+QWEN_IMAGE_TOKENS = 1024
+
+
+def imageTokensCap(aMmproj):
+	"""--image-max-tokens of llama-server for this vision projector, None: its own default"""
+	aV = os.environ.get("TDE_LLAMA_IMAGE_TOKENS")
+	if aV is not None and aV.strip() != "":
+		return int(aV) if int(aV) > 0 else None
+	aType = ggufStrings(aMmproj, {"clip.projector_type"}).get("clip.projector_type", "")
+	return QWEN_IMAGE_TOKENS if aType.lower().startswith("qwen") else None
 
 
 def gbnfLit(aS):
@@ -281,6 +383,111 @@ def stepsGbnf(aSteps):
 	return g
 
 
+# The code of the coder mode (parse: "python" of a generation), shared by the paths of transformers and llama.cpp
+def reindented(aPrefill, aBody):
+	"""The prefill and the answer as one code: the prefill ends with the indentation of the body, and the model
+	often starts with a space of its own (" open_project(...)": 5 spaces, an IndentationError that left the body
+	empty); the lines of the body put back at 4 spaces, their own indentation kept relative to each other"""
+	aInd = len(aPrefill) - len(aPrefill.rstrip(" "))
+	aLines = ((" " * aInd) + aBody).split("\n")
+	aMin = min([len(l) - len(l.lstrip(" ")) for l in aLines if l.strip()] or [0])
+	aOut = [("    " + l[aMin:]) if l.strip() else "" for l in aLines]
+	return aPrefill.rstrip(" ") + "\n".join(aOut)
+
+def pyTrace(aCode):
+	"""The statements of a Python code (its execution trace to come): each statement with its line, its kind, its
+	target, its expressions as trees ({"call": callee, "args", "kw"}, {"name"}, {"attr": [obj, name]}, {"const"},
+	{"op", "l", "r"}, {"cmp": [ops], "l", "r": [...]}, {"not"}, {"and" / "or": [...]}, {"list"}, {"neg"}); a code cut
+	in the middle of a line (the maximum of tokens) parsed without its last lines"""
+	import ast
+
+	def ex(n):
+		if n is None:
+			return None
+		if isinstance(n, ast.Call):
+			return {"call": ex(n.func), "args": [ex(a) for a in n.args], "kw": {k.arg: ex(k.value) for k in n.keywords if k.arg}}
+		if isinstance(n, ast.Name):
+			return {"name": n.id}
+		if isinstance(n, ast.Attribute):
+			return {"attr": [ex(n.value), n.attr]}
+		if isinstance(n, ast.Constant):
+			return {"const": n.value if isinstance(n.value, (int, float, str, bool)) or n.value is None else str(n.value)}
+		if isinstance(n, ast.BinOp):
+			return {"op": type(n.op).__name__, "l": ex(n.left), "r": ex(n.right)}
+		if isinstance(n, ast.UnaryOp):
+			if isinstance(n.op, ast.Not):
+				return {"not": ex(n.operand)}
+			if isinstance(n.op, ast.USub):
+				return {"neg": ex(n.operand)}
+			return ex(n.operand)
+		if isinstance(n, ast.Compare):
+			return {"cmp": [type(o).__name__ for o in n.ops], "l": ex(n.left), "r": [ex(c) for c in n.comparators]}
+		if isinstance(n, ast.BoolOp):
+			return {("and" if isinstance(n.op, ast.And) else "or"): [ex(v) for v in n.values]}
+		if isinstance(n, (ast.List, ast.Tuple)):
+			return {"list": [ex(e) for e in n.elts]}
+		if isinstance(n, ast.Subscript):
+			return {"index": [ex(n.value), ex(n.slice)]}
+		if isinstance(n, ast.JoinedStr):
+			return {"const": ast.unparse(n)}
+		return {"src": ast.unparse(n)}
+
+	def st(n):
+		d = {"line": getattr(n, "lineno", 0), "src": ast.unparse(n).split("\n")[0]}
+		if isinstance(n, ast.Assign):
+			d["kind"] = "assign"
+			d["target"] = ex(n.targets[0])
+			d["value"] = ex(n.value)
+		elif isinstance(n, ast.AugAssign):
+			d["kind"] = "assign"
+			d["target"] = ex(n.target)
+			d["value"] = {"op": type(n.op).__name__, "l": ex(n.target), "r": ex(n.value)}
+		elif isinstance(n, ast.AnnAssign):
+			d["kind"] = "assign"
+			d["target"] = ex(n.target)
+			d["value"] = ex(n.value)
+		elif isinstance(n, ast.Expr):
+			d["kind"] = "expr"
+			d["value"] = ex(n.value)
+		elif isinstance(n, ast.Return):
+			d["kind"] = "return"
+			d["value"] = ex(n.value)
+		elif isinstance(n, ast.If):
+			d["kind"] = "if"
+			d["test"] = ex(n.test)
+			d["body"] = [st(b) for b in n.body]
+			d["else"] = [st(b) for b in n.orelse]
+		elif isinstance(n, ast.For):
+			d["kind"] = "for"
+			d["target"] = ex(n.target)
+			d["iter"] = ex(n.iter)
+			d["body"] = [st(b) for b in n.body]
+		elif isinstance(n, ast.Pass):
+			d["kind"] = "pass"
+		elif isinstance(n, ast.Assert):
+			d["kind"] = "assert"
+			d["test"] = ex(n.test)
+		elif isinstance(n, (ast.FunctionDef,)):
+			d["kind"] = "def"
+			d["name"] = n.name
+			d["params"] = [a.arg for a in n.args.args]
+			d["body"] = [st(b) for b in n.body]
+		else:
+			d["kind"] = "other"
+		return d
+
+	aLines = aCode.split("\n")
+	aErr = None
+	for aCut in range(len(aLines), 0, -1):
+		try:
+			aTree = ast.parse("\n".join(aLines[:aCut]))
+			return [st(n) for n in aTree.body], aErr
+		except SyntaxError as e:
+			if aErr is None:
+				aErr = "line " + str(e.lineno) + ": " + str(e.msg)
+	return [], aErr
+
+
 def llamaMain(aArgs, aGguf):
 	import socket
 	import subprocess
@@ -294,17 +501,20 @@ def llamaMain(aArgs, aGguf):
 	import signal
 
 	out("STATUS Starting")
-	aServer = os.environ.get("TDE_LLAMA_SERVER")
+	# The server: given by 3Denlive (--llama-server: the release of llama.cpp it installed for this machine, Assistant.java),
+	# else TDE_LLAMA_SERVER, else <Models>/llama.cpp/bin (a build of its own), else the PATH
+	aExe = "llama-server.exe" if sys.platform.startswith("win") else "llama-server"
+	aServer = aArgs.llama_server or os.environ.get("TDE_LLAMA_SERVER")
 	if not aServer:
 		aModels = os.path.dirname(os.path.dirname(os.path.abspath(aGguf)))
-		aCand = os.path.join(aModels, "llama.cpp", "bin", "llama-server")
+		aCand = os.path.join(aModels, "llama.cpp", "bin", aExe)
 		if os.path.exists(aCand):
 			aServer = aCand
 		else:
 			import shutil
-			aServer = shutil.which("llama-server")
-	if not aServer:
-		raise RuntimeError("llama-server not found (TDE_LLAMA_SERVER)")
+			aServer = shutil.which(aExe)
+	if not aServer or not os.path.exists(aServer):
+		raise RuntimeError("llama-server not found (" + str(aServer) + ")")
 	aSock = socket.socket()
 	aSock.bind(("127.0.0.1", 0))
 	aPort = aSock.getsockname()[1]
@@ -317,16 +527,47 @@ def llamaMain(aArgs, aGguf):
 	elif aGpus:
 		aEnv["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
 		aEnv["CUDA_VISIBLE_DEVICES"] = ",".join(aGpus)
-	aCtx = os.environ.get("TDE_LLAMA_CTX", "32768")
+	# The context (--context of 3Denlive: LlamaCpp.CONTEXT, else TDE_LLAMA_CTX, else 16384), its cache of keys / values in
+	# 8 bits (TDE_LLAMA_KV: another type; measured on the 447 decisions of the real benches, Qwen3-VL-4B Q8_0: the same
+	# answers as 16 bits, 443 against 441 of bf16, mean probability difference 0.009, 2 GB less at 32768 tokens)
+	aCtx = str(aArgs.context or os.environ.get("TDE_LLAMA_CTX") or 16384)
+	aKv = os.environ.get("TDE_LLAMA_KV", "q8_0")
+	# The prompt cache of the server in the RAM of the machine (states of the prompts set aside, read again when a
+	# prompt comes back): 8192 MiB by default, filled over a session (measured on the 2B: +175 MiB a prompt of 3000
+	# tokens, 916 -> 2172 MiB after 8 prompts), the server living as long as the application; TDE_LLAMA_CACHE_RAM:
+	# another size in MiB (0 = none, -1 = no limit)
+	aCacheRam = os.environ.get("TDE_LLAMA_CACHE_RAM") or "1024"
 	aCmd = [aServer, "-m", aGguf, "--host", "127.0.0.1", "--port", str(aPort), "-c", aCtx, "-np", "1",
-		"-ngl", "0" if aCpu else "999", "-fa", "on", "-b", "2048", "-ub", "1024", "--jinja", "--no-webui"]
+		"-ngl", "0" if aCpu else "999", "-fa", "on", "-b", "2048", "-ub", "1024", "--jinja", "--no-webui",
+		"-ctk", aKv, "-ctv", aKv, "--cache-ram", aCacheRam]
+	if aCpu:
+		# No GPU at all: a build with a GPU backend would still use it for the large batches of the prompts
+		aCmd += ["-dev", "none"]
+	elif len(aGpus) > 1 and aArgs.gpu_mem:
+		# Spread over several GPUs: their layers in proportion of the part of each (MiB, chosen by 3Denlive)
+		aCmd += ["-ts", aArgs.gpu_mem]
 	# The vision projector of the model (a "mmproj" GGUF file next to it, loaded only for images): the screenshots read
-	aMmproj = mmprojOf(aGguf)
+	aMmproj = os.path.join(os.path.dirname(os.path.abspath(aGguf)), aArgs.mmproj) if aArgs.mmproj else mmprojOf(aGguf)
 	# The media marker of the prompts (/completion): the server draws a random one at its start unless it is given
 	MEDIA_MARK = "<__media__>"
 	if aMmproj:
 		aCmd += ["--mmproj", aMmproj]
 		aEnv["LLAMA_MEDIA_MARKER"] = MEDIA_MARK
+		aCap = imageTokensCap(aMmproj)
+		if aCap:
+			aCmd += ["--image-max-tokens", str(aCap)]
+	# The LoRA adapter of the decisions (--lora: a GGUF LoRA adapter of llama.cpp, or a folder holding its adapter.gguf,
+	# tools/assistant_bench/lora/lora_to_gguf.py): loaded without being applied, then given to each request: --lora-mode
+	# decide = every decision with it, the generations without it, as the transformers path (the server reads a prompt
+	# again when the adapter of its cache differs); arbitrate is not done here (decide)
+	aLoraFile = None
+	if aArgs.lora:
+		aLoraFile = aArgs.lora if aArgs.lora.endswith(".gguf") else os.path.join(aArgs.lora, "adapter.gguf")
+		if not os.path.isfile(aLoraFile):
+			raise RuntimeError("llama.cpp: no GGUF LoRA adapter " + aLoraFile)
+		aCmd += ["--lora", aLoraFile, "--lora-init-without-apply"]
+		print("Assistant LoRA adapter: " + aLoraFile + " (llama.cpp, mode decide" + (", arbitrate not done here" if aArgs.lora_mode == "arbitrate" else "")
+			+ ")", file=sys.stderr, flush=True)
 	aCmd += (os.environ.get("TDE_LLAMA_ARGS") or "").split()
 	aLogPath = os.environ.get("TDE_LLAMA_LOG") or os.path.join(tempfile.gettempdir(), "llama-server-" + str(aPort) + ".log")
 	aLog = open(aLogPath, "w")
@@ -342,11 +583,13 @@ def llamaMain(aArgs, aGguf):
 	print("Assistant llama.cpp: " + " ".join(aCmd) + " (log " + aLogPath + ")", file=sys.stderr, flush=True)
 	out("STATUS LoadingAssistant")
 	aProc = subprocess.Popen(aCmd, env=aEnv, stdout=aLog, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-		preexec_fn=dieWithParent if sys.platform.startswith("linux") else None)
+		preexec_fn=dieWithParent if sys.platform.startswith("linux") else None,
+		creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 	import atexit
 	atexit.register(lambda: aProc.poll() is None and aProc.terminate())
 	aUrl = "http://127.0.0.1:" + str(aPort)
-	out("DEVICE " + ("cpu" if aCpu else "cuda"))
+	# The device as the other scripts say it (cuda, mps, cpu): the GPU of llama.cpp is CUDA, Metal or Vulkan
+	out("DEVICE " + ("cpu" if aCpu else ("mps" if sys.platform == "darwin" else "cuda")))
 
 	# The longest wait for one answer of the server (a socket read: between two tokens of a streamed generation): a
 	# request never answered fails, with the end of the log of the server, instead of holding the application
@@ -396,7 +639,7 @@ def llamaMain(aArgs, aGguf):
 
 	def peak(aForce=False):
 		"""GPU memory used by the server (nvidia-smi), the highest seen; at most every 10 s"""
-		if aCpu or (not aForce and time.time() - aPeak["t"] < 10):
+		if aCpu or sys.platform == "darwin" or (not aForce and time.time() - aPeak["t"] < 10):
 			return
 		aPeak["t"] = time.time()
 		try:
@@ -526,9 +769,15 @@ def llamaMain(aArgs, aGguf):
 		aText = prepare([{"role": "user", "text": aUser}], aImgs)
 		return promptOf(aText + cueFor(aCands), aImgs), [candToken(c)[0] for c in aCands], aKeys, DECIDE_T.get(aType, 1.0)
 
+	def withLora(aBody, aDecision):
+		"""A request with the adapter of the decisions for a decision, without it for a generation"""
+		if aLoraFile:
+			aBody["lora"] = [{"id": 0, "scale": 1.0 if aDecision else 0.0}]
+		return aBody
+
 	def readDecision(aIds, aCands, aKeys, aT):
-		r = call("/completion", {"prompt": aIds, "n_predict": 1, "n_probs": LLAMA_NPROBS, "temperature": 0,
-			"cache_prompt": True})
+		r = call("/completion", withLora({"prompt": aIds, "n_predict": 1, "n_probs": LLAMA_NPROBS, "temperature": 0,
+			"cache_prompt": True}, True))
 		aTop = r["completion_probabilities"][0]["top_logprobs"]
 		aLp = {t["id"]: t["logprob"] for t in aTop}
 		# An allowed answer outside the most probable tokens: below the last of them
@@ -559,6 +808,7 @@ def llamaMain(aArgs, aGguf):
 		aBody = {"prompt": aIds, "n_predict": aMax, "stream": True, "cache_prompt": True, "return_tokens": True,
 			"temperature": aTemp, "top_p": float(aIt.get("top_p") or 1), "top_k": 0, "min_p": 0,
 			"seed": int(aIt.get("seed") or 0), "repeat_penalty": 1.0}
+		withLora(aBody, False)
 		aStops = list(aIt.get("stop") or [])
 		aExec = bool(aIt.get("exec"))
 		if aExec:
@@ -662,9 +912,10 @@ def llamaMain(aArgs, aGguf):
 			return None
 		return {"prompt_string": aS[:aMark + 1], "multimodal_data": aP["multimodal_data"]}
 
-	def warm(aIds):
-		"""The shared start read alone: the next prompts that start with it read only their rest"""
-		call("/completion", {"prompt": aIds, "n_predict": 0, "cache_prompt": True})
+	def warm(aIds, aDecision):
+		"""The shared start read alone (with the adapter of the prompts that follow): the next prompts that start with
+		it read only their rest"""
+		call("/completion", withLora({"prompt": aIds, "n_predict": 0, "cache_prompt": True}, aDecision))
 
 	def request(aReq):
 		aStopPath = aReq.get("stop_file")
@@ -693,7 +944,7 @@ def llamaMain(aArgs, aGguf):
 					if aL >= 64 and aL < min(plen(aPrompts[i][0]) for i in aIdx):
 						aStart = startOf(aPrompts[aIdx[0]][0], aL)
 						if aStart is not None:
-							warm(aStart)
+							warm(aStart, aKind == "d")
 							aWarm = True
 				aReads = []
 				for i in aIdx:
@@ -706,7 +957,8 @@ def llamaMain(aArgs, aGguf):
 						aText, _, aRead, _ = runGeneration(aPrompts[i][0], aItems[i], aStopPath)
 						aR = finish(aText, aItems[i])
 						if aItems[i].get("parse") == "python":
-							aRes[i] = {"text": aR, "trace": [], "error": "not parsed (llama.cpp backend)"}
+							aTrace, aErr = pyTrace(reindented(aItems[i].get("prefill", ""), aR))
+							aRes[i] = {"text": aR, "trace": aTrace, "error": aErr}
 						else:
 							aRes[i] = aR.strip()
 					aReadAll += aRead
@@ -1058,6 +1310,15 @@ def apiMain(aArgs, aCfgPath):
 	return 0
 
 
+def simulateQuant(aModel, aSkip):
+	"""The 4-bit base where bitsandbytes cannot quantize (--simulate-quant): assistant_lora.simulateNf4()"""
+	import time
+	import assistant_lora
+	t = time.time()
+	n = assistant_lora.simulateNf4(aModel, aSkip)
+	print("Assistant: NF4 of bitsandbytes simulated on " + str(n) + " layers in %.1f s (kept in bf16)" % (time.time() - t), file=sys.stderr, flush=True)
+
+
 def main():
 	aP = argparse.ArgumentParser()
 	aP.add_argument("--model-dir", required=True)
@@ -1068,6 +1329,11 @@ def main():
 	# 4 / 8: the weights of the language model quantized by bitsandbytes at the loading (NVIDIA only; the same files),
 	# the vision encoder and the output layer kept in bf16
 	aP.add_argument("--quant", type=int, default=0)
+	# --quant 4 where bitsandbytes cannot quantize (no CUDA: Apple Silicon, the CPU; or not importable): the weights of the
+	# layers it would quantize replaced by their NF4 round trip (assistant_lora.simulateNf4(): the same values as the
+	# weights bitsandbytes gives back), kept in bf16: the base an adapter trained on the 4-bit model corrects (the 2B +
+	# LoRA of 3Denlive), without the memory saved. Without it, --quant is ignored there (the model of full precision)
+	aP.add_argument("--simulate-quant", action="store_true")
 	# A LoRA adapter trained on the decisions (tools/assistant_bench/lora, assistant_lora.py next to this script): its
 	# folder; --lora-mode decide = every decision with it (the generations without it), arbitrate = the model alone, the
 	# adapter only for the decisions the model alone does not decide (assistant_lora.undecided(): the orders of a choice
@@ -1076,13 +1342,20 @@ def main():
 	aP.add_argument("--lora", default=None)
 	aP.add_argument("--lora-mode", default="decide", choices=["decide", "arbitrate"])
 	aP.add_argument("--lora-arb-p", type=float, default=None)
+	# llama.cpp (a GGUF model): the server installed by 3Denlive, the model file and its vision projector of the folder
+	# (several quantizations may lie in one folder)
+	aP.add_argument("--llama-server", default=None)
+	aP.add_argument("--gguf", default=None)
+	aP.add_argument("--mmproj", default=None)
+	# llama.cpp: the tokens of the context reserved by llama-server
+	aP.add_argument("--context", type=int, default=None)
 	aArgs = aP.parse_args()
 	# A model of an API (an api.json in its folder): apiMain()
 	aApi = apiOf(aArgs.model_dir)
 	if aApi:
 		return apiMain(aArgs, aApi)
 	# A GGUF model: served by llama.cpp (llamaMain())
-	aGguf = ggufOf(aArgs.model_dir)
+	aGguf = os.path.join(aArgs.model_dir, aArgs.gguf) if aArgs.gguf else ggufOf(aArgs.model_dir)
 	if aGguf:
 		return llamaMain(aArgs, aGguf)
 
@@ -1205,14 +1478,20 @@ def main():
 		from transformers import AutoModelForCausalLM as aModelClass
 	aAnswerOpen = "<|channel_start|>final<|content|>" if aTemplate and "<|channel_start|>final<|content|>" in aTemplate else ""
 	if aRemote:
-		import importlib.util
+		# importlib imported at the top of the file (a local import made it a local variable of the whole function: the
+		# test of bitsandbytes below failed for every model in 4 bits on CUDA, "cannot access local variable 'importlib'")
 		# Olala without flash-attn takes the flex attention of torch, compiled, whose decoding kernel fails with torch
 		# 2.15 (InductorError: "Invalid FlexAttention decode kernel options"): its eager attention (7 layers of 36)
 		if importlib.util.find_spec("flash_attn") is None and importlib.util.find_spec("flash_attn_interface") is None:
 			os.environ.setdefault("OLALA_ATTN_IMPL", "eager")
 	aQuant = {}
-	if aCuda and aArgs.quant in (4, 8):
-		from transformers import BitsAndBytesConfig
+	# bitsandbytes quantizes here (CUDA, importable); else --simulate-quant gives the 4-bit base by its round trip
+	aBnb = aCuda and aArgs.quant in (4, 8) and importlib.util.find_spec("bitsandbytes") is not None
+	aSimulate = aArgs.quant == 4 and aArgs.simulate_quant and not aBnb
+	if aCuda and aArgs.quant in (4, 8) and not aBnb and not aSimulate:
+		print("Assistant: bitsandbytes not importable, the model of full precision", file=sys.stderr, flush=True)
+	aSkip = None
+	if aBnb or aSimulate:
 		# The modules kept in bf16: everything but the language model of a vision model (the encoders of images and
 		# sounds, their adapters, the heads of Molmo3: the parts of the model next to its language model, read from its
 		# structure on the meta device) and the output layer. The patterns are matched from the start of the full name of
@@ -1229,17 +1508,49 @@ def main():
 			aSkip += [re.escape(aPre + n) for n, _ in aInner.named_children() if n not in ("language_model", "text_model")]
 			del aMeta
 			print("Assistant kept in bf16: " + ", ".join(aSkip), file=sys.stderr, flush=True)
-		if aArgs.quant == 4:
-			aQuant["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-				bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True, llm_int8_skip_modules=aSkip)
+		if aBnb:
+			from transformers import BitsAndBytesConfig
+			if aArgs.quant == 4:
+				aQuant["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+					bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True, llm_int8_skip_modules=aSkip)
+			else:
+				aQuant["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True, llm_int8_skip_modules=aSkip)
+			print("Assistant quantized in " + str(aArgs.quant) + " bits", file=sys.stderr, flush=True)
+	# The attention of transformers: SDPA (it already holds a FlashAttention kernel for the prompts read without mask).
+	# FlashAttention 2 of transformers only when asked (TDE_ATTN=flash_attention_2, its kernel taken from
+	# <Models>/Kernels when it is there, flashKernel()): measured on the 447 decisions of the real benches (2.0.172, one
+	# RTX 3060) the same answers and 3 to 10 % slower in 4 bits (4B 155 s against 151, 2B 107 against 97); the models of
+	# the assistant are served by llama.cpp since (its own flash attention), transformers only reads the 2B with its
+	# adapter. FlashAttention takes no 4D mask: the decisions of a batch are then read one after the other from the
+	# shared start kept in the cache (DECIDE_PACK off). TDE_ATTN: sdpa, eager, flash_attention_2 (a failure stops the
+	# loading)
+	aAttnImpl = os.environ.get("TDE_ATTN") or None
+	aAttnAuto = False
+	aAttnWhy = "TDE_ATTN" if aAttnImpl else None
+	if aAttnImpl == "flash_attention_2" and aCuda:
+		aKernel, aKWhy = flashKernel(aArgs.model_dir, torch)
+		if aKernel:
+			aLocal = FLASH_KERNEL + "=" + aKernel
+			os.environ["LOCAL_KERNELS"] = os.environ["LOCAL_KERNELS"] + ":" + aLocal if os.environ.get("LOCAL_KERNELS") else aLocal
 		else:
-			aQuant["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True, llm_int8_skip_modules=aSkip)
-		print("Assistant quantized in " + str(aArgs.quant) + " bits", file=sys.stderr, flush=True)
+			print("Assistant attention: no local kernel of FlashAttention 2 (" + str(aKWhy) + "), the one of the hub", file=sys.stderr, flush=True)
+
 	def load(*aA, **aKw):
 		# The code of a model may print on stdout when it is imported (Olala: the kernels it found): its lines go to
 		# stderr, stdout is the protocol
+		nonlocal aAttnImpl, aAttnWhy
 		import contextlib
 		with contextlib.redirect_stdout(sys.stderr):
+			if aAttnImpl:
+				try:
+					return aModelClass.from_pretrained(*aA, attn_implementation=aAttnImpl, **aKw)
+				except Exception as e:
+					if not aAttnAuto:
+						raise
+					aAttnWhy = aAttnImpl + " not loaded: " + ((str(e).splitlines() or [""])[0])[:200]
+					aAttnImpl = None
+					if aCuda:
+						torch.cuda.empty_cache()
 			return aModelClass.from_pretrained(*aA, **aKw)
 
 	if aSpread:
@@ -1254,8 +1565,16 @@ def main():
 		aModel = load(aArgs.model_dir, dtype=torch.bfloat16, device_map={"": 0}, **aQuant, **aRemote)
 	else:
 		aModel = load(aArgs.model_dir, dtype=torch.bfloat16, **aRemote)
+		if aSimulate:
+			# On the CPU, before the model goes to its device (about 15 s for the 2B on 8 cores)
+			simulateQuant(aModel, aSkip)
 		aModel.to(aDevice)
+	if aSimulate and aSpread:
+		simulateQuant(aModel, aSkip)
 	aModel.eval()
+	# The attention loaded (the kernel of FlashAttention 2: "kernels-community/flash-attn2"), and why not FlashAttention
+	aAttnLoaded = str(getattr(aModel.config, "_attn_implementation", None) or "default")
+	print("Assistant attention: " + aAttnLoaded + ((" (" + aAttnWhy + ")") if aAttnWhy and "flash" not in aAttnLoaded else ""), file=sys.stderr, flush=True)
 	if aRemote:
 		fastExperts(aModel)
 		bandAttention(aModel)
@@ -1859,6 +2178,13 @@ def main():
 	BATCH_ROWS = int(os.environ.get("TDE_BATCH_ROWS", "8"))
 	# New tokens of a pass at most (its attention: tokens x columns)
 	PACK_TOKENS = 1024
+	# TDE_DECIDE_PACK=off: the decisions of a batch read one after the other from the shared start, without the 4D mask
+	# (the cache cropped back after each; any attention kernel, FlashAttention included; one pass per decision). On (the
+	# default): packed in one row with the 4D mask, as since 2.0.139
+	DECIDE_PACK = os.environ.get("TDE_DECIDE_PACK", "on").lower() not in ("off", "0", "false", "no")
+	if "flash" in aAttnLoaded and DECIDE_PACK:
+		print("Assistant: " + aAttnLoaded + " takes no 4D mask: the decisions read one after the other", file=sys.stderr, flush=True)
+		DECIDE_PACK = False
 	aCacheKw = "cache" if "cache" in inspect.signature(aModel.forward).parameters else "past_key_values"
 	# The cache of a model with its own code and its own cache class (Olala: HybridOlalaDynamicCache, the KV of its
 	# attention layers and the states of its Mamba-3 layers): a plain DynamicCache given to it is replaced inside its
@@ -2105,13 +2431,18 @@ def main():
 	def runDecisions(aJobs, aCache, aL, aP0):
 		"""The decisions read after the shared start, packed by PACK_TOKENS; their tokens removed from the cache after"""
 		aRes = {}
-		if aHybrid:
+		if aHybrid or not DECIDE_PACK:
+			# One decision after the other from the shared start, no mask: a hybrid model from a copy of the state of the
+			# start, a model of full attention from the cache itself, cropped back to the start after each decision
 			for aJ in aJobs:
-				aC = copy.deepcopy(aCache)
+				aC = copy.deepcopy(aCache) if aHybrid else aCache
 				aP = torch.arange(aP0, aP0 + len(aJ.suffix), dtype=torch.long, device=aDevice)
 				aLog = aModel(input_ids=torch.tensor([aJ.suffix], dtype=torch.long, device=aDevice), position_ids=posIds(aP),
 					use_cache=True, logits_to_keep=1, **{aCacheKw: aC}).logits[0, -1]
-				del aC
+				if aHybrid:
+					del aC
+				else:
+					aCache.crop(-len(aJ.suffix))
 				aLp = torch.log_softmax(aLog.float(), -1)
 				aS = torch.tensor([float(aLp[c]) for c in aJ.cands]) / aJ.temp
 				aRes[aJ.idx] = dict(zip(aJ.keys, torch.softmax(aS, -1).tolist()))
@@ -2209,11 +2540,14 @@ def main():
 		return aJ.done
 
 	def runGenerationsAlone(aJobs, aCache, aP0, aStopPath):
-		"""A hybrid model: each generation alone, from a copy of the state of the shared start, one token a pass"""
+		"""Each generation alone, one token a pass: a hybrid model from a copy of the state of the shared start; without
+		the packing (TDE_DECIDE_PACK off: no 4D mask) a model of full attention from the cache itself, cropped back to the
+		shared start after each generation"""
 		aStop = StopFile(aStopPath)
 		aPasses = 0
+		aBase = aCache.get_seq_length()
 		for aJ in aJobs:
-			aC = copy.deepcopy(aCache)
+			aC = copy.deepcopy(aCache) if aHybrid else aCache
 			aToks = aJ.suffix
 			aPos = aP0
 			while True:
@@ -2227,114 +2561,14 @@ def main():
 				if nextToken(aJ, aLog):
 					break
 				aToks = [aJ.last]
-			del aC
+			if aHybrid:
+				del aC
+			else:
+				aCache.crop(aBase)
 		return aPasses
 
 	def aTokDecode(aT):
 		return aTok.decode(aT, skip_special_tokens=True)
-
-	def reindented(aPrefill, aBody):
-		"""The prefill and the answer as one code: the prefill ends with the indentation of the body, and the model
-		often starts with a space of its own (" open_project(...)": 5 spaces, an IndentationError that left the body
-		empty); the lines of the body put back at 4 spaces, their own indentation kept relative to each other"""
-		aInd = len(aPrefill) - len(aPrefill.rstrip(" "))
-		aLines = ((" " * aInd) + aBody).split("\n")
-		aMin = min([len(l) - len(l.lstrip(" ")) for l in aLines if l.strip()] or [0])
-		aOut = [("    " + l[aMin:]) if l.strip() else "" for l in aLines]
-		return aPrefill.rstrip(" ") + "\n".join(aOut)
-
-	def pyTrace(aCode):
-		"""The statements of a Python code (its execution trace to come): each statement with its line, its kind, its
-		target, its expressions as trees ({"call": callee, "args", "kw"}, {"name"}, {"attr": [obj, name]}, {"const"},
-		{"op", "l", "r"}, {"cmp": [ops], "l", "r": [...]}, {"not"}, {"and" / "or": [...]}, {"list"}, {"neg"}); a code cut
-		in the middle of a line (the maximum of tokens) parsed without its last lines"""
-		import ast
-
-		def ex(n):
-			if n is None:
-				return None
-			if isinstance(n, ast.Call):
-				return {"call": ex(n.func), "args": [ex(a) for a in n.args], "kw": {k.arg: ex(k.value) for k in n.keywords if k.arg}}
-			if isinstance(n, ast.Name):
-				return {"name": n.id}
-			if isinstance(n, ast.Attribute):
-				return {"attr": [ex(n.value), n.attr]}
-			if isinstance(n, ast.Constant):
-				return {"const": n.value if isinstance(n.value, (int, float, str, bool)) or n.value is None else str(n.value)}
-			if isinstance(n, ast.BinOp):
-				return {"op": type(n.op).__name__, "l": ex(n.left), "r": ex(n.right)}
-			if isinstance(n, ast.UnaryOp):
-				if isinstance(n.op, ast.Not):
-					return {"not": ex(n.operand)}
-				if isinstance(n.op, ast.USub):
-					return {"neg": ex(n.operand)}
-				return ex(n.operand)
-			if isinstance(n, ast.Compare):
-				return {"cmp": [type(o).__name__ for o in n.ops], "l": ex(n.left), "r": [ex(c) for c in n.comparators]}
-			if isinstance(n, ast.BoolOp):
-				return {("and" if isinstance(n.op, ast.And) else "or"): [ex(v) for v in n.values]}
-			if isinstance(n, (ast.List, ast.Tuple)):
-				return {"list": [ex(e) for e in n.elts]}
-			if isinstance(n, ast.Subscript):
-				return {"index": [ex(n.value), ex(n.slice)]}
-			if isinstance(n, ast.JoinedStr):
-				return {"const": ast.unparse(n)}
-			return {"src": ast.unparse(n)}
-
-		def st(n):
-			d = {"line": getattr(n, "lineno", 0), "src": ast.unparse(n).split("\n")[0]}
-			if isinstance(n, ast.Assign):
-				d["kind"] = "assign"
-				d["target"] = ex(n.targets[0])
-				d["value"] = ex(n.value)
-			elif isinstance(n, ast.AugAssign):
-				d["kind"] = "assign"
-				d["target"] = ex(n.target)
-				d["value"] = {"op": type(n.op).__name__, "l": ex(n.target), "r": ex(n.value)}
-			elif isinstance(n, ast.AnnAssign):
-				d["kind"] = "assign"
-				d["target"] = ex(n.target)
-				d["value"] = ex(n.value)
-			elif isinstance(n, ast.Expr):
-				d["kind"] = "expr"
-				d["value"] = ex(n.value)
-			elif isinstance(n, ast.Return):
-				d["kind"] = "return"
-				d["value"] = ex(n.value)
-			elif isinstance(n, ast.If):
-				d["kind"] = "if"
-				d["test"] = ex(n.test)
-				d["body"] = [st(b) for b in n.body]
-				d["else"] = [st(b) for b in n.orelse]
-			elif isinstance(n, ast.For):
-				d["kind"] = "for"
-				d["target"] = ex(n.target)
-				d["iter"] = ex(n.iter)
-				d["body"] = [st(b) for b in n.body]
-			elif isinstance(n, ast.Pass):
-				d["kind"] = "pass"
-			elif isinstance(n, ast.Assert):
-				d["kind"] = "assert"
-				d["test"] = ex(n.test)
-			elif isinstance(n, (ast.FunctionDef,)):
-				d["kind"] = "def"
-				d["name"] = n.name
-				d["params"] = [a.arg for a in n.args.args]
-				d["body"] = [st(b) for b in n.body]
-			else:
-				d["kind"] = "other"
-			return d
-
-		aLines = aCode.split("\n")
-		aErr = None
-		for aCut in range(len(aLines), 0, -1):
-			try:
-				aTree = ast.parse("\n".join(aLines[:aCut]))
-				return [st(n) for n in aTree.body], aErr
-			except SyntaxError as e:
-				if aErr is None:
-					aErr = "line " + str(e.lineno) + ": " + str(e.msg)
-		return [], aErr
 
 	def runBatch(aReq):
 		# No gradient anywhere (without it the shared start of 2000 tokens kept the activations of every layer: 11 GB)
@@ -2456,7 +2690,7 @@ def main():
 						for k, v in runDecisions(aJobs, aCache, aL, aP0).items():
 							aResults[k] = v
 					else:
-						if aHybrid:
+						if aHybrid or not DECIDE_PACK:
 							aPassesAll += runGenerationsAlone(aJobs, aCache, aP0, aStopPath)
 						else:
 							aPassesAll += runGenerations(aJobs, aCache, aL, aP0, aStopPath)

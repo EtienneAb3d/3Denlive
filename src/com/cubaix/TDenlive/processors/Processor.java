@@ -21,6 +21,13 @@ public abstract class Processor {
 	public boolean isWarning = false;
 	public boolean isUndeletable = false;
 	public boolean isUnmovable = false;
+	//Pass of the image being made, for the processors placed before a ViewTimeShift whose clip converts its views
+	//(Clip.reBuildConverted(): the converted clip computed at the time of each view): "" outside it, PASS_LEFT for the
+	//time of the left view, PASS_RIGHT for that of the right view. The memories of the images before (carry-over of
+	//the hole filling, recolorization, filling of the 3D scenes) are kept per pass, so that each follows its own times
+	public volatile String passKey = "";
+	public static final String PASS_LEFT = "<";
+	public static final String PASS_RIGHT = ">";
 
 	public TDenlive tde = null;
 

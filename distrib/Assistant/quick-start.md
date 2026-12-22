@@ -50,6 +50,7 @@
 
 - Media list header: "+" (key `AddMedia`) → window "medias", one button per layout of the file:
   - `OpenP` parallel side by side (left view on the left), MPO too;
+  - a JPS (stereo JPEG, `.jps`): any button, its layout is read from the file;
   - `OpenX` crossed (right view on the left);
   - `OpenLR` two files, one per eye: the left file, then the right file;
   - `OpenFlat` 2D photo or video (a flat picture: no need to give the same file twice);

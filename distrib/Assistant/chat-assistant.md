@@ -19,6 +19,8 @@
 - Question (help: "how do I...", "what is...", "where is...") → text answer from the documentation, in the language
   of the question, nothing done
   ([help and actions: one base](chat-assistant.md#knowledge-graph)).
+- A request asked politely ("Can you add a fade in...?", "Peux-tu ...?", "Kannst du ...?") is a request: done, not
+  explained (unless it asks to explain).
 - Request → plan done at once **on the interface only, as the user would**:
   - violet cursor glides to each control, violet frame, ring at each click
   - texts typed, sliders dragged
@@ -38,12 +40,17 @@
 
 ## The AI model of the assistant
 
-- Qwen3-VL (Apache-2.0): 2B, 4B, 8B; on NVIDIA also in 4 bits (smaller cards, little loss).
-- Default ("Automatic"): the model advised for the machine = best measured that fits in the free GPU memory.
-  - Order of quality: 4B, 8B, 4B 4 bits, 8B 4 bits, 2B 4 bits, 2B.
-  - NVIDIA 12 GB card: 4B 4 bits (6.4 GB); 6 GB card: 2B 4 bits (4.5 GB); two 12 GB cards: 4B spread.
-  - No GPU fits: 2B on the CPU if 12 GB of RAM (slow); else chat disabled (field says why).
-- With every model (2B, 4B, 8B, also 4 bits) the work is shared between an ORCHESTRATOR (code + closed decisions) and an
+- Three models offered (GGUF files, Apache-2.0), each with the graphics memory (VRAM) it needs:
+  - Qwen3-VL-4B-Instruct Q8_0: 7 GB (the best)
+  - Gemma 4 E4B-it Q4_0: 5 GB
+  - Qwen3-VL-2B-Instruct + LoRA Q4_K_M: 4 GB; also on the CPU (5 GB of RAM, slow)
+    - = the 2B + an adapter trained on the decisions of 3Denlive (35 MB, delivered with the application), used for the
+      decisions only
+- Engine: llama.cpp on every computer (NVIDIA CUDA, Apple Silicon Metal, Vulkan, CPU), downloaded with the first model.
+- Default ("Automatic"): the best that fits in the free GPU memory (7 GB: 4B, 5 GB: Gemma, 4 GB: 2B + LoRA).
+  - No GPU fits: the 2B + LoRA on the CPU if 5 GB of RAM (slow); else chat disabled (field says why).
+- Chosen in the settings: "AI assistant model" ([Model of the AI assistant](settings-and-hdr.md#model-of-the-ai-assistant)).
+- With every model the work is shared between an ORCHESTRATOR (code + closed decisions) and an
   EXECUTOR (the model, one tool per turn):
   1. Plan (orchestrator): the request cut into tasks (one change each), shown as a list updated while they are done
      (☐ ▸ ✓ ✗); the action of each by a choice in a list (open, save, add a file, background, put on the time lines,
@@ -187,6 +194,63 @@
   language. A missing answer: a section in the file of its function.
 - Options: `-Dtde.assistantGraph=off` (no facts), `split` (also the English words inside the request for its split:
   measured worse on the real application); `-Dtde.assistantRag=decide` (help from whole topics chosen by the model).
+
+## Word meanings: the glossaries and the choice of a meaning
+
+- One glossary per language: `glossary-en.md`, `glossary-fr.md`, `glossary-de.md`, `glossary-es.md`,
+  `glossary-it.md`, `glossary-pt.md` (about 220 meanings each: project, medias, time lines, clips, cuts and joins,
+  fades and transitions, speed, sound, colors, image effects, framing, composition, stereoscopy, depth maps, 3D
+  objects, AI tools, playback, rendering, montages, HDR).
+- A row = one meaning of its terms: the words, the meaning, its context words, the thing of the application
+  (`Graph` column: a control, a setting, an effect, an action, or a notion `concept:<id>`), its definition.
+  - A word of several meanings has several rows, the usual meaning first.
+  - Context starting with `!`: that meaning only when one of its context words is in the request ("make it 3D" is a
+    conversion only with a photo / video / film named).
+  - Context `@effect` / `@thing`: an effect / a media must be named ("remove the effect" vs "remove the clip").
+- Read by the knowledge graph with [vocabulary.md](vocabulary.md): an expression matches only with all its words, in
+  their forms (plural, verb endings); never inside a file path or a file name.
+- Choice of a meaning, before the request is cut into tasks:
+  - a word whose meanings lead to different actions ("Coupe" = cut in two / shorten; "Einblendung" = fade in /
+    title; "fond" = background / at the back; "Déplace" = move a clip / move a 3D object): the model chooses among
+    its meanings, with the state of the project and the screenshot, both orders of the options, and "none" (a name,
+    a text to write);
+  - the usual meaning is replaced only when the model is sure (0.9) AND a context word of the other meaning is in the
+    request; a meaning judged nearly impossible (below 0.02) is no longer proposed;
+  - the meanings kept are given to the decisions as facts ("the most probable meaning here"), and to the split
+    (the English of a word of the user written next to it).
+- Help: "what does X mean?" answered from the definition of X in the glossary of the language of the question.
+- A line the split invents (V1 / A2 in a task, not in the request) is dropped from the task.
+- Words that name nothing: the French "son" right before a word ("pendant son clip" = its clip, not the sound); a
+  plural of a noun is not the verb of the same root ("colores" is not "colorear", "colori" not "colorare").
+- "vers l'avant", "toward the viewer", "nach vorne"... = a 3D object comes forward, only with a 3D object, logo, title,
+  model or a turn named (context `!`): "move the clip forward by 2 seconds" is a move in time.
+- A word misread: add or move its row in the glossary of its language (the usual meaning first), or give the other
+  meaning a context.
+- Options: `-Dtde.assistantGlossary=off` (no glossary), `-Dtde.assistantSenses=off` (no choice of a meaning),
+  `-Dtde.assistantPrecheck=on` (each planned step judged before it runs, the action decided again when it is not the
+  task: off by default, not measured yet).
+
+## The request cut into tasks: checks by the code
+
+- The request is cut into tasks (one English line each) by the model; the code then checks the cut with the knowledge
+  graph, never by asking the model:
+  - a line that points back ("rotate it 360°") at the same change of a 3D object as the line before ("animate the 3D
+    logo"): one change, joined;
+  - a line of only values of the change before ("complete one full rotation in 5 seconds" after "rotate the logo
+    continuously"), or naming nothing that acts ("on the media Beach.mp4"): joined into the line before;
+  - a line naming another media of the project than the line before: a task of its own, never joined;
+  - a line changing two settings ("make the beach warmer and a bit brighter"): cut, one setting per task;
+  - a color no word of the request says, in a task that creates (a 3D title, a background, a color clip): removed
+    (the cut copied the red of an example);
+  - a kind of thing (a 3D title, a sound, a video) or a color the request says and no task says: the request cut again
+    without the meanings of its words; the cut that loses fewer is kept.
+- Save at the end of a request ("... et enregistre"): done again when a change came after the last save.
+- 3D change: a word of coming forward with a 3D object ("vers l'avant", "toward the viewer") = the aspect "comes
+  forward" without asking.
+- Texture of a part replaced ("remplace la planche sombre par une claire"): the texture of now is not among the
+  choices.
+- Executor: what the model writes after a step (a comment in brackets, words after a line V2 or a number) is left
+  out; a value that is the `<...>` example of a card is refused as missing.
 
 ## Coder mode: the request written as code
 

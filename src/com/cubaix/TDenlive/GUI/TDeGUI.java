@@ -156,6 +156,23 @@ public class TDeGUI {
 					}
 					finally {
 						display.syncExec(() -> {
+							//The project opened shows its montage, no media of the library selected (a media loaded
+							//last stayed selected and shown in the monitor: what was done next on the time lines unseen)
+							try {
+								tde.selected.medias.clear();
+								for(com.cubaix.TDenlive.medias.Media aM : tde.mediaList.mediaList) {
+									aM.selState = Drawable.THUMBSELSTATE_NONE;
+								}
+								if(tde.montage != null) {
+									showMontage(tde.montage, false);
+								}
+								if(mediaListGUI != null) {
+									mediaListGUI.canvas.redraw();
+								}
+							}
+							catch(Throwable t) {
+								t.printStackTrace(System.err);
+							}
 							history.reset();
 							//The discussions with the AI assistant of this project
 							if(assistantGUI != null) {
@@ -1779,6 +1796,33 @@ public class TDeGUI {
 			return monitorGUI.mixer.copyMode();
 		}
 		return new com.cubaix.TDenlive.processors.AnaMixer(tde, null, 0);
+	}
+
+	/**
+	 * Centers a window without parent on the main window (on the screen of the main window when there is none,
+	 * else on the primary screen), kept inside the work area of that screen: without a window manager
+	 * (the virtual screen of the tests) it opened at the top left corner
+	 */
+	public void centerOnMain(Shell aSh) {
+		if(aSh == null || aSh.isDisposed()) {
+			return;
+		}
+		Rectangle aS = aSh.getBounds();
+		Rectangle aRef;
+		org.eclipse.swt.widgets.Monitor aM;
+		if(shell != null && !shell.isDisposed() && shell.isVisible()) {
+			aRef = shell.getBounds();
+			aM = shell.getMonitor();
+		} else {
+			aM = display.getPrimaryMonitor();
+			aRef = aM.getClientArea();
+		}
+		Rectangle aA = aM.getClientArea();
+		int aW = Math.min(aS.width, aA.width), aH = Math.min(aS.height, aA.height);
+		int aX = aRef.x + (aRef.width - aW) / 2, aY = aRef.y + (aRef.height - aH) / 2;
+		aX = Math.max(aA.x, Math.min(aX, aA.x + aA.width - aW));
+		aY = Math.max(aA.y, Math.min(aY, aA.y + aA.height - aH));
+		aSh.setBounds(aX, aY, aW, aH);
 	}
 
 	public void applyColorFont(Control aC) {

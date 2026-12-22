@@ -27,7 +27,8 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 BENCH = os.path.join(ROOT, "tools", "assistant_bench")
-CASE_FILES = {"plans": "cases.json", "heldout": "cases_heldout.json"}
+CASE_FILES = {"plans": "cases.json", "heldout": "cases_heldout.json", "train": "cases_train.json",
+	"tutos": os.path.join("tutos", "tutos.json"), "tutos_train": os.path.join("tutos", "tutos_train.json")}
 
 
 def args(aStep):
@@ -150,6 +151,8 @@ def expectedSteps():
 	"""<bench>/<case id> -> its expected steps"""
 	aOut = {}
 	for b, f in CASE_FILES.items():
+		if not os.path.exists(os.path.join(BENCH, f)):
+			continue
 		for c in json.load(open(os.path.join(BENCH, f), encoding="utf-8"))["cases"]:
 			if c.get("expect") is not None:
 				aOut[b + "/" + c["id"]] = c["expect"]

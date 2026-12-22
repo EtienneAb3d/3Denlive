@@ -12,7 +12,7 @@
 3. One click on the processor in its tree → added to the clip, panel closed.
 - Assistant: `add_processor name=<name> clip=<media>` = steps 1 to 3 in one step.
 - Image processors refused on audio clips; sound processors need a clip with sound.
-- Max one per clip: depth processor, Speed, TrackMixer.
+- Max one per clip: depth processor, Speed, TrackMixer, ViewTimeShift.
 - Effect already on the clip, added by this request: change it, never a second one.
   - `select_clip`, then `set_value key=<slider> value=N processor=<name>` (its panel opened by its title when closed).
   - Same setting, same way twice ("colder, bluer"): one change, done once.
@@ -66,6 +66,7 @@ Stereo folder:
 | Name | Does |
 | --- | --- |
 | `StereoAligner` | aligns the views: offsets, rotation, zoom, depth (parallax), keystone; always present |
+| `ViewTimeShift` | left / right time shift: one view later than the other (1 frame to 1 s): cameras out of sync, Pulfrich relief |
 | `ColorAdapter` | reds / cyans adapted: less anaglyph ghosting |
 | `Depthmap` | 2D + depth map → stereo (2D to 3D; map by AI) |
 | `DepthmapStereo` | stereo + depth map per view: changes the depth |

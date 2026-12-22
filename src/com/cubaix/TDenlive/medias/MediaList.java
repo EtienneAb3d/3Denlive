@@ -135,6 +135,11 @@ public class MediaList extends Drawable {
 			loadScene(aPathL, null);
 			return;
 		}
+		if(com.cubaix.TDenlive.utils.JpsReader.isJps(aPathL)) {
+			//A JPS: the layout written in it, whatever the format asked
+			loadImageJPS(aPathL, aProcessingMode, aTime);
+			return;
+		}
 		if(aPathL.toLowerCase().matches(AUDIO_FILE_RE)) {
 			//A sound file, whatever the stereo format asked
 			loadAudio(aPathL);
@@ -161,6 +166,10 @@ public class MediaList extends Drawable {
 	public void loadImageAnaglyph(String aPath,String aType,int aProcessingMode,long aTime) throws Exception {
 		if(aPath.toLowerCase().endsWith(".mpo")) {
 			loadImageMPO(aPath);
+			return;
+		}
+		if(com.cubaix.TDenlive.utils.JpsReader.isJps(aPath)) {
+			loadImageJPS(aPath, aProcessingMode, aTime);
 			return;
 		}
 		if(aPath.toLowerCase().matches(SCENE_FILE_RE) || aPath.toLowerCase().matches(AUDIO_FILE_RE)) {
@@ -190,6 +199,11 @@ public class MediaList extends Drawable {
 			loadScene(aPath, null);
 			return;
 		}
+		if(com.cubaix.TDenlive.utils.JpsReader.isJps(aPath)) {
+			//A JPS: the layout written in it, whatever the format asked
+			loadImageJPS(aPath, aProcessingMode, aTime);
+			return;
+		}
 		if(aPath.toLowerCase().matches(AUDIO_FILE_RE)) {
 			//A sound file, whatever the stereo format asked
 			loadAudio(aPath);
@@ -216,6 +230,11 @@ public class MediaList extends Drawable {
 			loadScene(aPath, null);
 			return;
 		}
+		if(com.cubaix.TDenlive.utils.JpsReader.isJps(aPath)) {
+			//A JPS: the layout written in it, whatever the format asked
+			loadImageJPS(aPath, aProcessingMode, aTime);
+			return;
+		}
 		if(aPath.toLowerCase().matches(AUDIO_FILE_RE)) {
 			//A sound file, whatever the stereo format asked
 			loadAudio(aPath);
@@ -236,7 +255,21 @@ public class MediaList extends Drawable {
 		tde.updateFirstMediaRatio();
 	}
 
+	/**
+	 * A JPS file (JPEG Stereo): its views as its stereoscopic descriptor places them (StereoImage.loadImageJPS())
+	 */
+	public void loadImageJPS(String aPath,int aProcessingMode,long aTime) throws Exception {
+		StereoImage aSI = new StereoImage(tde);
+		aSI.loadImageJPS(aPath, aProcessingMode, aTime);
+		mediaList.add(aSI);
+		tde.updateFirstMediaRatio();
+	}
+
 	public void loadImageMPO(String aPath) throws Exception {
+		if(com.cubaix.TDenlive.utils.JpsReader.isJps(aPath)) {
+			loadImageJPS(aPath, TDConfig.PROCESSING_MODE_RENDER, 0);
+			return;
+		}
 		if(aPath.toLowerCase().matches(SCENE_FILE_RE)) {
 			//A 3D scene, whatever the stereo format asked
 			loadScene(aPath, null);
@@ -538,8 +571,15 @@ public class MediaList extends Drawable {
 			trashRects.clear();
 			editRects.clear();
 		}
+		//A copy of the list: the thumbnails are drawn without holding the list (a 3D model drawing its thumbnail waits for
+		//the texture of a media, Texture3D.ofMedia(), whose render thread, holding that texture, looks the media up in
+		//the list: a deadlock of the interface, seen by the bench of the tutorials)
+		java.util.ArrayList<Media> aMedias;
 		synchronized (mediaList) {
-			for(Media aM : mediaList) {
+			aMedias = new java.util.ArrayList<>(mediaList);
+		}
+		{
+			for(Media aM : aMedias) {
 				if(Montage.of(tde, aM) != null) {
 					//The rendering of a montage: shown by the montage list
 					aM.bounds = null;

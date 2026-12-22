@@ -69,13 +69,13 @@
 	<entry label="VideoBuffer">Pro Video im Voraus vorbereitete Bilder</entry>
 	<entry label="AssistantModel">Modell des KI-Assistenten</entry>
 	<entry label="AssistantAuto">Automatisch (an diesen Rechner angepasst)</entry>
-	<entry label="AssistantModelItem">%MODEL% (GPU %GPU%, %STATE%)</entry>
+	<entry label="AssistantModelItem">%MODEL% — benötigt %GPU% GB Grafikspeicher (VRAM) — %STATE%</entry>
 	<entry label="AssistantAdvised">(hier empfohlen)</entry>
 	<entry label="AssistantGpus">Grafikkarten des KI-Assistenten</entry>
 	<entry label="AssistantGpusAll">Alle Karten (%N%)</entry>
 	<entry label="AssistantGpusOne">Eine Karte</entry>
 	<entry label="AssistantInstalled">installiert</entry>
-	<entry label="AssistantToDownload">%SIZE% herunterzuladen</entry>
+	<entry label="AssistantToDownload">%SIZE% GB herunterzuladen</entry>
 	<entry label="WorkMode">Arbeitskonfiguration</entry>
 	<entry label="FullScreenMode">Präsentationskonfiguration</entry>
 	<entry label="RenderMode">Konfiguration für das finale Rendern</entry>
@@ -526,6 +526,9 @@
 </EntrySet>
 <EntrySet label="Monitor">AnamorphW
 	<entry label="Fast">Schnell</entry>
+	<entry label="Fps15">15 B/s</entry>
+	<entry label="FpsOutput">Ausgabe (%FPS% B/s)</entry>
+	<entry label="FpsOriginal">Original der Videos</entry>
 	<entry label="Quality">Qualität</entry>
 	<entry label="SnapshotEmpty">Kein Bild an dieser Position.</entry>
 	<entry label="SnapshotError">Die Ansicht konnte nicht aufgenommen werden:</entry>
@@ -582,6 +585,7 @@
 	<entry label="AnaMixer">Anaglyphen-Mischer</entry>
 	<entry label="Stereo">Stereo</entry>
 	<entry label="Align">Ausrichtung</entry>
+	<entry label="ViewTimeShift">Zeitversatz links / rechts</entry>
 	<entry label="Depthmap">2D+Tiefenkarte-&gt;Stereo</entry>
 	<entry label="DepthmapStereo">Stereo+Tiefenkarte-&gt;Stereo</entry>
 	<entry label="Scene3D">2D-&gt;3D-Szene</entry>
@@ -616,6 +620,8 @@
 	<entry label="Shapes">Formen</entry>
 	<entry label="OneDepthmap">Dieser Clip hat bereits einen Tiefenkarten-Prozessor (nur einer pro Clip, immer an erster Stelle).</entry>
 	<entry label="OneSpeed">Dieser Clip hat bereits einen Geschwindigkeitsprozessor (nur einer pro Clip).</entry>
+	<entry label="OneViewTimeShift">Dieser Clip hat bereits einen Zeitversatz links / rechts (nur einer pro Clip).</entry>
+	<entry label="SelectAVideoClipShift">Der Zeitversatz der Ansichten wirkt auf ein Video: bitte einen Clip eines Videos auswählen</entry>
 	<entry label="TrackMixer">Mehrspur-Mischer</entry>
 	<entry label="OneTrackMixer">Dieser Clip hat bereits einen Mehrspur-Mischer (nur einer pro Clip).</entry>
 	<entry label="SelectAVideoOrSoundClip">Die Geschwindigkeit wirkt auf ein Video oder einen Ton: Bitte wählen Sie einen Video- oder Ton-Clip aus</entry>
@@ -1326,6 +1332,44 @@
 	<entry label="SceneLoading">3D-Szenenmodell wird geladen...</entry>
 	<entry label="SceneComputing">3D-Szene wird erstellt</entry>
 	<entry label="DownloadingSceneModel">3D-Szenenmodell wird heruntergeladen:</entry>
+	<entry label="KindObject">3D-Objekt</entry>
+	<entry label="ObjectTitle">KI-3D-Objekt aus einem Foto</entry>
+	<entry label="ObjectIntro">Macht aus dem Objekt eines Fotos ein 3D-Objekt des 3D-Modellierers.</entry>
+	<entry label="GenObjectDesc">FLiTo (Apple) entfernt den Hintergrund des Fotos und erzeugt dann das ganze Objekt in 3D, verdeckte Seiten inbegriffen, als farbiges Netz. Das Objekt öffnet sich im 3D-Modellierer: drehen, Größe ändern, weitere Formen oder einen Text hinzufügen, dann fügt Speichern das 3D-Modell der Medienliste hinzu, in Stereo wie jedes 3D-Modell.</entry>
+	<entry label="ObjectModel">Modell:</entry>
+	<entry label="ObjectModel1Step">FLiTo 1 Schritt</entry>
+	<entry label="ObjectModel1StepNote">Am schnellsten: etwa eine Sekunde pro Objekt auf einer aktuellen GPU.</entry>
+	<entry label="ObjectModel4Steps">FLiTo 4 Schritte</entry>
+	<entry label="ObjectModel4StepsNote">4 Schritte: etwas langsamer, manchmal feiner.</entry>
+	<entry label="ObjectModelTeacher">LiTo-Lehrer (25 Schritte)</entry>
+	<entry label="ObjectModelTeacherNote">Die höchste Qualität, etwa 25-mal langsamer als FLiTo 1 Schritt.</entry>
+	<entry label="ObjectOnGpu">Läuft auf der GPU (etwa %GB% GB).</entry>
+	<entry label="ObjectGpuLow">Nicht genug freier GPU-Speicher (etwa %GB% GB nötig): schließen Sie die anderen Anwendungen, die die GPU nutzen.</entry>
+	<entry label="ObjectImage">Foto des Objekts:</entry>
+	<entry label="ObjectKeepBackground">Das ganze Foto ist das Objekt (Hintergrund behalten)</entry>
+	<entry label="ObjectKeepBackgroundTip">Ohne diese Option wird der Hintergrund entfernt und das Hauptobjekt des Fotos behalten. Ein Foto mit Transparenz behält seinen eigenen Umriss.</entry>
+	<entry label="ObjectNote">Am besten mit einem einzigen, vollständig sichtbaren Objekt vor einfachem Hintergrund. Was das Foto nicht zeigt (die Rückseite), wird erfunden.</entry>
+	<entry label="ObjectInstall">Erste Verwendung: FLiTo und seine Umgebung werden installiert (pixi, sein Code, PyTorch, für diese Grafikkarte kompilierte Erweiterungen: wenige Minuten bis etwa eine halbe Stunde), insgesamt etwa %GB% GB im Ordner Models von 3Denlive.</entry>
+	<entry label="ObjectLicence">Lizenzen: Code von FLiTo Apple-Sample-Code-Lizenz; Gewichte von FLiTo Apple Machine Learning Research Model-Lizenz (nur Forschung); Hintergrundentfernung BRIA RMBG-2.0 CC-BY-NC-4.0 (nur nicht kommerziell); DINOv2 Apache-2.0.</entry>
+	<entry label="ObjectNoImage">Wählen Sie das Foto des Objekts, das in 3D umgewandelt werden soll.</entry>
+	<entry label="ObjectPrompt">3D-Objekt von %NAME%</entry>
+	<entry label="ObjectSuffix">3D-Objekt</entry>
+	<entry label="ObjectError">Das 3D-Objekt konnte nicht erstellt werden.</entry>
+	<entry label="ObjectErrorOom">Nicht genug GPU-Speicher für das 3D-Objekt: schließen Sie die anderen Anwendungen, die die GPU nutzen.</entry>
+	<entry label="ObjectLoading">FLiTo wird geladen (beim ersten Mal lädt es auch seine kleinen Modelle herunter)</entry>
+	<entry label="ObjectPreparing">Hintergrund des Fotos wird entfernt</entry>
+	<entry label="ObjectComputing">3D-Objekt wird erzeugt</entry>
+	<entry label="ObjectMeshing">Netz des Objekts wird berechnet</entry>
+	<entry label="DownloadingObjectModel">Download des FLiTo-Modells:</entry>
+	<entry label="ObjectDownloadingPixi">Download von pixi:</entry>
+	<entry label="ObjectInstallingCode">Installation des Codes von FLiTo</entry>
+	<entry label="ObjectInstallingEnv">Installation der Umgebung von FLiTo (PyTorch, CUDA)</entry>
+	<entry label="ObjectBuilding">Kompilierung der Erweiterungen von FLiTo</entry>
+	<entry label="ObjectNoGit">git wird zur Installation von FLiTo benötigt: installieren Sie git und versuchen Sie es erneut.</entry>
+	<entry label="ObjectNoAppleSilicon">FLiTo läuft nur auf Macs mit Apple Silicon.</entry>
+	<entry label="ObjectMacOld">FLiTo benötigt macOS 14 oder neuer.</entry>
+	<entry label="ObjectLinuxMacOnly">FLiTo läuft nur unter Linux mit einer NVIDIA-Grafikkarte und auf Macs mit Apple Silicon.</entry>
+	<entry label="ObjectNeedsNvidia">FLiTo benötigt eine NVIDIA-Grafikkarte mit einem Treiber der Version 570 oder neuer (CUDA 12.8).</entry>
 	<entry label="SceneViewTitle">3D-Szene: %NAME%</entry>
 	<entry label="SceneBaseline">Kameraabstand:</entry>
 	<entry label="SceneBaselineTip">Abstand zwischen den beiden Kameras: je größer, desto stärker die Tiefe (etwa 1/30 der Entfernung der nächsten Objekte ist angenehm)</entry>
@@ -1834,6 +1878,15 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="FitToMedia">Ende des Clips an das Ende des Mediums anpassen</entry>
 	<entry label="KeepPitch">Tonhöhe des Tons beibehalten</entry>
 </EntrySet>
+<EntrySet label="ViewTimeShift">
+	<entry label="View">Versetzte Ansicht</entry>
+	<entry label="View_Right">Rechte Ansicht</entry>
+	<entry label="View_Left">Linke Ansicht</entry>
+	<entry label="View_Both">Beide Ansichten (50 / 50)</entry>
+	<entry label="Shift">Versatz (rechts − links)</entry>
+	<entry label="ShiftLetter">V</entry>
+	<entry label="Frames">= %N% Bilder des Videos (%FPS% Bilder/s)</entry>
+</EntrySet>
 <EntrySet label="Curves">
 	<entry label="preset">Vorgabe</entry>
 	<entry label="preset_None">Keine</entry>
@@ -2191,6 +2244,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="WorkRes">Vorschauauflösung (niedriger ist schneller)</entry>
 	<entry label="WorkHdr">Farbtiefe der Vorschau (HDR ist genauer, aber langsamer)</entry>
 	<entry label="FastMode">Vorschauberechnung: schnell oder volle Qualität</entry>
+	<entry label="MonitorFps">Bilder pro Sekunde des Monitors: 15 (leicht, Standard), die Bildrate der Ausgabe (Arbeitskopien der Videos mit dieser Rate) oder die jedes Originalvideos (am genauesten, am aufwendigsten). Arbeitskopien mit einer anderen Rate werden im Hintergrund erstellt, bereits erstellte bleiben erhalten</entry>
 	<entry label="Glasses">Stereo-Anzeigemodus (Anaglyphenbrille, nebeneinander, verschachtelt...)</entry>
 	<entry label="Grid">Raster über der Vorschau anzeigen</entry>
 	<entry label="EdgesOff">Kanten anzeigen (hilft beim Prüfen der Ausrichtung links / rechts)</entry>
@@ -2260,6 +2314,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 
 	<entry label="ProcLib">Klicken Sie auf einen Prozessor, um ihn dem ausgewählten Clip hinzuzufügen (der Pfeil oder ein Doppelklick öffnet einen Ordner)</entry>
 	<entry label="ProcLib_StereoAligner">Linke und rechte Ansicht ausrichten (Position, Größe, Drehung)</entry>
+	<entry label="ProcLib_ViewTimeShift">Die linke und die rechte Ansicht zu verschiedenen Zeitpunkten des Videos abspielen (1 Bild bis 1 Sekunde, mit Schlüsselbildern): korrigiert ein nicht synchrones Kamerapaar oder gibt den seitlichen Bewegungen eines 2D-Videos Tiefe</entry>
 	<entry label="ProcLib_ColorAdapter">Rot- und Cyantöne anpassen, um Geisterbilder bei Anaglyphen zu verringern</entry>
 	<entry label="DepthShow">Tiefenkarte statt des Ergebnisses im Monitor anzeigen (nicht beim Rendern)</entry>
 	<entry label="DepthShowHoles">Die Löcher der Umwandlung transparent lassen, ohne Füllung (Interpolation oder KI), im Monitor und beim endgültigen Rendern</entry>
@@ -2271,6 +2326,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="InpaintState">Stand der Vorberechnung der KI-Lückenfüllung dieses Clips. Klick: das Fortschrittsfenster (Berechnung unterbrechen / fortsetzen), auch nachdem es geschlossen wurde.</entry>
 	<entry label="ProcLib_Depthmap">Stereopaar aus einem 2D-Bild und seiner Tiefenkarte erzeugen</entry>
 	<entry label="ProcLib_DepthmapStereo">Tiefe eines Stereopaars mit einer Tiefenkarte ändern</entry>
+	<entry label="ProcLib_Scene3D">Ein 2D-Bild oder -Video in eine 3D-Szene umwandeln (künstliche Intelligenz), gesehen von zwei virtuellen Kameras: Tiefe, Bildschirmebene und Blickpunkt einstellbar, Löcher gefüllt</entry>
 	<entry label="ProcLib_HueSaturation">Farbton, Sättigung und Helligkeit ändern</entry>
 	<entry label="ProcLib_BrightnessContrast">Helligkeit, Kontrast und Gamma ändern</entry>
 	<entry label="ProcLib_LensCorrection">Objektivverzeichnung korrigieren (ffmpeg-Koeffizienten K1 K2)</entry>
@@ -2280,12 +2336,16 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="ProcLib_Chromakey">Eine Hintergrundfarbe transparent machen (Greenscreen)</entry>
 	<entry label="ProcLib_Framing">Dekorativen Rahmen über das Bild legen</entry>
 	<entry label="ProcLib_Volume">Lautstärke und Links- / Rechts-Balance des Tons ändern</entry>
+	<entry label="ProcLib_TrackMixer">Die Audiospuren eines Mediums mit mehreren Tonströmen mischen (Sprachen, vom KI-Remix getrennte Spuren): eine Lautstärke pro Spur, mit Schlüsselbildern</entry>
 	<entry label="ProcLib_Scripter">Bilder mit einem BeanShell-Skript bearbeiten</entry>
 	<entry label="ProcLib_Subtitles">Untertitel einer .srt- oder .vtt-Datei über dem Clip anzeigen</entry>
 	<entry label="ProcLib_Speed">Den Clip beschleunigen oder verlangsamen, mit Schlüsselbildern (die Dauer des Clips folgt; die Tonhöhe ändert sich mit der Geschwindigkeit)</entry>
 	<entry label="Speed">Wiedergabegeschwindigkeit des Clips am Schlüsselbild (logarithmisch: Mitte = 100%, rechts = schneller, links = Zeitlupe). Der Clip behält dasselbe Ende in seinem Medium: seine Dauer folgt der Geschwindigkeit</entry>
 	<entry label="SpeedPercent">Geschwindigkeit in % (10 bis 800), Eingabetaste zum Anwenden</entry>
 	<entry label="SpeedFitToMedia">Die Dauer des Clips so ändern, dass er am Ende seines Videos oder Tons endet, bei den aktuellen Geschwindigkeiten</entry>
+	<entry label="ViewTimeShift_shift">Zeitpunkt der rechten Ansicht minus der der linken (logarithmisch: von 1 Bild des Videos beim ersten Schritt bis 1 Sekunde am Ende; Mitte = kein Versatz, nach rechts: die rechte Ansicht zeigt ein späteres Bild, nach links: die linke Ansicht). In ganzen Bildern angewendet: der Monitor in Bildern seiner Arbeitskopie (standardmäßig 15 pro Sekunde, Liste der Bilder pro Sekunde des Monitors), das endgültige Rendering in Bildern des Videos</entry>
+	<entry label="ViewTimeShiftMs">Der eingegebene Versatz in Millisekunden (-1000 bis 1000): positiv, die rechte Ansicht zeigt ein späteres Bild als die linke</entry>
+	<entry label="ViewTimeShiftView">Die Ansicht, die vom Zeitpunkt des Clips und seines Tons abweicht: die rechte, die linke oder beide zur Hälfte (50 / 50: jede Ansicht die Hälfte des Versatzes, der Ton in der Mitte)</entry>
 	<entry label="SpeedKeepPitch">Die Geschwindigkeit des Tons ändern, ohne seine Tonhöhe zu ändern (Time-Stretching). Nicht aktiviert: Der Ton wird schneller oder langsamer abgespielt, wie ein Tonband (höher, wenn schneller)</entry>
 	<entry label="SubtitlesAdd">Untertiteldatei des Clips auswählen (SubRip .srt oder WebVTT .vtt), zeitlich ab dem Anfang des Videos</entry>
 
@@ -2299,7 +2359,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 
 	<entry label="RenderDir">Ordner, in den die gerenderten Videos und die gespeicherten Ansichten geschrieben werden</entry>
 	<entry label="VideoBuffer">Anzahl der Bilder jedes Videos, die während der Wiedergabe im Voraus dekodiert werden; bald beginnende Clips werden entsprechend früher vorbereitet (bei 15 Bildern pro Sekunde). Mehr: gleichmäßigere Wiedergabe auf einem schnellen Rechner. Weniger: weniger Dekodierung in Konkurrenz zur Berechnung der Montage auf einem langsamen. Standard: 3.</entry>
-	<entry label="AssistantModel">Modell des KI-Assistenten (Chatfeld unten rechts im Fenster). Automatisch: das für diesen Rechner empfohlene Modell, das beste gemessene, das in den freien Speicher seiner Grafikkarte passt (markiert „hier empfohlen“; die 4-Bit-Versionen, nur NVIDIA, passen auf kleinere Karten bei geringem Verlust), sonst das 2B auf dem Prozessor (langsam). Ein größeres Modell versteht besser und macht weniger Fehler, ist aber langsamer und braucht mehr Speicher; ein Modell ohne genug GPU-Speicher kann sehr langsam sein oder scheitern. Wird bei der nächsten Anfrage angewendet.</entry>
+	<entry label="AssistantModel">Modell des KI-Assistenten (Chatfeld unten rechts im Fenster). Drei Modelle werden angeboten, jeweils mit dem benötigten Grafikspeicher (VRAM): Qwen3-VL-4B-Instruct Q8_0 (7 GB, das beste), Gemma 4 E4B-it Q4_0 (5 GB), Qwen3-VL-2B-Instruct + LoRA Q4_K_M (4 GB: das 2B mit einem auf die Entscheidungen von 3Denlive trainierten Adapter, mit der Anwendung geliefert). Automatisch: das beste, das in den freien Speicher der Grafikkarte dieses Rechners passt (markiert „hier empfohlen“), sonst das 2B + LoRA auf dem Prozessor (langsam). Von llama.cpp ausgeführt, mit dem ersten Modell installiert. Ein Modell ohne genug Grafikspeicher kann sehr langsam sein oder scheitern. Gilt ab der nächsten Anfrage.</entry>
 	<entry label="AssistantGpus">Vom KI-Assistenten genutzte Grafikkarten, wenn der Rechner mehrere NVIDIA-Karten hat. Alle: Das Modell wird auf sie verteilt, wenn es nicht auf eine passt. Eine: nur die Karte mit dem meisten freien Speicher (wie auf den meisten Rechnern; das Modell läuft dann eventuell auf dem Prozessor, wenn es nicht passt). Wird bei der nächsten Anfrage angewendet.</entry>
 	<entry label="ModeRes">Verarbeitungsauflösung dieses Modus</entry>
 	<entry label="ModeHdr">Farbtiefe dieses Modus (HDR ist genauer, aber langsamer)</entry>
@@ -2319,8 +2379,8 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="RenderStop">Laufendes Rendern stoppen</entry>
 	<entry label="RenderDone">Rendern stoppen und dieses Fenster schließen</entry>
 
-	<entry label="OpenX">Bild oder Video mit der rechten Ansicht links und der linken Ansicht rechts</entry>
-	<entry label="OpenP">Bild oder Video mit der linken Ansicht links und der rechten Ansicht rechts (auch MPO-Dateien)</entry>
+	<entry label="OpenX">Bild oder Video mit der rechten Ansicht links und der linken Ansicht rechts (eine JPS-Datei: die darin geschriebene Anordnung)</entry>
+	<entry label="OpenP">Bild oder Video mit der linken Ansicht links und der rechten Ansicht rechts (auch MPO-Dateien; eine JPS-Datei: die darin geschriebene Anordnung)</entry>
 	<entry label="OpenLR">Zwei separate Dateien: zuerst die linke Ansicht, dann die rechte Ansicht</entry>
 	<entry label="OpenFlat">2D-Bild oder -Video, für beide Augen verwendet</entry>
 	<entry label="OpenAnaglyph">Anaglyph (eine Datei): Jede Ansicht behält die Farbebenen ihres Filters (Rot / Cyan: Rot links, Grün und Blau rechts); der Anaglyphenmodus derselben Farben ergibt wieder das Originalbild</entry>
@@ -2404,6 +2464,8 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="ChromaTolerance">Farbabstand, der noch transparent gemacht wird</entry>
 	<entry label="ChromaBevel">Weichheit der Kanten der transparenten Bereiche</entry>
 	<entry label="AdaptRed">Stärke der Anpassung der Rottöne</entry>
+	<entry label="AdaptRedPreset">Farbe, die die Rottöne des Anaglyphen annehmen (Braun, Orange, Grau...): kräftige Rottöne, die nur ein Auge sieht, werden zu einer Farbe, die beide Augen sehen</entry>
+	<entry label="AdaptCyanPreset">Farbe, die die Cyantöne des Anaglyphen annehmen</entry>
 	<entry label="AdaptCyan">Stärke der Anpassung der Cyantöne</entry>
 	<entry label="Gain">Lautstärke des Tons (100% = unverändert)</entry>
 	<entry label="Pan">Balance zwischen linkem und rechtem Lautsprecher</entry>
@@ -2531,6 +2593,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Depth">Tiefenkarten</entry>
 	<entry label="Fill">Füllen der Lücken</entry>
 	<entry label="Scene">3D-Szenen</entry>
+	<entry label="Object">3D-Objekte (Foto)</entry>
 	<entry label="Video">KI-Video</entry>
 	<entry label="Music">KI-Musik</entry>
 	<entry label="Sfx">Soundeffekte</entry>
@@ -2673,6 +2736,33 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Progressive">Progressiv</entry>
 	<entry label="Interlaced">Interlaced</entry>
 </EntrySet>
+<EntrySet label="Jps">
+	<entry label="Group">JPS-Stereo</entry>
+	<entry label="Descriptor">Stereoskopischer Deskriptor</entry>
+	<entry label="DescriptorFound">aus der Datei gelesen</entry>
+	<entry label="DescriptorDefault">fehlt: Standard des Formats (nebeneinander, rechte Ansicht links)</entry>
+	<entry label="Layout">Anordnung</entry>
+	<entry label="Layout_mono">2D-Bild (monoskopisch)</entry>
+	<entry label="Layout_interleaved">Verschachtelte Zeilen</entry>
+	<entry label="Layout_sbs">Nebeneinander</entry>
+	<entry label="Layout_ou">Übereinander</entry>
+	<entry label="Layout_anaglyph">Anaglyphe</entry>
+	<entry label="Order">Ansichten</entry>
+	<entry label="LeftFirst">linke Ansicht zuerst (links / oben)</entry>
+	<entry label="RightFirst">rechte Ansicht zuerst (links / oben)</entry>
+	<entry label="RedLeft">Rot für das linke Auge</entry>
+	<entry label="RedRight">Rot für das rechte Auge</entry>
+	<entry label="Squeezed">Gestauchte Ansichten</entry>
+	<entry label="SqueezedNo">nein</entry>
+	<entry label="SqueezedWidth">halbe Breite (wiederhergestellt)</entry>
+	<entry label="SqueezedHeight">halbe Höhe (wiederhergestellt)</entry>
+	<entry label="Separation">Abstand zwischen den Ansichten</entry>
+	<entry label="Eye">Auge</entry>
+	<entry label="EyeBoth">beide</entry>
+	<entry label="EyeLeft">links</entry>
+	<entry label="EyeRight">rechts</entry>
+	<entry label="Comment">Kommentar</entry>
+</EntrySet>
 <EntrySet label="Line">
 	<entry label="PropsTitle">Video-Zeitleiste</entry>
 	<entry label="PropsTitleAudio">Ton-Zeitleiste</entry>
@@ -2726,6 +2816,7 @@ Die Tiefenkarten beider Ansichten aus dem Clip berechnen (künstliche Intelligen
 	<entry label="Downloading">Herunterladen des Modells des Assistenten:</entry>
 	<entry label="Starting">Start des Assistenten...</entry>
 	<entry label="LoadingAssistant">Laden des Modells des Assistenten...</entry>
+	<entry label="InstallingEngine">Installation der Engine des Modells (llama.cpp)...</entry>
 	<entry label="AssistantReady">Assistent bereit.</entry>
 	<entry label="Thinking">Der Assistent denkt nach...</entry>
 	<entry label="ReadingDocs">Lesen der Dokumentation...</entry>

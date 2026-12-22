@@ -15,42 +15,62 @@ import com.cubaix.TDenlive.depth.DepthEstimator;
 import com.cubaix.TDenlive.depth.DepthModel;
 
 /**
- * Vision language model of the AI assistant of the main window (GUI/AssistantGUI): a Qwen3-VL Instruct model
- * (Apache-2.0, multilingual) chosen at the start of the application for the machine (choose(): the model of
- * the settings, else the model advised here, advisedOn(): the best quality measured on the bench that fits in the
- * free GPU memory, else DEFAULT_ID = 2B on the CPU when there is enough RAM, else none: the chat is disabled). Run by
- * res/ai/assistant_chat.py (transformers, shared Python environment, bf16 on CUDA / MPS / CPU, or quantized in 4 bits
- * by bitsandbytes on NVIDIA: Model.quant), kept loaded between the requests (PythonAI.Resident, tag TAG): one JSON line per request on
- * its stdin, RESULT / FAIL lines on its stdout. The 4B model is the one of the prompt rewriting (PromptExtender):
- * same folder, downloaded once.
+ * Vision language model of the AI assistant of the main window (GUI/AssistantGUI): one of the three models offered
+ * (MODELS: Qwen3-VL-4B-Instruct Q8_0, Gemma 4 E4B-it Q4_0, Qwen3-VL-2B-Instruct Q4_K_M + its LoRA adapter of the
+ * decisions; the other models measured by the benches are in BENCH_MODELS) chosen at the start of the application for
+ * the machine (choose(): the model of the settings, else the model advised here, advisedOn(): the best measured on the
+ * bench of the tutorials that fits in the free GPU memory (7 / 5 / 4 GB), else DEFAULT_ID = the 2B + LoRA on the CPU
+ * when there is enough RAM, else none: the chat is disabled). Its GGUF files (pinned by commit) are served by llama.cpp
+ * on every platform (LlamaCpp: the official build of the machine, CUDA / Metal / Vulkan / CPU, with its flash
+ * attention), driven by res/ai/assistant_chat.py (llamaMain(), a light Python environment LLAMA_ENV: Python and
+ * Pillow), the adapter of the 2B delivered in the jar (a GGUF LoRA adapter, applied to the decisions only). Kept loaded
+ * between the requests (PythonAI.Resident, tag TAG): one JSON line per request on its stdin, RESULT / FAIL lines on its
+ * stdout.
  */
 public class Assistant extends PythonAI implements PythonAI.Resident {
 	static final long GB = 1024L*1024*1024;
 
 	/**
-	 * A Qwen3-VL model: repository, folder in Models/, files {name, size}, GPU memory wanted (NVIDIA / Apple Silicon),
-	 * runs on the CPU (RAM wanted, 0: never)
+	 * A Qwen3-VL model: repository and its revision, folder in Models/, files {name, size}, GPU memory wanted (NVIDIA /
+	 * Apple Silicon), runs on the CPU (RAM wanted, 0: never)
 	 */
 	public static class Model {
 		public final String id;
 		public final String repo;
+		//The commit of the repository the files are downloaded from ("main": the latest)
+		final String revision;
 		final String dir;
 		final Object[][] files;
 		final long cudaMemory;
 		final long macMemory;
 		final long cpuRam;
-		//4: the weights of the language model quantized in 4 bits at the loading (bitsandbytes, NVIDIA only; the same
-		//files as the model of full precision), 0: bf16
+		//Bits of its weights: a GGUF file Q8_0 (8) / Q4_K_M (4), a model of transformers quantized in 4 bits at its
+		//loading (bitsandbytes), 0: bf16
 		public final int quant;
+		//Its GGUF file and its vision projector (files of the model): served by llama.cpp; null: a model of transformers
+		public final String gguf;
+		final String mmproj;
 		//Quality measured on the regression bench (tools/assistant_bench: requests planned right out of 96, 4B / 2B /
 		//...), the order of the advice
 		public final int quality;
+		//An adapter of the decisions delivered with the application (the folder res/ai/<lora>/ of the jar: adapter.json
+		//+ the file of its weights, adapter.gguf for llama.cpp, extracted by loraDir()), trained on this model in 4 bits;
+		//null: none. A model of transformers with an adapter: its 4-bit base quantized by bitsandbytes on NVIDIA, else
+		//simulated (assistant_chat.py --simulate-quant: the same weights, kept in bf16)
+		public final String lora;
+		//Name shown without its quantization ("Qwen3-VL-4B-Instruct", "Gemma 4 E4B-it")
+		final String title;
 
-		Model(String aId,String aRepo,String aDir,Object[][] aFiles,long aCuda,long aMac,long aCpuRam,int aQuant,int aQuality) {
+		Model(String aId,String aTitle,String aRepo,String aRevision,String aDir,Object[][] aFiles,String aGguf,String aMmproj,long aCuda,long aMac,long aCpuRam,int aQuant,int aQuality,String aLora) {
+			lora = aLora;
 			id = aId;
+			title = aTitle;
 			repo = aRepo;
+			revision = aRevision;
 			dir = aDir;
 			files = aFiles;
+			gguf = aGguf;
+			mmproj = aMmproj;
 			cudaMemory = aCuda;
 			macMemory = aMac;
 			cpuRam = aCpuRam;
@@ -63,14 +83,25 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			return id.replaceFirst("-.*$", "");
 		}
 
-		/** Its name shown: the model of the repository, "4 bits" for a quantized one */
+		/** Its name shown: the model, "+ LoRA" with its adapter, then its GGUF quantization ("Qwen3-VL-2B-Instruct + LoRA,
+		 * Q4_K_M"), as in the tables of the benches */
 		public String label() {
-			return repo.replaceAll("^.*/", "")+(quant > 0 ? " "+quant+" bits" : "");
+			String aName = title != null ? title : repo.replaceAll("^.*/", "").replaceFirst("-GGUF$", "");
+			if(gguf != null) {
+				return aName+(lora != null ? " + LoRA" : "")+", "+gguf.replaceAll("^.*-(Q\\d[^.]*)\\.gguf$", "$1");
+			}
+			return aName+(lora != null ? " + LoRA" : quant > 0 ? " "+quant+" bits" : "");
 		}
 
-		/** It can run here: a quantized model only on NVIDIA (bitsandbytes) */
+		/** Served by llama.cpp (its GGUF file) */
+		public boolean isGguf() {
+			return gguf != null;
+		}
+
+		/** It can run here: a GGUF model where llama.cpp has a build, a model with an adapter everywhere (its 4-bit base
+		 * simulated where bitsandbytes does not run) */
 		public boolean runsHere() {
-			return quant == 0 || (!isMac() && nvidiaFree() != null);
+			return gguf != null ? LlamaCpp.variant() != null : (quant == 0 || lora != null || (!isMac() && nvidiaFree() != null));
 		}
 
 		public long gpuMemory() {
@@ -90,60 +121,97 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		}
 	}
 
-	static final Object[][] COMMON_FILES = {
-		{"chat_template.json", 0L},
-		{"config.json", 0L},
-		{"generation_config.json", 0L},
-		{"merges.txt", 1671839L},
-		{"preprocessor_config.json", 0L},
-		{"tokenizer.json", 7032403L},
-		{"tokenizer_config.json", 0L},
-		{"vocab.json", 2776833L},
-	};
-
-	static final Object[][] FILES_8B = files(
-			new Object[] {"model.safetensors.index.json", 0L},
-			new Object[] {"model-00001-of-00004.safetensors", 4902275944L},
-			new Object[] {"model-00002-of-00004.safetensors", 4915962496L},
-			new Object[] {"model-00003-of-00004.safetensors", 4999831048L},
-			new Object[] {"model-00004-of-00004.safetensors", 2716270024L});
-	static final Object[][] FILES_2B = files(new Object[] {"model.safetensors", 4255140312L});
 	//Qualities: the regression bench (tools/assistant_bench, version 2.0.96, one RTX 3060 12 GB each, the 8B in bf16
 	//spread over two): requests planned exactly right out of 96 (verifications out of 17; seconds a request). 4B 79
 	//(16; 2.0), 8B 77 (15; 3.6), 4B 4 bits 76 (17; 2.5), 8B 4 bits 72 (17; 4.1), 2B 4 bits 69 (15; 1.6), 2B 62 (15; 1.4): the 4-bit
 	//versions lose little (the 2B even scored better, within the noise of the bench), the 8B does not gain (the
-	//decisions and prompts were tuned on the 4B)
+	//decisions and prompts were tuned on the 4B). Kept for the GGUF files of llama.cpp (2.0.172) until the real benches
+	//measure them: Q8_0 gives the answers of bf16 (441 of 447 decisions of the real benches for the 4B, the mean
+	//probability difference 0.009, as vLLM in bf16), Q4_K_M those of the 4 bits of bitsandbytes (423 against 420)
 	static final int Q_8B = 77, Q_4B = 79, Q_2B = 62, Q_8B_4 = 72, Q_4B_4 = 76, Q_2B_4 = 69;
+	//Qualities of the models offered (MODELS): the steps of the tutorials right out of 50 (the bench of the models since
+	//2.0.181, tools/assistant_bench/TUTO_BENCH.md): the automatic choice = the best that fits in the free GPU memory
+	static final int Q_TUTO_4B = 50, Q_TUTO_GEMMA = 46, Q_TUTO_2B_LORA = 40;
+	//The repository of the GGUF files of Gemma 4 E4B-it (ggml-org, Apache-2.0), pinned by commit
+	static final String REV_GEMMA_E4B = "8903cb408c7df39cde2ed15fac397e6d7be92951";
 
-	static Object[][] files(Object[]... aWeights) {
-		Object[][] aF = new Object[COMMON_FILES.length+aWeights.length][];
-		System.arraycopy(COMMON_FILES, 0, aF, 0, COMMON_FILES.length);
-		System.arraycopy(aWeights, 0, aF, COMMON_FILES.length, aWeights.length);
-		return aF;
+	//The repositories of the GGUF files of Qwen (Apache-2.0), pinned by commit; their vision projector in F16 (exact)
+	static final String REV_2B = "52d6c8ffea26cc873ac5ad116f8631268d7eb503";
+	static final String REV_4B = "1cd86afb9a95c410a6038ab3b40d8b578c892266";
+	static final String REV_8B = "f982a07559d4a2f6c8744d840bf6fccab30eea96";
+
+	/**
+	 * A GGUF model of Qwen3-VL (aSize "4B", aQuant "Q8_0": 0 bits counted, the precision of the family, or "Q4_K_M":
+	 * 4), its file, the vision projector and their sizes; memory = files + the context of LlamaCpp.CONTEXT tokens with
+	 * its cache in 8 bits + the buffers of the computation
+	 */
+	static Model gguf(String aId,String aSize,String aRevision,String aQuant,long aBytes,long aMmprojBytes,long aMemory,long aCpuRam,int aQuality) {
+		return gguf(aId, aSize, aRevision, aQuant, aBytes, aMmprojBytes, aMemory, aCpuRam, aQuality, null);
 	}
 
-	//Largest first; memory = bf16 weights + the context of a request (system prompt with the documentation read, the
-	//controls, the conversation and the capture of the window: up to CONTEXT_TOKENS). NVIDIA, measured (4B, RTX 3060):
-	//8.5 GB of peak at 730 tokens, 9.4 GB at 3836, so about 0.29 MB a token (KV cache 0.15 + the activations of the
-	//reading); a request of 13896 tokens with its image went out of memory at 11.4 GB on a 12 GB card, the 10 GB
-	//asked before. 8B: 16.3 GB of weights + about 0.36 MB a token; 2B: 4.0 + about 0.22. The model may be spread over
-	//several NVIDIA GPUs (choose(): gpus), each GPU then holding a part of the weights and of the context.
+	/** The same with an adapter of the decisions delivered in the jar (res/ai/<aLora>/, loraDir()) */
+	static Model gguf(String aId,String aSize,String aRevision,String aQuant,long aBytes,long aMmprojBytes,long aMemory,long aCpuRam,int aQuality,String aLora) {
+		String aGguf = "Qwen3VL-"+aSize+"-Instruct-"+aQuant+".gguf";
+		String aMmproj = "mmproj-Qwen3VL-"+aSize+"-Instruct-F16.gguf";
+		return new Model(aId, "Qwen3-VL-"+aSize+"-Instruct", "Qwen/Qwen3-VL-"+aSize+"-Instruct-GGUF", aRevision, "Qwen3-VL-"+aSize+"-Instruct-GGUF",
+				new Object[][] {{aGguf, aBytes}, {aMmproj, aMmprojBytes}}, aGguf, aMmproj, aMemory, aMemory, aCpuRam,
+				aQuant.startsWith("Q4") ? 4 : 0, aQuality, aLora);
+	}
+
+	//Largest first; memory = the GGUF file + its vision projector + the context of a request (system prompt with the
+	//documentation read, the controls, the conversation and the captures: up to CONTEXT_TOKENS) in a cache of 8 bits
+	//(about 78 KB a token for the 4B and the 8B, 61 KB for the 2B) + the buffers of the computation, all reserved by
+	//llama-server at its start: the peak measured on the card (one RTX 3060 12 GB, nvidia-smi, after a screenshot of
+	//1280 px, the options of assistant_chat.py: context 16384, --image-max-tokens 1024, --cache-ram 1024) + at least
+	//300 MiB, rounded up to half a GB: 2B Q8_0 4074 MiB (with its adapter 4132), 2B Q4_K_M 3382, 4B Q8_0 6760, 4B
+	//Q4_K_M 5058, 8B Q8_0 10838, 8B Q4_K_M 7624 (2B Q8_0 + adapter: language model 1834 MiB with the adapter 33, cache
+	//952, its computation 256, vision encoder 781, its computation 156, CUDA). Measured before (one RTX 3060, a context
+	//of 32768 tokens): 4B Q8_0 10.1 GB with a cache of 16 bits, 8.1 GB of 8 bits (the same answers: 443 / 447). The model may be spread over several NVIDIA GPUs (choose(): gpus), each GPU then holding a
+	//part of the layers. The order of the settings: the 4B first (the best measured), then the 2B with its adapter,
+	//then the others, the smallest last (AssistantGUI: the memory of the last one in the message of a machine without
+	//enough)
 	public static final Model[] MODELS = {
-		new Model("8B", "Qwen/Qwen3-VL-8B-Instruct", "Qwen3-VL-8B-Instruct", FILES_8B, 24*GB, 21*GB, 0, 0, Q_8B),
-		//The model of PromptExtender (same folder)
-		new Model("4B", PromptExtender.REPO, PromptExtender.DIR, PromptExtender.FILES, 27*GB/2, 11*GB, 0, 0, Q_4B),
-		new Model("2B", "Qwen/Qwen3-VL-2B-Instruct", "Qwen3-VL-2B-Instruct", FILES_2B, 7*GB, 7*GB, 12*GB, 0, Q_2B),
-		//Quantized in 4 bits at the loading (NVIDIA). Measured on one RTX 3060 12 GB, peak at CONTEXT_TOKENS 16000 tokens
-		//(weights): 8B 10.0 GB (5.9), 4B 6.4 GB (2.7), 2B 4.1 GB (1.5); bf16: 2B 6.6 GB (4.0), 4B out of memory (8.3)
-		new Model("8B-4bit", "Qwen/Qwen3-VL-8B-Instruct", "Qwen3-VL-8B-Instruct", FILES_8B, 21*GB/2, 0, 0, 4, Q_8B_4),
-		new Model("4B-4bit", PromptExtender.REPO, PromptExtender.DIR, PromptExtender.FILES, 7*GB, 0, 0, 4, Q_4B_4),
-		new Model("2B-4bit", "Qwen/Qwen3-VL-2B-Instruct", "Qwen3-VL-2B-Instruct", FILES_2B, 9*GB/2, 0, 0, 4, Q_2B_4),
+		gguf("4B", "4B", REV_4B, "Q8_0", 4280406144L, 836180256L, 7*GB, 9*GB, Q_TUTO_4B),
+		//Gemma 4 E4B-it of Google (Apache-2.0), the GGUF files of ggml-org pinned by commit: Q4_0 and its vision projector
+		//in BF16; measured 4484 MiB (log/real/vram.json)
+		new Model("Gemma4-E4B", "Gemma 4 E4B-it", "ggml-org/gemma-4-E4B-it-GGUF", REV_GEMMA_E4B, "gemma-4-E4B-it-GGUF",
+				new Object[][] {{"gemma-4-E4B-it-Q4_0.gguf", 4590807392L}, {"mmproj-gemma-4-E4B-it-BF16.gguf", 991552288L}},
+				"gemma-4-E4B-it-Q4_0.gguf", "mmproj-gemma-4-E4B-it-BF16.gguf", 5*GB, 5*GB, 7*GB, 4, Q_TUTO_GEMMA, null),
+		//The 2B Q4_K_M (the files of the model 2B-4bit) with the adapter of its decisions (res/ai/assistant_lora_2b/
+		//adapter.gguf: trained in transformers on the 2B in 4 bits on the closed decisions of the real benches,
+		//tools/assistant_bench/lora; only its layers of the language model, as a GGUF LoRA adapter of llama.cpp: llama.cpp
+		//applies no adapter to the vision projector), every decision with it, the generations without it; measured
+		//3360 MiB. The smallest: the model on the CPU too (DEFAULT_ID)
+		gguf("2B-4bit-LoRA", "2B", REV_2B, "Q4_K_M", 1107409952L, 819394848L, 4*GB, 5*GB, Q_TUTO_2B_LORA, "assistant_lora_2b"),
 	};
+
+	//The models measured by the benches only (tools/assistant_bench: run_real_bench.sh writes their id into the
+	//configuration and RealBench / ScenarioMain set -Dtde.assistantBenchModels=on): never offered by the settings nor
+	//chosen automatically, an id of the configuration of a user that is one of them = the automatic choice
+	static final Model[] BENCH_MODELS = {
+		gguf("2B-LoRA", "2B", REV_2B, "Q8_0", 1834427424L, 819394848L, 9*GB/2, 6*GB, 0, "assistant_lora_2b"),
+		gguf("8B", "8B", REV_8B, "Q8_0", 8709519456L, 1159029824L, 11*GB, 14*GB, Q_8B),
+		gguf("2B", "2B", REV_2B, "Q8_0", 1834427424L, 819394848L, 9*GB/2, 6*GB, Q_2B),
+		gguf("8B-4bit", "8B", REV_8B, "Q4_K_M", 5027784800L, 1159029824L, 8*GB, 10*GB, Q_8B_4),
+		gguf("4B-4bit", "4B", REV_4B, "Q4_K_M", 2497281664L, 836180256L, 11*GB/2, 7*GB, Q_4B_4),
+		gguf("2B-4bit", "2B", REV_2B, "Q4_K_M", 1107409952L, 819394848L, 4*GB, 5*GB, Q_2B_4),
+	};
+
+	/** The models an id may name: those offered, and those of the benches when they run (-Dtde.assistantBenchModels=on) */
+	static Model[] known() {
+		if(!"on".equals(System.getProperty("tde.assistantBenchModels"))) {
+			return MODELS;
+		}
+		Model[] aAll = java.util.Arrays.copyOf(MODELS, MODELS.length+BENCH_MODELS.length);
+		System.arraycopy(BENCH_MODELS, 0, aAll, MODELS.length, BENCH_MODELS.length);
+		return aAll;
+	}
 
 
 	//Model on the CPU when no model fits on the GPU (the automatic choice is advisedOn(): the best quality measured that
-	//fits in the free GPU memory)
-	public static final String DEFAULT_ID = "2B";
+	//fits in the free GPU memory), else its 4-bit version (less RAM)
+	public static final String DEFAULT_ID = "2B-4bit-LoRA";
+	public static final String SMALLEST_ID = "2B-4bit-LoRA";
 	//Tokens of the longest request counted in the memory of the models (MODELS)
 	public static final int CONTEXT_TOKENS = 16000;
 	//A GPU of less free memory is not used to spread a model over several GPUs
@@ -230,14 +298,15 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		}
 		Choice aC;
 		Model aForced = byId(aWanted);
-		if(aForced != null && aForced.quant > 0 && !quantPossible()) {
+		if(aForced != null && aForced.quant > 0 && aForced.lora == null && !aForced.isGguf() && !quantPossible()) {
 			//A 4-bit model chosen on a machine without NVIDIA (bitsandbytes): the same model in full precision. On Apple
 			//Silicon its 4 bits were ignored by the script, the full model loaded with the memory of the 4 bits (0)
 			//checked, and named "4 bits" in the reports
 			System.out.println("AI assistant: "+aForced.label()+" needs NVIDIA, "+fullOf(aForced).label()+" instead");
 			aForced = fullOf(aForced);
 		}
-		if(!hasPython()) {
+		if(!hasPython() || LlamaCpp.variant() == null) {
+			//No Python of the application or no build of llama.cpp here (an Intel Mac, Windows arm64)
 			aC = new Choice(null, NO_PYTHON);
 		}
 		else if(aForced != null) {
@@ -267,6 +336,9 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			if(aC == null) {
 				long aRam = totalRam();
 				Model aSmall = byId(DEFAULT_ID);
+				if(aSmall.cpuRam > aRam) {
+					aSmall = byId(SMALLEST_ID);
+				}
 				if(aSmall.cpuRam > 0 && aRam >= aSmall.cpuRam) {
 					aC = new Choice(aSmall, hasGpu() ? DepthEstimator.CPU_REASON_GPU_MEMORY : DepthEstimator.CPU_REASON_NO_GPU);
 				}
@@ -363,7 +435,7 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	}
 
 	/**
-	 * The model advised here (the automatic choice), null: none on the GPU (the 2B on the CPU then). May call
+	 * The model advised here (the automatic choice), null: none on the GPU (the 2B + LoRA on the CPU then). May call
 	 * nvidia-smi.
 	 */
 	public static Model advised() {
@@ -384,8 +456,8 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		java.util.Arrays.sort(aMs, (a, b) -> a.quality != b.quality ? Integer.compare(b.quality, a.quality)
 				: Long.compare(a.gpuMemory(), b.gpuMemory()));
 		for(Model aM : aMs) {
-			if(aM.quality <= 0 || (aM.quant > 0 && aGpus == null)) {
-				//Not measured, or quantized without NVIDIA
+			if(aM.quality <= 0 || (aM.quant > 0 && aM.lora == null && !aM.isGguf() && aGpus == null)) {
+				//Not measured, or quantized by bitsandbytes without NVIDIA
 				continue;
 			}
 			Choice aC = aGpus != null ? onGpus(aM, aGpus)
@@ -397,12 +469,14 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		return null;
 	}
 
-	/** The model of full precision of a 4-bit one (the same files); itself when it is of full precision */
+	/** The model of full precision of a 4-bit one of transformers (the same files); itself when it is of full precision,
+	 * has an adapter (its 4-bit base simulated where bitsandbytes does not run) or is a GGUF file (llama.cpp runs it
+	 * everywhere) */
 	public static Model fullOf(Model aM) {
-		if(aM.quant == 0) {
+		if(aM.quant == 0 || aM.lora != null || aM.isGguf()) {
 			return aM;
 		}
-		for(Model aF : MODELS) {
+		for(Model aF : known()) {
 			if(aF.quant == 0 && aF.dir.equals(aM.dir)) {
 				return aF;
 			}
@@ -418,10 +492,11 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		return !isMac() && DepthEstimator.useGpuRuntime();
 	}
 
-	/** The 4-bit version of a model of full precision (the same files), null: none */
+	/** The 4-bit version of a model of full precision (the same folder, no adapter: the same files for transformers,
+	 * the Q4_K_M file of the Q8_0 one for llama.cpp), null: none */
 	static Model quantOf(Model aM) {
-		for(Model aQ : MODELS) {
-			if(aQ.quant > 0 && aQ.dir.equals(aM.dir)) {
+		for(Model aQ : known()) {
+			if(aQ.quant > 0 && aQ.lora == null && aQ.dir.equals(aM.dir)) {
 				return aQ;
 			}
 		}
@@ -435,7 +510,7 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		if(aId == null || aId.isEmpty()) {
 			return null;
 		}
-		for(Model aM : MODELS) {
+		for(Model aM : known()) {
 			if(aM.id.equalsIgnoreCase(aId)) {
 				return aM;
 			}
@@ -451,10 +526,91 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	}
 
 	/**
-	 * The files of that model are all downloaded
+	 * The folder of an adapter delivered with the application (res/ai/<aName>/ of the jar, or of src/ in DEV: adapter.json
+	 * + the file of its weights named by its "file", adapter.gguf (llama.cpp) or adapter.safetensors (transformers, the
+	 * default), tools/assistant_bench/lora/export_adapter.py), copied into Models/<aName>/ when it is not there or
+	 * another one is (its adapter.json differs: another training); the weights checked by their size and their SHA-256
+	 * (adapter.json), adapter.json written last. null: not delivered here, or the copy failed
+	 */
+	public static synchronized File loraDir(String aTdeDir,String aName) {
+		String aRes = "/com/cubaix/TDenlive/res/ai/"+aName+"/";
+		File aDir = new File(DepthModel.getModelsDir(aTdeDir), aName);
+		File aJson = new File(aDir, "adapter.json");
+		File aWeights = null;
+		File aTmp = null;
+		try {
+			byte[] aConf;
+			try(java.io.InputStream aIS = Assistant.class.getResourceAsStream(aRes+"adapter.json")) {
+				if(aIS == null) {
+					System.err.println("AI assistant: adapter not delivered: "+aName);
+					return null;
+				}
+				aConf = aIS.readAllBytes();
+			}
+			String aText = new String(aConf, StandardCharsets.UTF_8);
+			java.util.regex.Matcher aB = java.util.regex.Pattern.compile("\"bytes\"\\s*:\\s*(\\d+)").matcher(aText);
+			java.util.regex.Matcher aS = java.util.regex.Pattern.compile("\"sha256\"\\s*:\\s*\"([0-9a-f]{64})\"").matcher(aText);
+			if(!aB.find() || !aS.find()) {
+				System.err.println("AI assistant: adapter.json of "+aName+" without its size and SHA-256");
+				return null;
+			}
+			long aBytes = Long.parseLong(aB.group(1));
+			java.util.regex.Matcher aF = java.util.regex.Pattern.compile("\"file\"\\s*:\\s*\"([A-Za-z0-9_.-]+)\"").matcher(aText);
+			String aFile = aF.find() ? aF.group(1) : "adapter.safetensors";
+			aWeights = new File(aDir, aFile);
+			aTmp = new File(aDir, aFile+".part");
+			if(aJson.isFile() && java.util.Arrays.equals(java.nio.file.Files.readAllBytes(aJson.toPath()), aConf)
+					&& aWeights.isFile() && aWeights.length() == aBytes) {
+				return aDir;
+			}
+			aDir.mkdirs();
+			aJson.delete();
+			java.security.MessageDigest aMD = java.security.MessageDigest.getInstance("SHA-256");
+			try(java.io.InputStream aIS = Assistant.class.getResourceAsStream(aRes+aFile);
+					OutputStream aOS = new java.io.FileOutputStream(aTmp)) {
+				if(aIS == null) {
+					throw new java.io.IOException(aFile+" not delivered: "+aName);
+				}
+				byte[] aBuf = new byte[1 << 20];
+				int n;
+				while((n = aIS.read(aBuf)) > 0) {
+					aMD.update(aBuf, 0, n);
+					aOS.write(aBuf, 0, n);
+				}
+			}
+			String aSha = java.util.HexFormat.of().formatHex(aMD.digest());
+			if(aTmp.length() != aBytes || !aSha.equals(aS.group(1))) {
+				aTmp.delete();
+				System.err.println("AI assistant: adapter "+aName+" damaged ("+aTmp.length()+" bytes, SHA-256 "+aSha+")");
+				return null;
+			}
+			java.nio.file.Files.move(aTmp.toPath(), aWeights.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			java.nio.file.Files.write(aJson.toPath(), aConf);
+			System.out.println("AI assistant: adapter "+aName+" copied to "+aDir);
+			return aDir;
+		}
+		catch(Throwable t) {
+			t.printStackTrace(System.err);
+			if(aTmp != null) {
+				aTmp.delete();
+			}
+			return null;
+		}
+	}
+
+	/**
+	 * The files of that model are all downloaded (and the build of llama.cpp of a GGUF model installed)
 	 */
 	public static boolean isInstalled(Model aM,String aTdeDir) {
-		return bytesToDownload(aM.getDir(aTdeDir), aM.files) == 0;
+		return bytesToDownload(aM.getDir(aTdeDir), aM.files) == 0 && (!aM.isGguf() || LlamaCpp.isInstalled(aTdeDir));
+	}
+
+	/**
+	 * Bytes to download for that model: its files, and the build of llama.cpp of a GGUF model (not its Python
+	 * environment)
+	 */
+	public static long bytesToDownload(Model aM,String aTdeDir) {
+		return bytesToDownload(aM.getDir(aTdeDir), aM.files) + (aM.isGguf() ? LlamaCpp.bytesToInstall(aTdeDir) : 0);
 	}
 
 	static long totalRam() {
@@ -515,7 +671,39 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	 * Model + Python environment still to download / install (0: ready)
 	 */
 	public long bytesToInstall() {
-		return bytesToDownload(model.getDir(tdeDir), model.files)+envBytesToInstall(tdeDir, SHARED);
+		boolean aOther = System.getProperty("tde.assistantModelDir") != null;
+		return (aOther ? 0 : bytesToDownload(model.getDir(tdeDir), model.files))+envBytesToInstall(tdeDir, env())
+				+(usesLlama() ? LlamaCpp.bytesToInstall(tdeDir) : 0);
+	}
+
+	/**
+	 * Served by llama.cpp: a GGUF model, or the folder of the benches (-Dtde.assistantModelDir) holding a .gguf file
+	 * without config.json nor api.json
+	 */
+	boolean usesLlama() {
+		String aOther = System.getProperty("tde.assistantModelDir");
+		if(aOther == null) {
+			return model.isGguf();
+		}
+		File aD = new File(aOther);
+		if(new File(aD, "config.json").isFile() || new File(aD, "api.json").isFile()) {
+			return false;
+		}
+		String[] aNs = aD.list();
+		if(aNs != null) {
+			for(String aN : aNs) {
+				if(aN.toLowerCase().endsWith(".gguf")) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** The light environment of the models of llama.cpp (Python and Pillow), the shared one for transformers */
+	@Override
+	Env env() {
+		return usesLlama() ? LLAMA_ENV : SHARED;
 	}
 
 	String key() {
@@ -582,9 +770,25 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		if(!installEnv() || canceled()) {
 			return false;
 		}
+		if(usesLlama() && !LlamaCpp.install(tdeDir, new Progress() {
+			@Override
+			public void status(String aKey,String aDetail,long aDone,long aTotal) {
+				Assistant.this.status(aKey, aDetail, aDone, aTotal);
+			}
+			@Override
+			public boolean isCanceled() {
+				return canceled();
+			}
+		})) {
+			return false;
+		}
+		if(System.getProperty("tde.assistantModelDir") != null) {
+			//The benches: another model, already there
+			return !canceled();
+		}
 		Vector<String[]> aFiles = new Vector<String[]>();
 		for(Object[] aF : model.files) {
-			aFiles.add(new String[] {HF+model.repo+"/resolve/main/"+aF[0], (String)aF[0], ""+aF[1]});
+			aFiles.add(new String[] {HF+model.repo+"/resolve/"+model.revision+"/"+aF[0], (String)aF[0], ""+aF[1]});
 		}
 		return downloadFiles(model.getDir(tdeDir), aFiles, "Assistant.Downloading") && !canceled();
 	}
@@ -625,19 +829,57 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 		aCmd.add("--model-dir"); aCmd.add(aDir.getAbsolutePath());
 		aCmd.add("--max-tokens"); aCmd.add(""+MAX_TOKENS);
 		aCmd.add("--device"); aCmd.add(cpu ? "cpu" : "auto");
-		if(model.quant > 0 && !cpu) {
+		if(usesLlama()) {
+			//llama.cpp: the build installed for this machine, the GGUF file of the model and its vision projector (the
+			//benches: -Dtde.assistantGguf / -Dtde.assistantMmproj in their folder, else the script finds them there), the
+			//context of CONTEXT_TOKENS (its cache in 8 bits)
+			File aServer = LlamaCpp.server(tdeDir);
+			if(aServer != null) {
+				aCmd.add("--llama-server"); aCmd.add(aServer.getAbsolutePath());
+			}
+			String aGguf = System.getProperty("tde.assistantGguf");
+			String aMmproj = System.getProperty("tde.assistantMmproj");
+			if(System.getProperty("tde.assistantModelDir") == null) {
+				aGguf = model.gguf;
+				aMmproj = model.mmproj;
+			}
+			if(aGguf != null) {
+				aCmd.add("--gguf"); aCmd.add(aGguf);
+			}
+			if(aMmproj != null) {
+				aCmd.add("--mmproj"); aCmd.add(aMmproj);
+			}
+			aCmd.add("--context"); aCmd.add(""+LlamaCpp.CONTEXT);
+		}
+		else if(model.lora != null) {
+			//The 4-bit base of its adapter: quantized by bitsandbytes on NVIDIA, else simulated (the same weights in bf16)
+			aCmd.add("--quant"); aCmd.add(""+model.quant);
+			aCmd.add("--simulate-quant");
+		}
+		else if(model.quant > 0 && !cpu) {
 			aCmd.add("--quant"); aCmd.add(""+model.quant);
 		}
-		//An adapter trained on the decisions (tools/assistant_bench/lora): its folder (-Dtde.assistantLora), every decision
-		//with it (-Dtde.assistantLoraMode=decide, default) or only those the model alone does not decide (arbitrate, below
-		//-Dtde.assistantLoraArbP); the benches only, nothing in the interface
-		if(System.getProperty("tde.assistantLora") != null) {
-			aCmd.add("--lora"); aCmd.add(System.getProperty("tde.assistantLora"));
+		//An adapter trained on the decisions (tools/assistant_bench/lora): its folder (-Dtde.assistantLora: the benches), else
+		//the adapter delivered with the model (Model.lora, loraDir()); every decision with it (-Dtde.assistantLoraMode=decide,
+		//default: the mode measured best) or only those the model alone does not decide (arbitrate, below
+		//-Dtde.assistantLoraArbP; transformers only). llama.cpp reads its adapter.gguf
+		String aLora = System.getProperty("tde.assistantLora");
+		if(aLora == null && model.lora != null) {
+			File aLD = loraDir(tdeDir, model.lora);
+			if(aLD != null) {
+				aLora = aLD.getAbsolutePath();
+			}
+			else {
+				log("LORA ADAPTER", "missing: "+model.lora+" (the model without it)");
+			}
+		}
+		if(aLora != null) {
+			aCmd.add("--lora"); aCmd.add(aLora);
 			aCmd.add("--lora-mode"); aCmd.add(System.getProperty("tde.assistantLoraMode", "decide"));
 			if(System.getProperty("tde.assistantLoraArbP") != null) {
 				aCmd.add("--lora-arb-p"); aCmd.add(System.getProperty("tde.assistantLoraArbP"));
 			}
-			log("LORA ADAPTER", System.getProperty("tde.assistantLora")+" ("+System.getProperty("tde.assistantLoraMode", "decide")+")");
+			log("LORA ADAPTER", aLora+" ("+System.getProperty("tde.assistantLoraMode", "decide")+")");
 		}
 		if(gpusArg() != null) {
 			aCmd.add("--gpus"); aCmd.add(gpusArg());
@@ -651,7 +893,17 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 			}
 		}
 		answers.clear();
-		Process aP = scriptProcess(aCmd).start();
+		ProcessBuilder aPB = scriptProcess(aCmd);
+		if(usesLlama() && System.getenv("TDE_LLAMA_LOG") == null) {
+			//The log of llama-server next to log/Assistant.log (written again at each start)
+			log("LLAMA.CPP", String.join(" ", aCmd));
+			File aLog = logFile;
+			if(aLog != null) {
+				aPB.environment().put("TDE_LLAMA_LOG", new File(aLog.getAbsoluteFile().getParentFile(),
+						aLog.getName().replaceFirst("\\.log$", "")+".llama-server.log").getAbsolutePath());
+			}
+		}
+		Process aP = aPB.start();
 		server = aP;
 		if(closed) {
 			server = null;

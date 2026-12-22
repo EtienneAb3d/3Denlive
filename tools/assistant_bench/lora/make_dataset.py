@@ -19,7 +19,8 @@ after the request (<case>_after.png) for the later ones (after a task of a reque
 of an effect (WITHOUT / WITH image) are left out (no image to give them).
 
 Splits: the cases of the plans bench in FOLDS folds (by category, round robin), so that an adapter is measured on cases
-whose decisions it never learned; the cases of the held-out and help benches are "test" (never learned).
+whose decisions it never learned; the cases of the held-out and help benches are "test" (never learned); those of the
+training bench (cases_train.json, make_train_cases.py: their own projects and files) "train" (always learned).
 
 Output (--out, gitignored): decisions.jsonl (one line per sample), images/, folds.json, stats.json, README.md.
 """
@@ -48,12 +49,17 @@ WINDOW = (0, 0, 1920, 1040)
 # benches (MODELS.md): Qwen3-VL-4B 4 bits 108 / 117 plans on 2.0.167; Gemma 4 E4B bf16 and Bonsai 103; the older runs of
 # the 4B bf16, of Gemma E4B 4 bits, of the GGUF Q4 and of the 8B 4 bits measured against the 4B 4 bits of their version
 TEACHERS = [
+	# Qwen3-VL-4B Q8_0 served by llama.cpp (2.0.172: 107 / 117 plans, the best measured), the teacher of the training bench
+	(r"^qwen3vl4b_q8", 1.0),
 	(r"^qwen3vl4b_4bit", 1.0),
 	(r"^qwen3vl4b_bf16", 1.0),
 	(r"^gemma4e4b_bf16", 0.8),
 	(r"^bonsai27b", 0.8),
 	(r"^gemma4e4b_4bit", 0.7),
 	(r"^qwen3vl4b_q4_gguf", 0.7),
+	# The bench of the tutorials (2.0.181): Gemma 4 E4B Q4_0 and Qwen3-VL-4B Q4_K_M 46 / 50 steps (the 4B Q8_0 50)
+	(r"^gemma4e4b_q4_0", 0.8),
+	(r"^qwen3vl4b_q4km", 0.8),
 	(r"^qwen3vl8b_4bit", 0.6),
 ]
 # The models whose prompts are left out: their splits are not tasks (SmolVLM2: 1 to 13 plans of 117, Qwen3.5-0.8B: 39),
@@ -91,6 +97,32 @@ def results():
 	return aR
 
 
+def foldsTutos():
+	"""The splits since 2.0.181, the bench being the tutorials: their steps in FOLDS folds by SERIES (round robin over the
+	series of tutos.json, a series whole in one fold: its steps chain), each variant of a step in another language
+	(tutos_train, make_tuto_train.py) in the fold of its step; the questions (help) "test"; the cases of the benches before
+	the tutorials (plans, held-out, the training bench: other worlds, other requests) "train" (always learned)"""
+	aT = json.load(open(os.path.join(BENCH, "tutos", "tutos.json"), encoding="utf-8"))
+	aF = {}
+	aStep = {}
+	for k, g in enumerate(aT["groups"]):
+		for c in g["cases"]:
+			aStep[c] = k % FOLDS
+			aF["tutos/" + c] = k % FOLDS
+	aTr = os.path.join(BENCH, "tutos", "tutos_train.json")
+	if os.path.exists(aTr):
+		for c in json.load(open(aTr, encoding="utf-8"))["cases"]:
+			if c.get("variantOf") in aStep:
+				aF["tutos_train/" + c["id"]] = aStep[c["variantOf"]]
+	for c in json.load(open(os.path.join(BENCH, "help_cases.json"), encoding="utf-8"))["cases"]:
+		aF["help/" + c["id"]] = "test"
+	for aB, aFile in (("plans", "cases.json"), ("heldout", "cases_heldout.json"), ("train", "cases_train.json")):
+		if os.path.exists(os.path.join(BENCH, aFile)):
+			for c in json.load(open(os.path.join(BENCH, aFile), encoding="utf-8"))["cases"]:
+				aF[aB + "/" + c["id"]] = "train"
+	return aF
+
+
 def folds():
 	"""case id -> fold (plans bench, by category round robin), the other benches -> "test" """
 	aCases = json.load(open(os.path.join(BENCH, "cases.json"), encoding="utf-8"))["cases"]
@@ -106,6 +138,11 @@ def folds():
 	for aB, aFile in (("heldout", "cases_heldout.json"), ("help", "help_cases.json")):
 		for c in json.load(open(os.path.join(BENCH, aFile), encoding="utf-8"))["cases"]:
 			aF[aB + "/" + c["id"]] = "test"
+	# The training bench (cases_train.json, lora/make_train_cases.py): always learned, never measured
+	aTrain = os.path.join(BENCH, "cases_train.json")
+	if os.path.exists(aTrain):
+		for c in json.load(open(aTrain, encoding="utf-8"))["cases"]:
+			aF["train/" + c["id"]] = "train"
 	return aF
 
 
@@ -148,11 +185,14 @@ def main():
 	aP = argparse.ArgumentParser()
 	aP.add_argument("--out", default=os.path.join(ROOT, "assistant_train_data"))
 	aP.add_argument("--teacher-scores", nargs="*", default=None, help="teacher_scores.jsonl files (default: those of --out)")
+	aP.add_argument("--folds-on", default=os.environ.get("LORA_FOLDS_ON", "plans"), help="plans (before 2.0.181) or tutos (the tutorials: foldsTutos())")
+	aP.add_argument("--old-max", type=int, default=int(os.environ.get("LORA_OLD_MAX", "0")),
+		help="with --folds-on tutos: at most this many samples seen only in the benches before the tutorials (the student's hard ones first, then by hash; 0 = all)")
 	aArgs = aP.parse_args()
 	aOut = os.path.abspath(aArgs.out)
 	os.makedirs(aOut, exist_ok=True)
 	aRes = results()
-	aFolds = folds()
+	aFolds = foldsTutos() if aArgs.folds_on == "tutos" else folds()
 	aImgs = Images(aOut)
 	aLogs = sorted(glob.glob(os.path.join(ROOT, "log", "real", "*", "*", "*.Assistant.log")))
 	aLogs = [p for p in aLogs if not any(re.search(r, p.split(os.sep)[-3]) for r in SKIP)]
@@ -264,10 +304,13 @@ def main():
 			aStuP = {k: sum(o["p"].get(k, 0.0) for o in aStu) / len(aStu) for k in aKeys}
 		aCases = sorted(s["cases"])
 		aF = sorted(set(str(aFolds.get(c, "other")) for c in aCases))
+		if len(aF) > 1 and "train" in aF:
+			# Also seen in a case of a fold or of a test bench: kept out of the training as that case
+			aF.remove("train")
 		if "test" in aF:
 			aSplit = "test"
 		elif len(aF) == 1:
-			aSplit = "fold" + aF[0] if aF[0] != "other" else "other"
+			aSplit = "fold" + aF[0] if aF[0] not in ("other", "train") else aF[0]
 		else:
 			aSplit = "multi"
 		aObs = collections.defaultdict(lambda: {"n": 0, "p": collections.defaultdict(float), "pass": 0})
@@ -298,6 +341,14 @@ def main():
 		if aTarget:
 			aStats["target max >= 0.9"] += 1 if max(aTarget.values()) >= 0.9 else 0
 			aStats["target max < 0.6"] += 1 if max(aTarget.values()) < 0.6 else 0
+	if aArgs.folds_on == "tutos" and aArgs.old_max > 0:
+		# The samples of the benches before the tutorials only (other worlds): a part of them, the hard ones first
+		aOld = [x for x in aLines if all(c.split("/")[0] in ("plans", "heldout", "train") for c in x["cases"])]
+		if len(aOld) > aArgs.old_max:
+			aOld.sort(key=lambda x: (not x["hard"], hashlib.sha1(x["key"].encode("utf-8")).hexdigest()))
+			aDrop = set(id(x) for x in aOld[aArgs.old_max:])
+			aLines = [x for x in aLines if id(x) not in aDrop]
+			aStats["left out (benches before the tutorials, over --old-max)"] = len(aDrop)
 	aLines.sort(key=lambda x: (x["split"], x["cases"][0], x["key"]))
 	with open(os.path.join(aOut, "decisions.jsonl"), "w", encoding="utf-8") as aF:
 		for x in aLines:

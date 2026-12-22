@@ -91,6 +91,7 @@
   - `WorkRes`: preview resolution (576, 720...)
   - `WorkHdr`: SDR / HDR
   - `FastMode`: preview quality
+  - `MonitorFps`: images per second (15, output, original of the videos)
   - `Glasses`: stereo view mode
   - `Grid`: floor grid
   - `EdgesOff` / `EdgesOn`: edges

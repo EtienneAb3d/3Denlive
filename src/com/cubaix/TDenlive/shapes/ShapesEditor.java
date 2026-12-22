@@ -375,6 +375,29 @@ public class ShapesEditor {
 		return aV.eye*aS.depth/2;
 	}
 
+	/**
+	 * Point of the control (screen of the editor) where the frame point (aX, aY) of the shape aS is drawn, in the first
+	 * view (its eye: the depth shift of aS applied; aS null: no shift); null without views. For the AI assistant, which
+	 * drags the shapes as the user does
+	 */
+	public Point2D.Double screenPoint(Shape aS,double aX,double aY) {
+		if(views.isEmpty()) {
+			return null;
+		}
+		View aV = views.elementAt(0);
+		if(aS == null) {
+			Point2D.Double aP = new Point2D.Double(aX*aV.ratio(), aY);
+			aV.toScreen.transform(aP, aP);
+			return aP;
+		}
+		return toScreen(aS, aV, aX, aY);
+	}
+
+	/** Height of the frame on the screen (first view), 0 without views */
+	public double viewHeight() {
+		return views.isEmpty() ? 0 : views.elementAt(0).h;
+	}
+
 	Point2D.Double toScreen(Shape aS,View aV,double aX,double aY) {
 		Point2D.Double aP = new Point2D.Double((aX+shiftOf(aS, aV))*aV.ratio(), aY);
 		aV.toScreen.transform(aP, aP);

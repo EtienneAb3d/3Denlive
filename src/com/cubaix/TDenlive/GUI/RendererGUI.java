@@ -117,6 +117,7 @@ public class RendererGUI {
 		}
 
 		createContents();
+		tde.gui.centerOnMain(shell);
 		shell.open();
 	}
 	

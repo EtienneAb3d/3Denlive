@@ -1056,8 +1056,12 @@ public class SmartFill {
 	static final double MATCH_COVER = 0.3;
 	static final double MATCH_GOOD = 0.6;
 
+	//Pass of the image being made (Processor.passKey, set by SceneCamKeys around its renders): a clip converted at the
+	//time of each view (Clip.reBuildConverted()) keeps the memories of its images per pass, each following its times
+	public static final ThreadLocal<String> PASS = ThreadLocal.withInitial(() -> "");
+
 	static String stream(int aW,int aH,int aEye,boolean aDepth,double aThreshold,Model aModel) {
-		return aW+"x"+aH+"|"+aEye+"|"+aDepth+"|"+aThreshold+"|"+aModel.id;
+		return aW+"x"+aH+"|"+aEye+"|"+aDepth+"|"+aThreshold+"|"+aModel.id+PASS.get();
 	}
 
 	/**

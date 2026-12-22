@@ -8,8 +8,11 @@
 #   smoke    a short training on one card (64 samples), to stop at once on an error
 #   sweep    the learning rate, the duration, then the final adapters (sweep.py, one training a card)
 #   trials   only the learning rate and the duration (sweep.py --only duration)
-#   final    the final adapters at the best setting of the trials (sweep.py: the trials done are not trained again)
+#   final    the final adapters at the best setting of the trials (sweep.py: the trials done are not trained again);
+#            LORA_SWEEP_ARGS="--best <lr>,<epochs>": the setting known best, no trial; LORA_ROOT: another folder of adapters
+#   gguf     the final adapters as GGUF LoRA adapters of llama.cpp (lora_to_gguf.py: adapter.gguf of each fold)
 # Default: all of them in that order. Each step goes on where it stopped (scores and trainings already done kept).
+# LORA_SWEEP_ARGS: other arguments of sweep.py (sweep / trials / final), e.g. "--max-epochs 2".
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 L="$ROOT/tools/assistant_bench/lora"
@@ -46,11 +49,20 @@ for S in $STEPS; do
 		;;
 	sweep|final)
 		say "$S on cards $CARDS"
-		"$PY" -u "$L/sweep.py" --data "$DATA" --cards "$CARDS"
+		"$PY" -u "$L/sweep.py" --data "$DATA" --cards "$CARDS" ${LORA_ROOT:+--root "$LORA_ROOT"} ${LORA_SWEEP_ARGS:-}
+		;;
+	gguf)
+		# The final adapters as GGUF LoRA adapters of llama.cpp (the 2B-LoRA of the benches: adapter.gguf of each fold)
+		R="${LORA_ROOT:-$DATA/adapters}"
+		for D in "$R"/final/fold*; do
+			[ -f "$D/adapter.safetensors" ] || continue
+			say "gguf $D"
+			"$PY" -u "$L/lora_to_gguf.py" "$D" "$D/adapter.gguf"
+		done
 		;;
 	trials)
 		say "trials on cards $CARDS"
-		"$PY" -u "$L/sweep.py" --data "$DATA" --cards "$CARDS" --only duration
+		"$PY" -u "$L/sweep.py" --data "$DATA" --cards "$CARDS" --only duration ${LORA_SWEEP_ARGS:-}
 		;;
 	*)
 		say "unknown step $S"; exit 2;;

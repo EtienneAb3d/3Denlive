@@ -105,6 +105,10 @@ real application with its screenshots. They hold for that setting; on another mo
   shared start and its own tokens, and every decision gets the positions it would have after the start alone.
 - Measured: 8 decisions read one by one 1.17 s, in one batch 0.37 s, again with the same state (prefix cache) 0.14 s;
   probabilities within 0.0011 of the decisions alone (bf16). Five generations 2.7 s → 1.5 s.
+- Packed is not bit-identical to alone: the attention sums in another order, and bf16 logits are stepped (0.125 between
+  16 and 32). On the CPU with Qwen3-VL-2B, the gap between two answers moved by one step (0.13 logit). That is 0.021 for
+  a yes / no at 0.68 (T 1.3), and nothing for the saturated decisions. 3Denlive's script gives exactly the same
+  numbers, so this is the technique, not the port.
 - `PACK_TOKENS` 1024 new tokens per pass: a bound on the size of one pass (its mask is rows × columns, its activations
   grow with its tokens).
 - `logits_to_keep` is the list of the last token of each decision: the output layer (vocabulary × hidden size) runs once
@@ -114,6 +118,12 @@ real application with its screenshots. They hold for that setting; on another mo
   11 GB.
 - The mask is in dimensions 3 and 4 of `[batch, heads, rows, columns]`. Batch 1 and the heads are broadcast. There is
   no padding: the decisions of different lengths are simply concatenated.
+- Its two limits (since 3Denlive 2.0.171 the packing is an option, `pack` / `TDE_DECIDE_PACK`, on by default): an
+  arbitrary mask rules out FlashAttention (its kernels know causal and packed-by-length masks only), and a hybrid model
+  cannot be packed (section 11). Without the mask, each decision is one pass after the cached start, the cache cropped
+  back after it: any attention kernel, N small passes instead of one. The vLLM engine (`jev3de_vllm.py`) lifts both
+  limits differently: each decision is a sequence of its own in a paged KV cache, the blocks of the start shared by the
+  block tables, and the decisions are scheduled together in the same passes.
 
 ## 10. The prefix cache between requests
 
@@ -123,6 +133,9 @@ real application with its screenshots. They hold for that setting; on another mo
   same text up to just after the screenshot, kept the image tokens of the old image ("Image features and image tokens
   do not match, tokens: 0").
 - The cache is cropped back to the shared start after each pass, so the next pass and the next request find it clean.
+- One start is kept: the one of the last group read. A batch of two states (two groups) keeps the second, and the next
+  batch of the first state reads it whole again. 3Denlive asks the decisions of one state and its screenshot together,
+  so its batches are one group.
 
 ## 11. Hybrid and sliding-window models
 
@@ -133,6 +146,14 @@ real application with its screenshots. They hold for that setting; on another mo
 - Olala's Mamba-3 prefill starts each chunk from a zero state (0.107 apart between a text read whole and read in two
   parts): the probe at the loading (< 0.1) refuses any resume, and every decision reads its whole prompt.
 - Those models are slower per decision: N small forward passes instead of one.
+- vLLM reads them as any other model, each decision a sequence of its own, scheduled together. Its prefix cache keeps
+  the state of the recurrent layers only at checkpoints (Gated DeltaNet of Qwen3.5 included): the tail of each prompt
+  (a shared-prefix junction only with `enable_mamba_shared_prefix_checkpoint`). The shared start is therefore read by
+  a request of its own (`warm_ids()`) that ends exactly at the cut, so that its tail is a checkpoint the decisions
+  could resume from. Measured on a GPU (Qwen3.5-4B bf16, vLLM 0.35, 447 decisions in two passes): only 169 of 779
+  found that state (the others read their whole prompt), 155.5 s against 154.6 s for the copies of the state with
+  transformers: no gain; `prefix_match_unit` 16 found none and stopped the engine. On the CPU vLLM caches no state of a
+  hybrid model at all. For these models the uuid index changes nothing until vLLM keeps the state at the cut.
 
 ## 12. Images, quantization, precision
 
@@ -169,11 +190,17 @@ token; a whole prompt with its image ≈ 2.3 s. Estimates for 60 decisions on on
   - letters A / B also for yes / no and for scores;
   - one order of the options;
   - one global temperature, and confidence = 1 − H / log K;
-  - it relies on the prefix cache of SGLang / vLLM (prompts made byte-identical by a random-marker render), with an
-    exact `token_ids_logprob`;
+  - it relies on the prefix cache of SGLang / vLLM, with an exact `token_ids_logprob`. The prompts are made
+    byte-identical by rendering the template once around a random text marker (`LLM2JEV_<uuid>`, cut out, never sent:
+    not a cache handle). Each question is sent whole: text-only, one call with the N prompts; with media, one request
+    per question, the image sent each time;
   - its Hugging Face backend has no cache, and media go one request per question with the image sent again.
 
-  Jev3De packs the questions and adds the bias corrections of sections 5 to 8.
+  Jev3De packs the questions and adds the bias corrections of sections 5 to 8. Since 3Denlive 2.0.171,
+  `jev3de_vllm.py` subclasses llm2jev 0.6.1's vLLM backend (`UuidPrefixVLLM`) and changes the role of its uuid: the
+  index of a prefix read once (its tokens, images and block hashes recorded under it), each question then sent as that
+  uuid and its own tokens. Its API (`warm()`, `score()`, `score_many()`) still works with llm2jev's engine: a text
+  that starts with the text of a recorded prefix is sent as a reference to it.
 - **Jevify** (github.com/uspraveen/Jevify, Apache-2.0): the prompt format.
 - **SGLang multi-item scoring** (LinkedIn, arXiv 2610.36383; LMSYS blog of 2026-09-25): the same principle (one
   sequence, a mask, reused positions) behind a delimiter-based interface. The closest engine feature.

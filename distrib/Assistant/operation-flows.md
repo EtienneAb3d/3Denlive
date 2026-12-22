@@ -19,7 +19,7 @@ General rules: [act alone: decide by default](assistant-actions.md#act-alone),
 - `open_project name=X`
   - Open button → window of the projects → path typed in "Project file" → Open clicked.
   - [The open project has unsaved changes: question "save?" → for the USER, the assistant waits for the answer.]
-  - END: window closed, project loaded (wait cursor while loading), its discussion shown.
+  - END: window closed, project loaded (wait cursor while loading), its discussion shown, the monitor on the montage, no media of the library selected.
 - `undo` / `redo`: the History buttons. END: nothing opened.
 - Related: [projects](projects.md), [recipes: open, create](recipes.md#open-a-project).
 
@@ -78,6 +78,8 @@ General rules: [act alone: decide by default](assistant-actions.md#act-alone),
   → result window: Play, "Add to the media list", Retry, Something else, Discard.
   - "Add to the media list" loads the file and keeps the result window open: close it after (Close).
   - END: media in the LIBRARY, nothing open.
+  - 3D object (FLiTo): no result window: the 3D modeler opens with the object → Save. END: modeler CLOSED, a 3D model
+    in the LIBRARY.
 - 3D modeler (`build_3d_model`, `edit_3d_model`): cube button or pencil of the media → modeler window → objects
   and textures → Save. END: modeler CLOSED, the media (and its clips) updated.
 - Related: [rendering](rendering.md), [AI tools](ai-tools.md), [3D objects](3d-models-and-shapes.md).

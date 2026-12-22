@@ -622,7 +622,7 @@ public class PlayerControlGUI extends CompositePanel {
 					}
 					//MonitorGUI.PLAY_FPS: the monitor computes no more images, and the cursor, the clock and the
 					//syncExec of each turn are left to the UI thread at that rate (200 per second before)
-					long aWait = aTimeStartRedraw+MonitorGUI.PLAY_FRAME_MS-System.currentTimeMillis();
+					long aWait = aTimeStartRedraw+MonitorGUI.playFrameMS(tde)-System.currentTimeMillis();
 					if(aWait > 0) {
 						try{
 							Thread.sleep(aWait);

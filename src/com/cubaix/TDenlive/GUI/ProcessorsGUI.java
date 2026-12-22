@@ -564,6 +564,10 @@ public class ProcessorsGUI extends CompositePanel {
 			aBox.setData(new SpeedGUI(tde, aBox,aP));
 			return;
 		}
+		if(aP instanceof com.cubaix.TDenlive.processors.ViewTimeShift) {
+			aBox.setData(new com.cubaix.TDenlive.GUI.processors.ViewTimeShiftGUI(tde, aBox,aP));
+			return;
+		}
 		if(aP instanceof com.cubaix.TDenlive.processors.HdrCompression) {
 			aBox.setData(new com.cubaix.TDenlive.GUI.processors.HdrCompressionGUI(tde, aBox,aP));
 			return;

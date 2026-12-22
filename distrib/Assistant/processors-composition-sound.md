@@ -41,6 +41,8 @@
 - `CropRotation`: -90000..90000 (degrees x 1000).
 - `CropShearL`, `CropShearR`: shear. `CropTransparency`: cropped areas. `ShowCutLines`.
 - Crop 10 % each side: left L / R 1000, right L / R 9000.
+- Default: crops nothing. "Crop the edges" (no amount said) = 5 % each edge of both views: left L / R 500, right L / R 9500,
+  top 9500, bottom 500.
 - Horizon tilted 2°: rotation 2000 or -2000.
 
 ## Placer — move and resize in the frame (picture in picture)

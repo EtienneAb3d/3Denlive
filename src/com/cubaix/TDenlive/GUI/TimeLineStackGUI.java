@@ -844,11 +844,21 @@ public class TimeLineStackGUI extends CanvasPanel {
 				}
 				if(aHit != null) {
 					revealClipMedia(aHit);
+					//The clip clicked is shown in the monitor (the montage): the time cursor put at its start when it
+					//is not already in it, so that at least its first image is seen
+					long aNow = aTLS.getRequestedTimePosMS();
+					if(aHit.selState > 0 && (aNow < aHit.getStartTimeMS() || aNow >= aHit.getMaxTimePosMS())) {
+						PlayerControlGUI.pauseForEdit(tde);
+						aTLS.setRequestedTimePosMS(aHit.getStartTimeMS());
+						if(tde.gui.monitorRulerGUI != null) {
+							tde.gui.monitorRulerGUI.redraw();
+						}
+					}
 				}
 				tde.gui.setMultiPropsPanel(TDeGUI.MULTIPROPSPANEL_PROCESSORS);
 				tde.gui.setMultiMonitorPanel(TDeGUI.MULTIMONITORPANEL_MONITOR);
 				//Back to the montage (in the monitor and on the clock)
-				tde.gui.playerControlGUI.showClock(tde.timeLineStack.getTimePosMS());
+				tde.gui.playerControlGUI.showClock(tde.timeLineStack.getRequestedTimePosMS());
 				if(tde.selected.clips.size() > 0) {
 					tde.gui.monitorGUI.setMedia(tde.timeLineStack);
 					tde.gui.processorGUI.setProcessors(tde.selected.clips.lastElement().getProcessors());

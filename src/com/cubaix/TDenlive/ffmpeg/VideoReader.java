@@ -141,7 +141,21 @@ public class VideoReader {
 	 */
 	String workPath(int aProcessingMode) {
 		String aDir = tde == null ? null : tde.getWorkCacheDir();
-		return texture ? StringUtils.path2texturecopy(path, aDir) : StringUtils.sizedCopy(StringUtils.path2workingcopy(path, aDir), workSize(aProcessingMode)[1]);
+		return texture ? StringUtils.path2texturecopy(path, aDir) : StringUtils.sizedCopy(StringUtils.path2workingcopy(path, aDir), workSize(aProcessingMode)[1], fpsTag());
+	}
+
+	/**
+	 * Images per second of the work copies of this video: the rate of the monitor (TDConfig.workFps(): 15, the output
+	 * rate or the rate of the original, never more than it); the texture copy always at 15 at most
+	 */
+	double copyFps() {
+		double aO = origFps > 0 ? origFps : 15;
+		return texture || tde == null ? Math.min(15, aO) : tde.config.workFps(origFps);
+	}
+
+	/** The rate of the copies in their name (StringUtils.fpsTag()): "" for 15 (or a slower video), as before 2.0.177 */
+	String fpsTag() {
+		return texture ? "" : StringUtils.fpsTag(copyFps(), Math.min(15, origFps > 0 ? origFps : 15));
 	}
 
 	/** The work copy without height (made before 1.16.50, or the texture copy) */
@@ -157,7 +171,7 @@ public class VideoReader {
 
 	/** HDR work copy at the height of the resolution of aProcessingMode, read instead of the original by the HDR modes outside RENDER */
 	String hdrPath(int aProcessingMode) {
-		return StringUtils.sizedCopy(unsizedHdrPath(), workSize(aProcessingMode)[1]);
+		return StringUtils.sizedCopy(unsizedHdrPath(), workSize(aProcessingMode)[1], fpsTag());
 	}
 
 	/**
@@ -273,7 +287,7 @@ public class VideoReader {
 	/**
 	 * Makes the work copies missing or not at their size (copySizes(): the resolution of the monitor and that of the
 	 * full screen player), else nothing: all in one pass of ffmpeg over the video (FfmpegTranscoder.createWorkCopies(),
-	 * several videos at the same time according to the cores, FfmpegTranscoder.SLOTS). Always at 15 fps at most
+	 * several videos at the same time according to the cores, FfmpegTranscoder.SLOTS). At the rate of the monitor (copyFps())
 	 * (at the size of the original when the resolution is not below it). Meanwhile the original is read, resized (see
 	 * read() and evalResize()).
 	 */
@@ -298,7 +312,7 @@ public class VideoReader {
 			//The copy made before 1.16.50 (without height): kept for its resolution
 			adoptUnsized(aUnsized);
 			for(int[] aS : copySizes(aHdr)) {
-				String aP = texture ? aUnsized : StringUtils.sizedCopy(aUnsized, aS[1]);
+				String aP = texture ? aUnsized : StringUtils.sizedCopy(aUnsized, aS[1], fpsTag());
 				if(MAKING.containsKey(aP)) {
 					//Checked again at its end
 					continue;
@@ -329,7 +343,7 @@ public class VideoReader {
 		}
 		String[] aOuts = aPaths.toArray(new String[0]);
 		int[][] aDims = aSizes.toArray(new int[0][]);
-		double aWorkFps = Math.min(15, origFps > 0 ? origFps : 15);
+		double aWorkFps = copyFps();
 		if(aHdr) {
 			System.out.println("HDR work copies "+aSizesSB+": "+path);
 			new FfmpegTranscoder().createWorkCopies(path, aOuts, aDims, aWorkFps, true, () -> workCopyDone(aPaths, true));
@@ -438,8 +452,9 @@ public class VideoReader {
 	}
 
 	/**
-	 * The work resolution of the monitor changed: the work copies of the videos opened that are not at the
-	 * new size are made again (in the background)
+	 * The work resolution of the monitor changed (or its images per second, TDConfig.monitorFps): the work copies of
+	 * the videos opened that are not at the new size / rate are made again (in the background), those kept from a
+	 * previous time read at once
 	 */
 	public static void workResChanged() {
 		java.util.ArrayList<VideoReader> aL;
@@ -489,9 +504,9 @@ public class VideoReader {
 			aPath = path;
 		}
 		if(decoder == null) {
-			//Frame grid of the file read: the work copies at 15 fps at most, else the original (known after the first
-			//reading, at 0)
-			double aFileFps = durationMS < 0 || origFps <= 0 ? -1 : aPath.equals(path) ? origFps : Math.min(15, origFps);
+			//Frame grid of the file read: the work copies at the rate of the monitor (copyFps(): 15 by default), else
+			//the original (known after the first reading, at 0)
+			double aFileFps = durationMS < 0 || origFps <= 0 ? -1 : aPath.equals(path) ? origFps : copyFps();
 			currentHdr = aHdr;
 			if(!aPath.equals(path)) {
 				//A work / texture copy, read by seeks all along the editing: kept in the file cache (the originals,
@@ -554,6 +569,17 @@ public class VideoReader {
 	}
 	//Closed: no more reading, its feeding thread ends
 	volatile boolean closed = false;
+
+	/**
+	 * The reader whose decoder this one follows (null: none): the right view of a file follows the left one, unless the
+	 * views are read at different times (processors.ViewTimeShift): following it, each image would start its decoder
+	 * again at the time of the other view
+	 */
+	public void follow(VideoReader aSync) {
+		synchronized(buffer) {
+			sync = aSync;
+		}
+	}
 
 	/**
 	 * No longer used (a stream of texture of StereoMovie.textureViews() replaced): the decoder stopped, the

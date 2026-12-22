@@ -16,6 +16,8 @@
    - M: depth map mixed over the image (to check it)
    - "Show the depth map", "Show the holes"
 - Stereo media whose depth must change: `DepthmapStereo` (one map per view; "Recolorize" for an anaglyph).
+- One view later than the other after the conversion (Pulfrich relief of a sideways motion, out of sync views):
+  `ViewTimeShift` on the same clip, applied after the conversion, see [time shift](processors-stereo.md#viewtimeshift).
 
 ## Depth map of a part of a video: clip made longer, missing part
 

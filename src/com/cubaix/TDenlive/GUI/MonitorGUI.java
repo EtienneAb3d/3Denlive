@@ -643,7 +643,7 @@ public class MonitorGUI {
 			if(isPlaying()) {
 				//At most PLAY_FPS images per second while playing: a light montage (shapes, 3D models, colors)
 				//computed at 40 to 60 fps took the cores from the images and videos that need them
-				long aWait = lastPlayImageMS+PLAY_FRAME_MS-System.currentTimeMillis();
+				long aWait = lastPlayImageMS+playFrameMS(tde)-System.currentTimeMillis();
 				if(aWait > 0) {
 					try {
 						Thread.sleep(aWait);
@@ -750,9 +750,15 @@ public class MonitorGUI {
 	volatile double frameMS = 0;
 	static final double MAX_AHEAD_MS = 500;
 	//Images computed per second at most while playing (processI()), and rate of the play loops (PlayerControlGUI,
-	//FullScreenGUI): the rate of the work copies of the videos, the rest of the machine left to their processing
+	//FullScreenGUI): the rate of the work copies of the videos (TDConfig.monitorPlayFps(): 15 by default, the output
+	//rate, or 60 with the rate of each original), the rest of the machine left to their processing
 	public static final int PLAY_FPS = 15;
-	public static final long PLAY_FRAME_MS = 1000/PLAY_FPS;
+
+	/** Duration of an image at the rate of the monitor while playing (PLAY_FPS by default, TDConfig.monitorFps) */
+	public static long playFrameMS(TDenlive aTDe) {
+		double aFps = aTDe == null || aTDe.config == null ? PLAY_FPS : aTDe.config.monitorPlayFps();
+		return Math.max(1, Math.round(1000/Math.max(1, aFps)));
+	}
 	//Start of the last image computed while playing (computing thread)
 	long lastPlayImageMS = 0;
 	//Set by the full screen window showing this monitor (its own play)

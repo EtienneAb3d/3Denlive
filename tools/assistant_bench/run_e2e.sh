@@ -6,7 +6,7 @@
 #
 #   tools/assistant_bench/run_e2e.sh <scenario id> [more ids...]      (scenarios: e2e/scenarios.json)
 #
-# Everything is isolated in a temporary home (your 3De.conf copied, the models linked, the project copied): your projects and
+# Everything is isolated in a temporary home (the standard 3De.conf of a new installation, real/standard_conf.py, the models linked, the project copied): your projects and
 # your logs are not touched. Report and screens: log/e2e/<scenario>.txt, <scenario>_<n>_before|after.png, 3De.log of the run.
 # Needs the model installed (as the benches); Linux: Xvnc + ImageMagick (import); macOS: clang (Command Line Tools) and the
 # Screen Recording permission of the application that runs this script (Terminal, VS Code), as the assistant itself.
@@ -60,7 +60,8 @@ for ID in "$@"; do
 	PROJECT=$(python3 -c "import json,sys; print([s['project'] for s in json.load(open('$BENCH/e2e/scenarios.json'))['scenarios'] if s['id']=='$ID'][0])")
 	E="$(mktemp -d /tmp/3de_e2e_XXXXXX)"
 	mkdir -p "$E/home/3Denlive" "$E/log" "$E/distrib"
-	cp "$HOME/3Denlive/3De.conf" "$E/home/3Denlive/"
+	# The standard configuration of a new installation (the model of the assistant chosen by the user kept)
+	python3 "$BENCH/real/standard_conf.py" "$E/home/3Denlive/3De.conf" "$HOME/3Denlive/3De.conf" aiAssistantModel aiAssistantGpus
 	ln -s "$HOME/3Denlive/Models" "$E/home/3Denlive/Models"
 	cp -r "$BENCH/e2e/projects/$PROJECT" "$E/home/3Denlive/$PROJECT"
 	for F in "$ROOT"/distrib/*; do ln -s "$F" "$E/distrib/$(basename "$F")"; done

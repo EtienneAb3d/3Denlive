@@ -89,7 +89,7 @@ public class AssistantInquiry {
 		if(aN.matches(".*[.](mp4|m4v|mov|mkv|webm|avi|mpg|mpeg|ts|mts|m2ts|dv|wmv|flv)$")) {
 			return "video";
 		}
-		if(aN.matches(".*[.](jpg|jpeg|png|gif|bmp|tif|tiff|webp|heic|heif|avif|mpo|jxl)$")) {
+		if(aN.matches(".*[.](jpg|jpeg|png|gif|bmp|tif|tiff|webp|heic|heif|avif|mpo|jps|jxl)$")) {
 			return "image";
 		}
 		if(aN.matches(".*[.](wav|mp3|m4a|aac|flac|ogg|opus|aif|aiff)$")) {

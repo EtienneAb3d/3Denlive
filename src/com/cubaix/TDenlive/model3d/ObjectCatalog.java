@@ -628,4 +628,42 @@ public class ObjectCatalog {
 		}
 		return aM;
 	}
+
+	/**
+	 * Mesh of a glTF / GLB file of the disk (Object3D.meshFile: an object made by the AI from a photo), normalized
+	 * as those of the library (largest side 1); cached by path, size and date; Mesh3D.EMPTY when it can't be read
+	 */
+	public static Mesh3D meshOfFile(String aPath) {
+		File aF = new File(aPath);
+		if(!aF.isFile()) {
+			return Mesh3D.EMPTY;
+		}
+		String aKey = "file:"+aF.getAbsolutePath()+"|"+aF.length()+"|"+aF.lastModified();
+		synchronized(MESHES) {
+			java.lang.ref.SoftReference<Mesh3D> aRef = MESHES.get(aKey);
+			Mesh3D aM = aRef != null ? aRef.get() : null;
+			if(aM != null) {
+				return aM;
+			}
+		}
+		if(FAILED.contains(aKey)) {
+			return Mesh3D.EMPTY;
+		}
+		Mesh3D aM;
+		try {
+			long aT0 = System.currentTimeMillis();
+			aM = Gltf.load(aF);
+			System.out.println("Objects3D: "+aF+" read, "+aM.nbTris+" triangles in "+(System.currentTimeMillis()-aT0)+" ms");
+		}
+		catch(Throwable t) {
+			System.err.println("Objects3D: can't read "+aF);
+			t.printStackTrace(System.err);
+			FAILED.add(aKey);
+			return Mesh3D.EMPTY;
+		}
+		synchronized(MESHES) {
+			MESHES.put(aKey, new java.lang.ref.SoftReference<Mesh3D>(aM));
+		}
+		return aM;
+	}
 }

@@ -30,11 +30,16 @@ USB_sound.sh
 Coaster/
 /Coaster.zip
 /AssistantDoc/
-/tools/assistant_bench/build/
+/tools/assistant_bench/build*/
 # Reference projects of the end to end tests of the assistant (videos): kept on the disk, not in Git
 /tools/assistant_bench/e2e/projects/
 /tools/assistant_bench/real/world/
 /tools/assistant_bench/build_real*/
 
 # Training data of the AI assistant (decisions, screenshots, adapters): tools/assistant_bench/lora
-/assistant_train_data/
+/assistant_train_data*/
+
+# Tutorial videos of the AI assistant (tools/assistant_bench/tutos): the videos and their build, not in Git
+/AI-Assistant-Tutos/videos/
+/tools/assistant_bench/build_tuto/
+AI-Assistant-Tutos/

@@ -27,6 +27,8 @@ public class ScenarioMain {
 
 	public static void main(String[] aArgs) throws Exception {
 		System.setProperty("java.awt.headless", "true");
+		//The models measured by the benches only (Assistant.BENCH_MODELS) may be named by the configuration
+		System.setProperty("tde.assistantBenchModels", "on");
 		String aScr = System.getProperty("tde.e2eScreen");
 		if(aScr != null && aScr.matches("-?\\d+,-?\\d+,\\d+,\\d+")) {
 			String[] aV = aScr.split(",");

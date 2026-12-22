@@ -13,15 +13,19 @@
 
 - Settings window, combo "AI assistant model" (key `AssistantModel`).
 - "Automatic" (default): the model advised for this machine (marked "advised here" in the list).
-  - = best quality measured that fits in the free memory of the graphics card; else 2B on the CPU.
-- Choices (GPU memory NVIDIA / Apple Silicon):
-  - Qwen3-VL-8B: 24 / 21 GB
-  - 4B: 13.5 / 11 GB
-  - 2B: 7 / 7 GB, also on the CPU
-  - 8B 4 bits: 10.5 GB, 4B 4 bits: 7 GB, 2B 4 bits: 4.5 GB (NVIDIA only; same files as the full model)
-    - listed only with NVIDIA; a 4-bit model of the settings on a Mac / without NVIDIA = the full model loaded
-- A full model chosen that does not fit in the free GPU memory: its 4-bit version loaded instead (said in the discussion).
-- Quality measured (requests right of 100): 4B 82, 8B 80, 4B 4 bits 79, 8B 4 bits 75, 2B 4 bits 72, 2B 65.
+  - = the best measured that fits in the free memory of the graphics card; else the 2B + LoRA on the CPU (5 GB of RAM).
+- Engine: llama.cpp, on every computer (NVIDIA: CUDA, Apple Silicon: Metal, other: Vulkan or the CPU).
+  - Downloaded once with the first model: about 670 MB with NVIDIA (CUDA), 20 to 30 MB otherwise.
+  - Flash attention everywhere; nothing else to install (no PyTorch).
+- Three models offered; each item of the list says the graphics memory (VRAM) it needs, then installed / size to download:
+  - Qwen3-VL-4B-Instruct, Q8_0: 7 GB of VRAM (the best: 50 / 50 steps of the tutorials)
+  - Gemma 4 E4B-it, Q4_0: 5 GB of VRAM (46 / 50)
+  - Qwen3-VL-2B-Instruct + LoRA, Q4_K_M: 4 GB of VRAM (40 / 50), also on the CPU (5 GB of RAM)
+    - = the 2B Q4_K_M + an adapter trained on the decisions of 3Denlive (35 MB, delivered with the application)
+    - the adapter is used for the decisions only (choices, yes / no), not for the texts written
+- Memory of the system: llama.cpp keeps at most 1 GB of past requests in RAM (read again faster when they come back).
+- A model chosen that does not fit in the free GPU memory: loaded all the same (may be very slow or fail).
+- An older choice of another model (8B, 2B Q8_0...) in the settings: replaced by "Automatic".
 - NVIDIA: memory of several cards added up (model spread).
 - Several NVIDIA cards: combo "Graphics cards of the AI assistant" (key `AssistantGpus`), shown only then.
   - "All the cards" (default): model spread when it does not fit in one.
@@ -48,5 +52,5 @@
 - Button: main toolbar, key `Machine`.
 - Shows: system, graphics cards and memory.
 - Per AI function and model: GPU (green), CPU (red), not possible.
-  - First row: the AI assistant (its models 8B / 4B / 2B).
+  - First row: the AI assistant (its three models: 4B Q8_0, Gemma 4 E4B Q4_0, 2B + LoRA Q4_K_M).
 - HDR capabilities of the screens and of ffmpeg.

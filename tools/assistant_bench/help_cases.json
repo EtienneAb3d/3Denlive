@@ -1,10 +1,9 @@
 {
- "about": "Help requests (questions on the use of the application) and the sections of distrib/Assistant that answer them (file.md#start of the anchor; 'file.md#' = any section of the file), with what the answer must say (regular expressions, one of them per line is enough). 'en': the question in English as the assistant rewrites it (the bench of the retrieval alone). 'do': true = a request to DO something written as a question (it must NOT be taken for a request for help).",
+ "about": "Help requests (questions on the use of the application) and the sections of distrib/Assistant that answer them (file.md#start of the anchor; 'file.md#' = any section of the file), with what the answer must say (regular expressions, one of them per line is enough). 'en': the question in English as the assistant rewrites it (the bench of the retrieval alone). 'do': true = a request to DO something written as a question (it must NOT be taken for a request for help). Asked on the first montage of the tutorials ('after': f7, the state saved by the tutorials, run_real_bench.sh).",
  "cases": [
   {
    "id": "q01",
    "lng": "FR",
-   "project": "board",
    "request": "Comment je commence avec 3Denlive ? Quelles sont les étapes de base ?",
    "en": "How do I start with 3Denlive? What are the basic steps?",
    "sections": [
@@ -13,12 +12,12 @@
    "answer": [
     "(?i)m[ée]dia",
     "(?i)(ligne|timeline)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q02",
    "lng": "EN",
-   "project": "board",
    "request": "What are the main panels of the window?",
    "en": "What are the main panels of the window?",
    "sections": [
@@ -28,12 +27,12 @@
    "answer": [
     "(?i)monitor",
     "(?i)time ?line"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q03",
    "lng": "DE",
-   "project": "board",
    "request": "Wie importiere ich ein Foto im Side-by-Side-Format?",
    "en": "How do I import a photo in side by side format?",
    "sections": [
@@ -43,12 +42,12 @@
    ],
    "answer": [
     "(?i)(\\+|AddMedia|parallel|OpenP)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q04",
    "lng": "ES",
-   "project": "board",
    "request": "¿Cómo pongo un vídeo en la línea de tiempo?",
    "en": "How do I put a video on the time line?",
    "sections": [
@@ -58,12 +57,12 @@
    ],
    "answer": [
     "(?i)(doble|double|clic)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q05",
    "lng": "IT",
-   "project": "board",
    "request": "Come si allineano le due viste di una foto stereo?",
    "en": "How do I align the two views of a stereo photo?",
    "sections": [
@@ -73,12 +72,12 @@
    ],
    "answer": [
     "(?i)(automati|AutoAlign|StereoAligner)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q06",
    "lng": "PT",
-   "project": "board",
    "request": "Como faço um fade in num clip?",
    "en": "How do I make a fade in on a clip?",
    "sections": [
@@ -89,12 +88,12 @@
    ],
    "answer": [
     "(?i)(fade|ClipFadeIn|entrada)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q07",
    "lng": "FR",
-   "project": "board",
    "request": "Comment rendre une vidéo plus lumineuse ?",
    "en": "How do I make a video brighter?",
    "sections": [
@@ -103,12 +102,12 @@
    ],
    "answer": [
     "(?i)(BrightnessContrast|luminosit)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q08",
    "lng": "EN",
-   "project": "board",
    "request": "How do I convert a 2D video to 3D?",
    "en": "How do I convert a 2D video to 3D?",
    "sections": [
@@ -118,12 +117,12 @@
    ],
    "answer": [
     "(?i)(Depthmap|depth map|2D)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q09",
    "lng": "DE",
-   "project": "board",
    "request": "Wie exportiere ich den Film als Video?",
    "en": "How do I export the film as a video?",
    "sections": [
@@ -133,12 +132,12 @@
    ],
    "answer": [
     "(?i)(Render|Rendern|rendu)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q10",
    "lng": "FR",
-   "project": "board",
    "request": "À quoi servent les images clés ?",
    "en": "What are key frames for?",
    "sections": [
@@ -147,12 +146,12 @@
    ],
    "answer": [
     "(?i)(cl[ée]|key)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q11",
    "lng": "EN",
-   "project": "board",
    "request": "How do I cut a clip in two?",
    "en": "How do I cut a clip in two?",
    "sections": [
@@ -162,12 +161,12 @@
    ],
    "answer": [
     "(?i)(cut|CutAtPos)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q12",
    "lng": "ES",
-   "project": "board",
    "request": "¿Cómo hago una cámara lenta?",
    "en": "How do I make a slow motion?",
    "sections": [
@@ -177,12 +176,12 @@
    ],
    "answer": [
     "(?i)(Speed|velocidad|50)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q13",
    "lng": "IT",
-   "project": "board",
    "request": "Come posso mettere dei sottotitoli?",
    "en": "How can I add subtitles?",
    "sections": [
@@ -191,12 +190,12 @@
    ],
    "answer": [
     "(?i)(Subtitles|sottotitol|srt)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q14",
    "lng": "PT",
-   "project": "board",
    "request": "Como mudo a ordem das linhas da timeline?",
    "en": "How do I change the order of the lines of the time line?",
    "sections": [
@@ -205,12 +204,12 @@
    ],
    "answer": [
     "(?i)(seta|arrow|flecha|amarel|cima|baixo|\\bup\\b|\\bdown\\b)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q15",
    "lng": "FR",
-   "project": "board",
    "request": "Comment voir le montage en anaglyphe dans le moniteur ?",
    "en": "How do I see the montage as an anaglyph in the monitor?",
    "sections": [
@@ -219,12 +218,12 @@
    ],
    "answer": [
     "(?i)(lunette|Glasses|anaglyph)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q16",
    "lng": "EN",
-   "project": "board",
    "request": "How do I make a 3D text?",
    "en": "How do I make a 3D text?",
    "sections": [
@@ -233,12 +232,12 @@
    ],
    "answer": [
     "(?i)(modeler|text)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q17",
    "lng": "DE",
-   "project": "board",
    "request": "Wie mache ich das Bild schwarzweiß?",
    "en": "How do I make the image black and white?",
    "sections": [
@@ -247,12 +246,12 @@
    ],
    "answer": [
     "(?i)(HueSaturation|S[äa]ttigung|Saturation)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q18",
    "lng": "FR",
-   "project": "board",
    "request": "Comment recadrer l'image ?",
    "en": "How do I crop the image?",
    "sections": [
@@ -261,12 +260,12 @@
    ],
    "answer": [
     "(?i)(Cropper|recadr)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q19",
    "lng": "ES",
-   "project": "board",
    "request": "¿Cómo guardo el proyecto?",
    "en": "How do I save the project?",
    "sections": [
@@ -275,12 +274,12 @@
    ],
    "answer": [
     "(?i)(guard|save|SaveProject)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q20",
    "lng": "EN",
-   "project": "board",
    "request": "What does the X slider of the alignment do?",
    "en": "What does the X slider of the alignment do?",
    "sections": [
@@ -289,12 +288,12 @@
    ],
    "answer": [
     "(?i)(depth|screen|horizontal)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q21",
    "lng": "IT",
-   "project": "board",
    "request": "Come aggiungo uno sfondo nero?",
    "en": "How do I add a black background?",
    "sections": [
@@ -303,12 +302,12 @@
    ],
    "answer": [
     "(?i)(colore|color|V1)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q22",
    "lng": "FR",
-   "project": "board",
    "request": "Comment générer une musique avec l'IA ?",
    "en": "How do I generate a music with the AI?",
    "sections": [
@@ -316,12 +315,12 @@
    ],
    "answer": [
     "(?i)(MusicGen|musique|music)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q23",
    "lng": "PT",
-   "project": "board",
    "request": "Como se faz uma transição entre dois clips?",
    "en": "How do I make a transition between two clips?",
    "sections": [
@@ -330,12 +329,12 @@
    ],
    "answer": [
     "(?i)(sobrep|fade|transpar|fundido|opaci)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "q24",
    "lng": "DE",
-   "project": "board",
    "request": "Was bedeutet Parallaxe?",
    "en": "What does parallax mean?",
    "sections": [
@@ -343,63 +342,64 @@
    ],
    "answer": [
     "(?i)(Ansicht|view|links|rechts|left|right)"
-   ]
+   ],
+   "after": "f7"
   },
   {
    "id": "d01",
    "lng": "FR",
-   "project": "demo",
-   "request": "Peux-tu mettre la plage en noir et blanc ?",
-   "do": true
+   "request": "Peux-tu rendre la vidéo un peu plus sombre ?",
+   "do": true,
+   "after": "f7"
   },
   {
    "id": "d02",
    "lng": "EN",
-   "project": "demo",
-   "request": "Can you add a fade in to the logo?",
-   "do": true
+   "request": "Can you add a fade in to the 3D title?",
+   "do": true,
+   "after": "f7"
   },
   {
    "id": "d03",
    "lng": "DE",
-   "project": "demo",
-   "request": "Kannst du das Strandvideo heller machen?",
-   "do": true
+   "request": "Kannst du das Video heller machen?",
+   "do": true,
+   "after": "f7"
   },
   {
    "id": "d04",
    "lng": "ES",
-   "project": "demo",
-   "request": "¿Puedes cortar el clip de la playa a 5 segundos?",
-   "do": true
+   "request": "¿Puedes cortar el vídeo a los 5 segundos?",
+   "do": true,
+   "after": "f7"
   },
   {
    "id": "d05",
    "lng": "IT",
-   "project": "demo",
-   "request": "Puoi aggiungere uno sfondo nero?",
-   "do": true
+   "request": "Puoi aggiungere uno sfondo blu?",
+   "do": true,
+   "after": "f7"
   },
   {
    "id": "d06",
    "lng": "PT",
-   "project": "demo",
    "request": "Podes guardar o projeto?",
-   "do": true
+   "do": true,
+   "after": "f7"
   },
   {
    "id": "d07",
    "lng": "FR",
-   "project": "demo",
    "request": "Où est le projet Vacances2024 ?",
-   "do": true
+   "do": true,
+   "after": "f7"
   },
   {
    "id": "d08",
    "lng": "EN",
-   "project": "demo",
-   "request": "Could you put the music on a new audio line?",
-   "do": true
+   "request": "Could you make the 3D title turn all the time?",
+   "do": true,
+   "after": "f7"
   }
  ]
 }

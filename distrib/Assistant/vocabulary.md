@@ -27,7 +27,7 @@
 
 | Means | Graph | EN | FR | DE | ES | IT | PT |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| a little | amount:a little | a little, slightly, a bit, somewhat | un peu, légèrement, un brin, un poil | ein bisschen, ein wenig, leicht | un poco, ligeramente | un po, leggermente, un pochino | um pouco, ligeiramente, levemente |
+| a little | amount:a little | a little, slightly, a bit, somewhat | un peu, légèrement, un brin, un poil | ein bisschen, ein wenig, etwas, leicht | un poco, un poquito, ligeramente | un po, leggermente, un pochino | um pouco, um pouquinho, ligeiramente, levemente |
 | much | amount:much | much, a lot, very, strongly | beaucoup, très, nettement, fortement | viel, sehr, stark, deutlich | mucho, muy | molto, tanto, parecchio | muito |
 
 ## Numbers and multipliers in words
@@ -38,7 +38,19 @@
 | 3 | number:3 | three | trois | drei | tres | tre | três |
 | 4 | number:4 | four | quatre | vier | cuatro | quattro | quatro |
 | 5 | number:5 | five | cinq | fünf | cinco | cinque | cinco |
+| 6 | number:6 | six | six | sechs | seis | sei | seis |
+| 7 | number:7 | seven | sept | sieben | siete | sette | sete |
+| 8 | number:8 | eight | huit | acht | ocho | otto | oito |
+| 9 | number:9 | nine | neuf | neun | nueve | nove | nove |
 | 10 | number:10 | ten | dix | zehn | diez | dieci | dez |
+| 12 | number:12 | twelve | douze | zwölf | doce | dodici | doze |
+| 15 | number:15 | fifteen | quinze | fünfzehn | quince | quindici | quinze |
+| 20 | number:20 | twenty | vingt | zwanzig | veinte | venti | vinte |
+| 30 | number:30 | thirty | trente | dreißig | treinta | trenta | trinta |
+| 45 | number:45 | forty-five | quarante-cinq | fünfundvierzig | cuarenta y cinco | quarantacinque | quarenta e cinco |
+| 50 | number:50 | fifty | cinquante | fünfzig | cincuenta | cinquanta | cinquenta |
+| 60 | number:60 | sixty | soixante | sechzig | sesenta | sessanta | sessenta |
+| 90 | number:90 | ninety | quatre-vingt-dix | neunzig | noventa | novanta | noventa |
 | x 2 | times:2 | twice, double, two times | double, deux fois | doppelt, zweimal | doble, dos veces | doppio, due volte | dobro, duas vezes |
 | x 3 | times:3 | three times, triple | triple, trois fois | dreimal, dreifach | triple, tres veces | triplo, tre volte | triplo, três vezes |
 | x 0.5 | times:0.5 | half | moitié, demi | halb, Hälfte | mitad | metà | metade |
@@ -60,8 +72,8 @@
 
 | Means | Graph | EN | FR | DE | ES | IT | PT |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| fade in | control:ClipFadeIn | fade in, fade-in, appears gradually | fondu d'entrée, fondu d'ouverture, fondu au début, apparition | Einblendung, einblenden, blende ein | fundido de entrada, aparición gradual | dissolvenza in entrata, dissolvenza iniziale, comparsa | fade in, fundido de entrada, aparecimento gradual |
-| fade out | control:ClipFadeOut | fade out, fade-out, disappears gradually | fondu de sortie, fondu de fermeture, fondu à la fin, disparition | Ausblendung, ausblenden, blende aus | fundido de salida, desaparición gradual | dissolvenza in uscita, dissolvenza finale, scomparsa | fade out, fundido de saída, desaparecimento gradual |
+| fade in | control:ClipFadeIn | fade in, fade-in, appears gradually | fondu d'entrée, fondu d'ouverture, fondu au début, apparition | Einblendung, einblenden | fundido de entrada, aparición gradual | dissolvenza in entrata, dissolvenza iniziale, comparsa | fade in, fundido de entrada, aparecimento gradual |
+| fade out | control:ClipFadeOut | fade out, fade-out, disappears gradually | fondu de sortie, fondu de fermeture, fondu à la fin, disparition | Ausblendung, ausblenden | fundido de salida, desaparición gradual | dissolvenza in uscita, dissolvenza finale, scomparsa | fade out, fundido de saída, desaparecimento gradual |
 | cut in two at a time | control:CutAtPos | cut, split, cut in two | couper, coupe, scinder, scinde, couper en deux | schneiden, schneide, teilen, zerschneiden, zerschneide | cortar, corta, dividir, divide, partir | tagliare, taglia, dividere, dividi | cortar, corta, dividir, divide, partir |
 | delete a clip | control:TrashClip | delete, remove the clip, take the clip out | supprimer, supprime, enlever le clip, enlève le clip, retirer le clip, retire le clip | löschen, lösche, Clip entfernen, entferne den Clip | eliminar, elimina, borrar, borra, quitar el clip, quita el clip | eliminare, elimina, cancellare, cancella, togliere la clip, togli la clip | eliminar, elimina, apagar, apaga, remover o clipe, remove o clipe |
 | its length | control:ClipDuration | duration, length, shorten, lasts | durée, raccourcir, raccourcis, dure | Dauer, Länge, kürzen, kürze | duración, acortar, acorta, dura | durata, accorciare, accorcia, dura | duração, encurtar, encurta, dura |
@@ -97,6 +109,8 @@
 | sharper | setting:Sharpen_amount+ | sharper, crisper | plus net, plus nette, plus piqué | schärfer | más nítido | più nitido | mais nítido |
 | louder | setting:Gain+ | louder, volume up, turn up | plus fort, monte le son, augmente le volume | lauter | más alto, más fuerte, sube el volumen | più forte, alza il volume | mais alto, aumenta o volume |
 | quieter | setting:Gain- | quieter, volume down, turn down | moins fort, baisse le son, baisse le volume | leiser | más bajo, baja el volumen | più piano, abbassa il volume | mais baixo, baixa o volume |
+| smaller (picture) | setting:PlaceS- | reduce the size, smaller, shrink, make smaller | plus petit, plus petite, réduis la taille, réduire la taille, rapetisse, rétrécis, rétrécir | kleiner, verkleinere, verkleinern | más pequeño, más pequeña, reduce el tamaño, encoge, achica | più piccolo, più piccola, riduci la dimensione, rimpicciolisci, rimpicciolire | menor, mais pequeno, mais pequena, reduz o tamanho, encolhe, diminui o tamanho |
+| bigger (picture) | setting:PlaceS+ | bigger, larger, increase the size | plus grand, plus grande, agrandis | größer, vergrößere | más grande, agranda | più grande, ingrandisci | maior, mais grande, aumenta o tamanho |
 | no sound at all | setting:Gain0 | mute, silent, no sound | muet, sans son, coupe le son | stumm, ohne Ton, stummschalten | silenciar, sin sonido | muto, senza audio, silenzia | mudo, sem som, silenciar |
 
 ## Words of the user for the layout of a file to import
@@ -118,7 +132,9 @@
 | on itself: axis y | value:Axis.y | on itself, on its axis, turntable | sur lui-même, sur elle-même, sur place | um sich selbst | sobre sí mismo | su se stesso | sobre si mesmo |
 | like a wheel: axis z | value:Axis.z | like a wheel, like a clock | comme une roue, comme une horloge | wie ein Rad, wie eine Uhr | como una rueda | come una ruota | como uma roda |
 | a shape of the 3D modeler | fn:new_3d_model | sphere, cube, cylinder, cone, torus, pyramid, column | sphère, cube, cylindre, cône, tore, pyramide, colonne | Kugel, Würfel, Zylinder, Kegel, Torus, Pyramide, Säule | esfera, cubo, cilindro, cono, toro, pirámide, columna | sfera, cubo, cilindro, cono, toro, piramide, colonna | esfera, cubo, cilindro, cone, toro, pirâmide, coluna |
+| a flat 2D shape drawn over the image | action:shapes_2d | 2D shape, flat shape, star, circle, arrow, rectangle, 2D title, 2D text | forme 2D, forme plate, étoile, cercle, flèche, rectangle, titre 2D, texte 2D | 2D-Form, Stern, Kreis, Pfeil, Rechteck, 2D-Titel, 2D-Text | forma 2D, estrella, círculo, flecha, rectángulo, título 2D, texto 2D | forma 2D, stella, cerchio, freccia, rettangolo, titolo 2D, testo 2D | forma 2D, estrela, círculo, seta, retângulo, título 2D, texto 2D |
 | turns all the time | fn:Media.spin | all the time, continuously, endlessly, nonstop | tout le temps, en permanence, sans arrêt, en continu | ständig, dauernd, ununterbrochen | todo el tiempo, sin parar | sempre, di continuo, senza sosta | o tempo todo, sem parar |
 | the screen plane | proc:StereoAligner | screen plane, behind the screen, in front of the screen | plan de l'écran, derrière l'écran, devant l'écran | Bildschirmebene, hinter dem Bildschirm, vor dem Bildschirm | plano de la pantalla, detrás de la pantalla | piano dello schermo, dietro lo schermo | plano do ecrã, atrás do ecrã |
 | crop the edges | proc:Cropper | crop, crop the edges, trim the edges | recadrer, recadre, rogner, rogne | zuschneiden, beschneiden | recortar, recorta | ritagliare, ritaglia | recortar, recorta, aparar |
+| adapt the reds of an anaglyph | proc:ColorAdapter | adapt the reds, adapt the colors for the anaglyph, anaglyph filter, reds in brown, reds to brown | adapte les rouges, adapter les rouges, filtre anaglyphe, rouges en marron, rouges en brun | Rottöne anpassen, passe die Rottöne an, Anaglyphenfilter | adapta los rojos, adaptar los rojos, filtro anaglifo | adatta i rossi, adattare i rossi, filtro anaglifo | adapta os vermelhos, adaptar os vermelhos, filtro anáglifo |
 | 2D to 3D | proc:Depthmap | convert to 3D, 2D to 3D, relief | convertir en 3D, 2D vers 3D, relief | in 3D umwandeln, 2D zu 3D | convertir a 3D, 2D a 3D, relieve | convertire in 3D, 2D in 3D, rilievo | converter em 3D, 2D para 3D, relevo |

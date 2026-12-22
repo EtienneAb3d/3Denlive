@@ -483,7 +483,8 @@ public class Inpainting {
 		if(aHoles == null) {
 			return;
 		}
-		String aStream = aMode+(aIsL ? "L" : "R")+aW+"x"+aH+(aFPix != null ? "f" : "");
+		//Per pass of a clip converted at the time of each view (Processor.passKey): each pass its own times
+		String aStream = aMode+(aIsL ? "L" : "R")+aW+"x"+aH+(aFPix != null ? "f" : "")+proc.passKey;
 		Carry aPrev;
 		synchronized(carries) {
 			aPrev = carries.get(aStream);
@@ -1366,7 +1367,9 @@ public class Inpainting {
 		 * the depth one, parameters at the time
 		 */
 		static String signature(Clip aClip,String aBefore,Inpainting aInp,long aTime,int aMode) {
-			String aMediaTime = aClip.getMedia() instanceof StereoMovie ? ""+aClip.mediaTimeMS(aTime) : "";
+			//The views of a video may be read at two times (ViewTimeShift): both in the signature
+			ViewTimeShift.At aShift = aClip.viewShiftAt(aTime);
+			String aMediaTime = aClip.getMedia() instanceof StereoMovie ? aClip.mediaTimeMS(aTime)+(aShift == null ? "" : "~"+aShift) : "";
 			return aClip.getMedia().UID+"|"+aMediaTime+"|"+aMode+"|"+tde.config.processingResValues[aMode]
 					+"|"+tde.config.processingHdr[aMode]+"|"+aBefore.hashCode()+"|"+aInp.params.apply(aTime);
 		}

@@ -65,6 +65,8 @@ public class TDConfig {
 	public String aiSceneDetail = "";
 	//Model of the AI 3D scenes (SceneGenerator.Model id, "" = default: Flash3D)
 	public String aiSceneModel = "";
+	//Model of the AI 3D objects (ObjectGenerator.Model id, "" = default: FLiTo 1 step)
+	public String aiObjectModel = "";
 	//Model filling the holes of the AI 3D scenes (model3d.SmartFill.Model id, "" = default: the light model)
 	public String aiSceneFill = "";
 	//Filling model of the AI eraser (SmartFill.Model id, "" = the default one)
@@ -82,7 +84,7 @@ public class TDConfig {
 	public boolean aiSceneCut = false;
 	//Model of the AI masks (SAM 2.1, "" = the one advised for the hardware)
 	public String aiMaskModel = "";
-	//Model of the AI assistant (an id of ai.Assistant.MODELS: 8B, 4B, 2B), "" = chosen for the machine
+	//Model of the AI assistant (an id of ai.Assistant.MODELS: 4B, 2B-LoRA, 8B, 2B, 8B-4bit...), "" = chosen for the machine
 	public String aiAssistantModel = "";
 	//NVIDIA cards of the AI assistant at most, 0 = all (Assistant.maxGpus)
 	public int aiAssistantGpus = 0;
@@ -141,6 +143,53 @@ public class TDConfig {
 	public double origRatio = RATIOVALUES[RATIO_16_9];
 	public double outRatio = RATIOVALUES[RATIO_16_9];
 	public double outFps = 30;
+	//Images per second of the monitor (the work copies of the videos read outside RENDER, the images computed while
+	//playing): 15 (default), the output rate (outFps) or that of each original video; <monitorFps> of 3De.conf
+	public static final int MONITOR_FPS_15 = 0, MONITOR_FPS_OUTPUT = 1, MONITOR_FPS_ORIGINAL = 2;
+	public static final String[] MONITOR_FPS_TAGS = {"15", "Output", "Original"};
+	//Images computed per second while playing with the original rate of the videos (each video has its own)
+	public static final double ORIGINAL_PLAY_FPS = 60;
+	public volatile int monitorFps = MONITOR_FPS_15;
+	//The configuration of the application (one per session): read by the code without a TDenlive (depth.DepthRanges)
+	public static volatile TDConfig current = null;
+
+	{
+		current = this;
+	}
+
+	/**
+	 * Images per second of the work copies of a video of aOrigFps images per second (<= 0: unknown, 15 assumed): 15,
+	 * the output rate or its own rate (monitorFps), never more than its own
+	 */
+	public double workFps(double aOrigFps) {
+		double aO = aOrigFps > 0 ? aOrigFps : 15;
+		switch(monitorFps) {
+		case MONITOR_FPS_OUTPUT:
+			return Math.min(outFps, aO);
+		case MONITOR_FPS_ORIGINAL:
+			return aO;
+		default:
+			return Math.min(15, aO);
+		}
+	}
+
+	/** The same for the configuration of the session (15 at most when there is none yet) */
+	public static double copyFps(double aOrigFps) {
+		TDConfig aC = current;
+		return aC == null ? Math.min(15, aOrigFps > 0 ? aOrigFps : 15) : aC.workFps(aOrigFps);
+	}
+
+	/** Images computed at most per second by the monitor while playing (MonitorGUI.playFrameMS()) */
+	public double monitorPlayFps() {
+		switch(monitorFps) {
+		case MONITOR_FPS_OUTPUT:
+			return outFps;
+		case MONITOR_FPS_ORIGINAL:
+			return ORIGINAL_PLAY_FPS;
+		default:
+			return 15;
+		}
+	}
 	//Images of each video decoded ahead while playing (feeding buffer of VideoReader; medias.ClipPrefetcher prepares
 	//the clips that long before their start at the 15 fps of the work copies); <videoBufferImages> of 3De.conf
 	public static final int VIDEO_BUFFER_DEFAULT = 3, VIDEO_BUFFER_MIN = 1, VIDEO_BUFFER_MAX = 30;
@@ -279,6 +328,11 @@ public class TDConfig {
 						aiSceneFill = aOs.elementAt(o) instanceof XmlTag ? "" : aOs.elementAt(o).text.trim();
 						continue;
 					}
+					if("aiObjectModel".equalsIgnoreCase(aT.tagName)) {
+						o++;
+						aiObjectModel = aOs.elementAt(o) instanceof XmlTag ? "" : aOs.elementAt(o).text.trim();
+						continue;
+					}
 					if("aiSceneModel".equalsIgnoreCase(aT.tagName)) {
 						o++;
 						aiSceneModel = aOs.elementAt(o) instanceof XmlTag ? "" : aOs.elementAt(o).text.trim();
@@ -323,6 +377,17 @@ public class TDConfig {
 						o++;
 						if(!(aOs.elementAt(o) instanceof XmlTag)) {//May be empty
 							renderDir = aOs.elementAt(o).text;
+						}
+						continue;
+					}
+					if("monitorFps".equalsIgnoreCase(aT.tagName)) {
+						o++;
+						String aV = aOs.elementAt(o).text.trim();
+						monitorFps = MONITOR_FPS_15;
+						for(int f = 0;f < MONITOR_FPS_TAGS.length;f++) {
+							if(MONITOR_FPS_TAGS[f].equalsIgnoreCase(aV)) {
+								monitorFps = f;
+							}
 						}
 						continue;
 					}
@@ -397,6 +462,7 @@ public class TDConfig {
 			aOut.write("<lng>"+lng+"</lng>\n");
 			aOut.write("<renderDir>"+renderDir+"</renderDir>\n");
 			aOut.write("<fastMode>"+fastMode+"</fastMode>\n");
+			aOut.write("<monitorFps>"+MONITOR_FPS_TAGS[Math.max(0, Math.min(MONITOR_FPS_TAGS.length-1, monitorFps))]+"</monitorFps>\n");
 			aOut.write("<processingHdr>"+processingHdr[0]+"\t"+processingHdr[1]+"\t"+processingHdr[2]+"</processingHdr>\n");
 			aOut.write("<renderOutputHdr>"+renderOutputHdr+"</renderOutputHdr>\n");
 			aOut.write("<processingResNames>"+processingResNames[0]+"\t"+processingResNames[1]+"\t"+processingResNames[2]+"</processingResNames>\n");
@@ -412,6 +478,7 @@ public class TDConfig {
 			aOut.write("<aiRemixModel>"+aiRemixModel+"</aiRemixModel>\n");
 			aOut.write("<aiSceneDetail>"+aiSceneDetail+"</aiSceneDetail>\n");
 			aOut.write("<aiSceneModel>"+aiSceneModel+"</aiSceneModel>\n");
+			aOut.write("<aiObjectModel>"+aiObjectModel+"</aiObjectModel>\n");
 			aOut.write("<aiSceneFill>"+aiSceneFill+"</aiSceneFill>\n");
 			aOut.write("<aiEraserFill>"+aiEraserFill+"</aiEraserFill>\n");
 			aOut.write("<aiSceneSmartFill>"+aiSceneSmartFill+"</aiSceneSmartFill>\n");

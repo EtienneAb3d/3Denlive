@@ -21,6 +21,8 @@ public abstract class AppDialog {
 	final int style;
 	String title = null;
 	Shell shell = null;
+	/** Data of the shell of a dialog: the dialog */
+	public static final String DIALOG_KEY = "AppDialog";
 	//A question for the user (protection of the work: save before...): the AI assistant does not answer it, it
 	//waits for the answer of the user (AssistantDriver.waitUserDecision())
 	public static final String FOR_USER = "appDialogForUser";
@@ -113,6 +115,8 @@ public abstract class AppDialog {
 		int aSt = SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL | (aResize ? SWT.RESIZE : 0);
 		shell = aP != null ? new Shell(aP, aSt) : new Shell(display(), aSt);
 		shell.setText(title != null ? title : "3Denlive");
+		//The dialog of the window (the AI assistant navigates in a file chooser: AssistantDriver.navigateChooser())
+		shell.setData(DIALOG_KEY, this);
 		if(forUser) {
 			shell.setData(FOR_USER, Boolean.TRUE);
 		}
@@ -134,10 +138,16 @@ public abstract class AppDialog {
 	/** Packed, centered on its parent (or the screen), shown, its loop run until it is closed */
 	void run(org.eclipse.swt.widgets.Control aFocus) {
 		shell.pack();
-		Rectangle aS = shell.getBounds();
 		Shell aP = (Shell)shell.getParent();
-		Rectangle aR = aP != null && aP.isVisible() ? aP.getBounds() : shell.getMonitor().getClientArea();
-		shell.setLocation(aR.x+Math.max(0, (aR.width-aS.width)/2), aR.y+Math.max(0, (aR.height-aS.height)/2));
+		Rectangle aA = (aP != null ? aP : shell).getMonitor().getClientArea();
+		// At most 90 % of the screen, centered on its parent (or the screen), inside the screen
+		Rectangle aS = shell.getBounds();
+		aS.width = Math.min(aS.width, aA.width*9/10);
+		aS.height = Math.min(aS.height, aA.height*9/10);
+		Rectangle aR = aP != null && aP.isVisible() ? aP.getBounds() : aA;
+		int aX = Math.max(aA.x, Math.min(aR.x+(aR.width-aS.width)/2, aA.x+aA.width-aS.width));
+		int aY = Math.max(aA.y, Math.min(aR.y+(aR.height-aS.height)/2, aA.y+aA.height-aS.height));
+		shell.setBounds(aX, aY, aS.width, aS.height);
 		shell.open();
 		if(aFocus != null && !aFocus.isDisposed()) {
 			aFocus.setFocus();

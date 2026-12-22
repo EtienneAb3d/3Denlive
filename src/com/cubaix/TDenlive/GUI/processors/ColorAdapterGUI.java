@@ -85,7 +85,7 @@ public class ColorAdapterGUI extends ProcessorGUI {
 				}
 				tde.gui.monitorGUI.redraw();
 			}
-		};
+		}.tip("AdaptRedPreset");
 
 		lsR = new LabelScale(tde,wgt,tde.gui.lngs.get("ColorAdapter.Quantity"),0,0,5000,(int)((1.0-ca.gettRH(aSelectedKey))*10000)) {
 			@Override
@@ -112,7 +112,7 @@ public class ColorAdapterGUI extends ProcessorGUI {
 				}
 				tde.gui.monitorGUI.redraw();
 			}
-		};
+		}.tip("AdaptCyanPreset");
 
 		lsC = new LabelScale(tde,wgt,tde.gui.lngs.get("ColorAdapter.Quantity"),0,0,5000,(int)(ca.gettRL(aSelectedKey)*10000)) {
 			@Override

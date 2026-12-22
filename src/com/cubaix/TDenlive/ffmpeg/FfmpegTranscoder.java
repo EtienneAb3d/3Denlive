@@ -115,6 +115,8 @@ public class FfmpegTranscoder extends Ffmpeg {
 					String aPW = aPathWorks[o];
 					int aWidth = aSizes[o][0], aHeight = aSizes[o][1];
 					new File(aPW).getAbsoluteFile().getParentFile().mkdirs();
+					//A key image per second (the rate of the copy: TDConfig.monitorFps)
+					int aGop = (int)Math.max(1, Math.round(aFps));
 					//Frames on the grid k / aFps, as the SDR copy (see below)
 					String aFpsH = "setpts=PTS-if(gt(FRAME_RATE\\,0)\\,0.5/FRAME_RATE\\,0)/TB,fps="+aFps+":round=up:start_time=0";
 					if(aHdr) {
@@ -128,7 +130,7 @@ public class FfmpegTranscoder extends Ffmpeg {
 						aCmdA.add("-vcodec"); aCmdA.add("libx265");
 						aCmdA.add("-preset"); aCmdA.add("fast");
 						aCmdA.add("-crf"); aCmdA.add("6");
-						aCmdA.add("-x265-params"); aCmdA.add("log-level=error:keyint=15:min-keyint=15");//A key image per second at 15 fps: a seek decodes at most 15 images (250 by default: 1 to 3 s on an i5-6200U)
+						aCmdA.add("-x265-params"); aCmdA.add("log-level=error:keyint="+aGop+":min-keyint="+aGop);//A key image per second at 15 fps: a seek decodes at most 15 images (250 by default: 1 to 3 s on an i5-6200U)
 						aCmdA.add("-pix_fmt"); aCmdA.add("gbrp10le");
 						aCmdA.add(StringUtils.path2processing(aPW));
 					}
@@ -175,7 +177,7 @@ public class FfmpegTranscoder extends Ffmpeg {
 						aCmdA.add("-crf"); aCmdA.add("18");
 						aCmdA.add("-preset"); aCmdA.add("veryfast");
 						//A key image per second at 15 fps: a seek decodes at most 15 images (250 by default: 5 s on an i5-6200U)
-						aCmdA.add("-g"); aCmdA.add("15");
+						aCmdA.add("-g"); aCmdA.add(""+aGop);
 						aCmdA.add("-pix_fmt"); aCmdA.add(aAna ? "gbrp" : "yuv420p");
 						aCmdA.add(StringUtils.path2processing(aPW));
 					}

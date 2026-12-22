@@ -18,6 +18,8 @@ public abstract class LabelCombo extends Widget {
 	Vector<String[]> valTexts = new Vector<String[]>();
 	String init = "";
 	Combo combo = null;
+	/** Data of the combo: the values of its items (String[]) */
+	public static final String VALUE_IDS = "valueIds";
 
 	public LabelCombo(TDenlive aTDe, Composite aParent,String aLabel,Vector<String[]> aValTexts,String aInit) {
 		super(aTDe, aParent);
@@ -70,6 +72,12 @@ public abstract class LabelCombo extends Widget {
 			}
 		}
 		combo.setItems(aVals);
+		//The values of the items, whatever the language of their texts (the AI assistant chooses an item by its value too)
+		String[] aIds = new String[valTexts.size()];
+		for(int v = 0;v < aIds.length;v++) {
+			aIds[v] = valTexts.elementAt(v)[0];
+		}
+		combo.setData(VALUE_IDS, aIds);
 		if(aSelected >= 0) {
 			combo.select(aSelected);
 		}

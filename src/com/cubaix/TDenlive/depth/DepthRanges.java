@@ -210,7 +210,9 @@ public class DepthRanges {
 		long[] aPc = pieces.get(aI);
 		double aShift = (aPc[0]-aPc[2])*1000.0/fps;
 		if(aProcessingMode != TDConfig.PROCESSING_MODE_RENDER) {
-			aShift = Math.round(aShift*COPY_FPS/1000)*1000/COPY_FPS;
+			//On the frames of the work copy of the depth video (the rate of the monitor, TDConfig.monitorFps)
+			double aCopyFps = TDConfig.copyFps(fps);
+			aShift = Math.round(aShift*aCopyFps/1000)*1000/aCopyFps;
 		}
 		return Math.max(0, Math.round(aMS-aShift));
 	}

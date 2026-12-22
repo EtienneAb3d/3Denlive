@@ -23,15 +23,46 @@
   `SecureResize` zooms back to the frame; `ShowSecureCropBox` shows the box.
 - Drifting camera: values at several times ([key frames](processors.md#settings-and-key-frames)).
 
+## ViewTimeShift — play the left and right views at different times (time shift left / right)
+
+- Words of the user: views out of sync, cameras not synchronized, time shift / delay between the eyes,
+  "décalage temporel", one eye late, Pulfrich effect (relief from the sideways motion of a 2D video).
+- Video clips only (2D, side by side, two files, anaglyph); one per clip; unmovable, first in the stack
+  (before StereoAligner and the other effects).
+- With a 2D → 3D conversion on the clip (`Depthmap`, `DepthmapStereo`, `Scene3D`): shift AFTER the conversion
+  = left view of the conversion at its time, right view of the conversion at its time (conversion computed twice
+  per image: slower). [2D to 3D](depth-and-3d-conversion.md).
+- `select_clip`, `add_processor name=ViewTimeShift`.
+
+| Control | Key | Scale | Effect |
+| --- | --- | --- | --- |
+| Field "Shift (right − left)" | `ViewTimeShiftMs` | -1000..1000 ms (`type`, Enter) | + = right view shows a later image; - = the left one does |
+| S slider | `ViewTimeShift_shift` | logarithmic: middle = 0, first step = 1 frame, end = 1 s, each side | the same value, by the slider |
+| Combo "Shifted view" | `ViewTimeShiftView` | Right view / Left view / Both views (50 / 50) | the view moved away from the time of the clip and its sound (whole clip, not keyed) |
+
+- Exact value: `type key=ViewTimeShiftMs text=<ms>` (frame = 1000 / fps ms: 25 fps = 40 ms, 30 fps = 33 ms).
+- Applied by whole frames: monitor by frames of its work copy (1/15 s by default; `MonitorFps` = Output or
+  Original for finer steps, [images per second](monitor-and-playback.md#what-the-monitor-shows)), final rendering by
+  frames of the video;
+  label right of the field = the shift in frames.
+- Cameras out of sync: find the delay (a clap, a quick motion), type it; sign wrong = negative value.
+- 2D video, camera moving sideways (travelling): a few frames → relief; sign = direction of the motion
+  (try both, look with glasses: [parallax](stereoscopy.md#depth--parallax)).
+- Changing delay along the clip: values at several times ([key frames](processors.md#settings-and-key-frames)).
+- Remove: active checkbox off, or the processor deleted.
+
 ## ColorAdapter — reduce the ghosting of the anaglyphs
 
 - `add_processor name=ColorAdapter`.
 
 | Slider | Key | Scale | Effect |
 | --- | --- | --- | --- |
+| "Adapt reds" list | `AdaptRedPreset` | Half, Brown, Orange, Yellow, Green, Purple, Magenta, Blue, White, LightGray, Gray, DarkGray, NoEffect | the color the bright reds take (seen by one eye only otherwise): `select key=AdaptRedPreset item=Brown` |
 | Q of "Adapt reds" | `AdaptRed` | 0..5000 | reds adaptation |
+| "Adapt cyans" list | `AdaptCyanPreset` | the same colors | the color the bright cyans take |
 | Q of "Adapt cyans" | `AdaptCyan` | 0..5000 | cyans adaptation |
 
+- A bright red (a red pullover) in an anaglyph: "the reds in brown" = `AdaptRedPreset` Brown.
 - Less ghosting (red / cyan glasses): monitor in anaglyph (`Glasses`), raise both (500, 1000, 2000...) until bright
   reds / cyans no longer double.
 

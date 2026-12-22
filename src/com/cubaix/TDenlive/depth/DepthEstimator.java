@@ -350,6 +350,24 @@ public class DepthEstimator implements AutoCloseable {
 		return aGpus;
 	}
 
+	/**
+	 * The fields asked of every NVIDIA card (nvidia-smi --query-gpu=<aFields>, one line per card, CSV without header
+	 * nor units), null: no nvidia-smi or no answer
+	 */
+	public static String nvidiaQuery(String aFields) {
+		try {
+			String aSmi = findNvidiaSmi(System.getProperty("os.name").toLowerCase());
+			if(aSmi == null) {
+				return null;
+			}
+			String aOut = run(aSmi, "--query-gpu="+aFields, "--format=csv,noheader,nounits").trim();
+			return aOut.isEmpty() || aOut.toLowerCase().contains("failed") ? null : aOut;
+		}
+		catch(Throwable t) {
+			return null;
+		}
+	}
+
 	static String findNvidiaSmi(String aOs) {
 		String aExe = aOs.contains("windows") ? "nvidia-smi.exe" : "nvidia-smi";
 		Vector<String> aDirs = new Vector<String>();

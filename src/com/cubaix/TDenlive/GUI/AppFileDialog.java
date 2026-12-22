@@ -455,6 +455,8 @@ public class AppFileDialog extends AppDialog {
 			applyFont(filterC);
 			GridData aFGD = new GridData(GridData.FILL_HORIZONTAL);
 			aFGD.horizontalSpan = 3;
+			// The list of all the extensions of a filter is long: it must not make the window as wide as the screen
+			aFGD.widthHint = 300;
 			filterC.setLayoutData(aFGD);
 			for(int i = 0;i < filterExtensions.length;i++) {
 				String aN = filterNames != null && i < filterNames.length && filterNames[i] != null ? filterNames[i] : filterExtensions[i];

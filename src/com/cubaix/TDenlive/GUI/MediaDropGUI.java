@@ -29,7 +29,7 @@ import com.cubaix.TDenlive.utils.ProjectFiles;
 /**
  * Files dropped from the file manager onto the media list: the sounds (by extension) are added as sounds,
  * the other files get one type asked for all of them (2D, parallel, crossed, left + right: the files sorted
- * by name taken two by two; MPO and .ply files keep their own reading), then the copy into the project
+ * by name taken two by two; MPO, JPS and .ply files keep their own reading: no question when all of them do), then the copy into the project
  * folder is proposed as for the open window, and they are loaded in a thread.
  */
 public class MediaDropGUI {
@@ -125,6 +125,12 @@ public class MediaDropGUI {
 		return aDot >= 0 && OpenMediaGUI.AUDIO_EXTS.contains("*"+aL.substring(aDot)+";");
 	}
 
+	/** A file whose layout is its own, whatever the type asked: MPO, JPS (written in the file), 3D scene */
+	static boolean ownLayout(String aPath) {
+		String aL = aPath.toLowerCase();
+		return aL.endsWith(".mpo") || com.cubaix.TDenlive.utils.JpsReader.isJps(aL) || aL.endsWith(".ply");
+	}
+
 	static void dropped(TDenlive aTDe, String[] aPaths) {
 		Vector<String> aAudio = new Vector<String>();
 		Vector<String> aOthers = new Vector<String>();
@@ -154,7 +160,7 @@ public class MediaDropGUI {
 			return;
 		}
 		int aType = FLAT;
-		if(!aOthers.isEmpty()) {
+		if(!aOthers.isEmpty() && !aOthers.stream().allMatch(MediaDropGUI::ownLayout)) {
 			aType = askType(aTDe, aShell, aOthers);
 			if(aType < 0) {
 				return;
@@ -178,11 +184,24 @@ public class MediaDropGUI {
 						if(aP.toLowerCase().endsWith(".mpo")) {
 							aTDe.mediaList.loadImageMPO(aP);
 						}
+						else if(com.cubaix.TDenlive.utils.JpsReader.isJps(aP)) {
+							//The layout written in the file (not taken two by two with the left + right type)
+							aTDe.mediaList.loadImageJPS(aP, TDConfig.PROCESSING_MODE_RENDER, 0);
+						}
+						else if(ownLayout(aP)) {
+							//A 3D scene: its own reading
+							aTDe.mediaList.loadImageLR(aP, aP, TDConfig.PROCESSING_MODE_RENDER, 0);
+						}
 						else if(aT == LEFT_RIGHT) {
-							if(i+1 < aImgs.size()) {
-								aTDe.mediaList.loadImageLR(aP, aImgs.elementAt(i+1), TDConfig.PROCESSING_MODE_RENDER, 0);
+							//Its right view: the next file that has no layout of its own (an MPO, a JPS... is never one)
+							int j = i+1;
+							while(j < aImgs.size() && ownLayout(aImgs.elementAt(j))) {
+								j++;
 							}
-							i++;
+							if(j < aImgs.size()) {
+								aTDe.mediaList.loadImageLR(aP, aImgs.elementAt(j), TDConfig.PROCESSING_MODE_RENDER, 0);
+								aImgs.remove(j);
+							}
 						}
 						else if(aT == PARALLEL) {
 							aTDe.mediaList.loadImageP(aP, TDConfig.PROCESSING_MODE_RENDER, 0);
@@ -270,7 +289,8 @@ public class MediaDropGUI {
 		aLGD.widthHint = 440;
 		aList.setLayoutData(aLGD);
 		final int[] aChoice = {-1};
-		boolean aEven = aFiles.size() % 2 == 0;
+		//Left + right: the files taken two by two, those of their own layout (MPO, JPS...) apart
+		boolean aEven = aFiles.stream().filter(f -> !ownLayout(f)).count() % 2 == 0;
 		Button aDefault = null;
 		for(int t = 0;t < TYPE_KEYS.length;t++) {
 			final int aT = t;

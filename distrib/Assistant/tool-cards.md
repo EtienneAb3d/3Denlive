@@ -37,6 +37,7 @@ technical ones; no section of documentation copied here (the long recipes stay i
 - timeline: the clips and the lines of the time lines: select, move, cut, delete, fades, start time, time cursor
 - effects: add an effect to a clip (colors, light, speed, volume, crop, size, transparency, depth) and set it
 - model3d: a 3D object or a 3D clip already there: turn, come forward, size, texture, place
+- shapes: flat 2D shapes (rectangle, circle, star, arrow, 2D text): create them, move and animate them in their clip
 - files: find a file or a project on the disk, read another project, look at files
 - look: see the result: measure a 3D clip, capture the monitor, describe a media
 - render: export the montage to a video file, snapshots
@@ -161,7 +162,7 @@ technical ones; no section of documentation copied here (the long recipes stay i
 ## add_processor
 
 - group: effects
-- card: add_processor name=<Class> clip=<media> — add an effect to the clip: BrightnessContrast, ColorTemperature, HueSaturation, Vibrance, Sharpen, Vignette, Grain, Speed, Volume, Placer, Cropper, Transparency, Depthmap, Subtitles.
+- card: add_processor name=<Class> clip=<media> — add an effect to the clip: BrightnessContrast, ColorTemperature, HueSaturation, Vibrance, Sharpen, Vignette, Grain, Speed, Volume, Placer, Cropper, Transparency, Depthmap, Subtitles, Framing (stereo frame around the image), Chromakey (green background removed), Curves, Despill.
 - after: then set_value key=<slider key> value=N.
 
 ## effect-brightness
@@ -246,6 +247,19 @@ technical ones; no section of documentation copied here (the long recipes stay i
 - then: add_to_timeline name=<the media>
 - when: the task says to add the 3D object to a line of the time lines
 - only: the task does not say to add anything: it changes the 3D object
+
+## build_shapes
+
+- group: shapes
+- card: build_shapes name=<name> — a NEW clip of flat 2D shapes; then one line per shape: object shape=<rectangle|ellipse|star|arrow|line|text> text=<text> x=<0..1> y=<0..1> size=<0..1> color=<color> depth=<% of the width, negative = in front>
+- after: x, y = the middle of the shape in the frame (0 left / top, 1 right / bottom); size = its height, part of the frame.
+- flow: opens the window of the shapes, draws each shape, saves; the clip goes on the time lines unless add_to_timeline=false.
+
+## animate_shapes
+
+- group: shapes
+- card: animate_shapes clip=<shapes clip> shape=<its text, kind or number> at=<start|middle|end|N%> x=<0..1> y=<0..1> depth=<%> opacity=<%> — the shape at that time (a key): it moves from key to key
+- after: a move = two steps, the place at=start then the place at=end; coming toward the viewer = depth more negative at the end.
 
 ## edit_3d_model
 

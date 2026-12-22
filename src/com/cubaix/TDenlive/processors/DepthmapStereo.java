@@ -49,6 +49,13 @@ public class DepthmapStereo extends Processor {
 	//then given back with the color layers of each view (convertRecolorFilled(), option of the clip)
 	public boolean recolorFill = false;
 	final com.cubaix.TDenlive.depth.Recolorizer recolorizer = new com.cubaix.TDenlive.depth.Recolorizer();
+	//The same for the pass at the time of the right view of a clip shifted after its conversion (Processor.passKey):
+	//its fit of the image before follows its own times
+	final com.cubaix.TDenlive.depth.Recolorizer recolorizerRight = new com.cubaix.TDenlive.depth.Recolorizer();
+
+	com.cubaix.TDenlive.depth.Recolorizer recolorizer() {
+		return PASS_RIGHT.equals(passKey) ? recolorizerRight : recolorizer;
+	}
 	//Holes filled by an inpainting model instead of the interpolation (option, saved), see Inpainting
 	public Inpainting inpainting = new Inpainting(this, aT -> {
 		Key aK = getInterKeyGT(aT);
@@ -494,7 +501,7 @@ public class DepthmapStereo extends Processor {
 			}
 			//Views recolorized (the layers missing in one view taken from the other by the depth maps)
 			if(recolor) {
-				BufferedImage[] aRec = recolorizer.recolor(aBISrcL, aBISrcR, aBIDML, aBIDMR, aKey.blackIsFront, aKT);
+				BufferedImage[] aRec = recolorizer().recolor(aBISrcL, aBISrcR, aBIDML, aBIDMR, aKey.blackIsFront, aKT);
 				if(aRec != null) {
 					aBISrcL = aRec[0];
 					aBISrcR = aRec[1];
@@ -510,7 +517,7 @@ public class DepthmapStereo extends Processor {
 			//colors of the scene, not one color layer), then given back with the layers of each view only
 			BufferedImage[] aRecPair = null;
 			if(!recolor && recolorFill && !showDepth && !aShowHoles) {
-				BufferedImage[] aRec = recolorizer.recolor(aBISrcL, aBISrcR, aBIDML, aBIDMR, aKey.blackIsFront, aKT);
+				BufferedImage[] aRec = recolorizer().recolor(aBISrcL, aBISrcR, aBIDML, aBIDMR, aKey.blackIsFront, aKT);
 				if(aRec != null) {
 					aRecPair = new BufferedImage[] {Depthmap.mixDepth(aRec[0], aBIDML, aKey.m), Depthmap.mixDepth(aRec[1], aBIDMR, aKey.m)
 							//Their depth maps: the erased pixels are holes there (a superset of the holes of the views)

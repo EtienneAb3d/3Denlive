@@ -30,6 +30,7 @@ import com.cubaix.TDenlive.processors.Subtitles;
 import com.cubaix.TDenlive.processors.StereoAligner;
 import com.cubaix.TDenlive.processors.TimeController;
 import com.cubaix.TDenlive.processors.Transparency;
+import com.cubaix.TDenlive.processors.ViewTimeShift;
 import com.cubaix.TDenlive.processors.Volume;
 import com.cubaix.TDenlive.utils.StringUtils;
 import com.cubaix.TDenlive.xml.XmlMinimalParser;
@@ -207,6 +208,11 @@ public class Clip extends Media {
 					Processor aDP = getDepthProcessor();
 					if(aDP != null) {
 						placeDepthProcessor(aDP);
+					}
+					//The time shift of the views below them (a project edited by hand...)
+					ViewTimeShift aVTS = getViewTimeShift(false);
+					if(aVTS != null) {
+						placeViewTimeShift(aVTS);
 					}
 					//Clips of 3D scenes: their cameras (a project edited by hand...)
 					if(media instanceof SceneMedia) {
@@ -388,6 +394,7 @@ public class Clip extends Media {
 		case "audiometer": return new com.cubaix.TDenlive.processors.AudioMeter(tde, this);
 		case "spectrum": return new com.cubaix.TDenlive.processors.Spectrum(tde, this);
 		case "trackmixer": return new com.cubaix.TDenlive.processors.TrackMixer(tde, this);
+		case "viewtimeshift": return new ViewTimeShift(tde, this);
 		default: return null;
 		}
 	}
@@ -561,6 +568,28 @@ public class Clip extends Media {
 			}
 		}
 		return null;
+	}
+
+	/** The left / right time shift processor of the clip (only if active when aActiveOnly), null if none */
+	public ViewTimeShift getViewTimeShift(boolean aActiveOnly) {
+		for(Processor aP : new Vector<Processor>(processors)) {
+			if(aP instanceof ViewTimeShift && (aP.isActive || !aActiveOnly)) {
+				return (ViewTimeShift)aP;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Shift between the times of the left and right views at aTime (time line) given by the active ViewTimeShift of a
+	 * video clip, null when none (or 0)
+	 */
+	public ViewTimeShift.At viewShiftAt(long aTime) {
+		if(!(media instanceof StereoMovie)) {
+			return null;
+		}
+		ViewTimeShift aVTS = getViewTimeShift(true);
+		return aVTS == null ? null : aVTS.at(aTime);
 	}
 
 	/**
@@ -1051,8 +1080,26 @@ public class Clip extends Media {
 		StringBuilder aProf = PROFILE.get();
 		long aT0 = System.currentTimeMillis();
 		long aMediaTime = mediaTimeMS(aTime);
+		//The views of a video read at two times (ViewTimeShift), before all the processors
+		ViewTimeShift.At aShift = viewShiftAt(aTime);
+		//Converted before the shift (2D -> stereo): the clip converted at the time of each view, the shift after
+		if(aShift != null && media instanceof StereoMovie && !rendersOwnImage(aTime) && convertsBeforeShift()) {
+			long[] aVT;
+			synchronized(media) {
+				aVT = ((StereoMovie)media).viewTimes(aProcessingMode, aMediaTime, aShift);
+			}
+			if(aVT != null) {
+				reBuildConverted(aProcessingMode, aTime, aVT, aProf);
+				return;
+			}
+		}
 		if(!rendersOwnImage(aTime)) {
-			media.reBuild(aProcessingMode, aMediaTime);
+			if(aShift != null && media instanceof StereoMovie) {
+				((StereoMovie)media).reBuild(aProcessingMode, aMediaTime, aShift);
+			}
+			else {
+				media.reBuild(aProcessingMode, aMediaTime);
+			}
 		}
 		if(aProf != null) {
 			aProf.append(" [").append(media.displayName()).append(": media ").append(System.currentTimeMillis()-aT0);
@@ -1066,7 +1113,13 @@ public class Clip extends Media {
 					aC.followOrientation(media);
 				}
 				aC.workLeft = aC.workRight = aC.finalLeft = aC.finalRight = null;
-				aC.media.reBuild(aProcessingMode, aMediaTime);
+				//Its views at the times of those of the clip (depth maps of the shifted views)
+				if(aShift != null && aC.media instanceof StereoMovie) {
+					((StereoMovie)aC.media).reBuild(aProcessingMode, aMediaTime, aShift);
+				}
+				else {
+					aC.media.reBuild(aProcessingMode, aMediaTime);
+				}
 			}
 		}
 		if(aProf != null && !aPaired.isEmpty()) {
@@ -1092,27 +1145,8 @@ public class Clip extends Media {
 			}
 		}
 		lastStatic = null;
-		for(Processor aP : new Vector<Processor>(processors)) {
-			if(!aP.isActive) {
-				aP.analyseInactive(this, aProcessingMode, aTime);
-			}
-			long aTP = System.currentTimeMillis();
-			if(aP.isActive) {
-				aP.process2Awt(this,aProcessingMode,aTime);
-				//Also process paired clips
-				for(Clip aC : aPaired) {
-					if(aC.pairedType == 1) {
-						//Depthmap
-						if(";Placer;StereoAligner;".indexOf(";"+aP.getClassName()+";") >= 0) {
-							aP.process2Awt(aC,aProcessingMode,aTime);
-						}
-					}
-				}
-				if(aProf != null) {
-					aProf.append(", ").append(aP.getClassName()).append(" ").append(System.currentTimeMillis()-aTP);
-				}
-			}
-		}
+		Vector<Processor> aProcs = new Vector<Processor>(processors);
+		runProcessors(aProcs, 0, aProcs.size(), aPaired, aProcessingMode, aTime, true, aProf);
 		long aTC = System.currentTimeMillis();
 		defaultCompression(aProcessingMode, aTime);
 		if(aProf != null) {
@@ -1123,6 +1157,138 @@ public class Clip extends Media {
 		if(aSig != null) {
 			lastStatic = new Object[] {aSig, aInL, aInR, finalLeft, finalRight};
 		}
+	}
+
+	/**
+	 * The processors aFrom (included) to aTo (excluded) of aProcs at aTime, on the work images of the clip, and those
+	 * that move the image (Placer, StereoAligner) on its paired clips too. aAnalyse: the inactive ones analyse their
+	 * input (Processor.analyseInactive())
+	 */
+	void runProcessors(Vector<Processor> aProcs,int aFrom,int aTo,Vector<Clip> aPaired,int aProcessingMode,long aTime,boolean aAnalyse,StringBuilder aProf) {
+		for(int p = aFrom;p < aTo;p++) {
+			Processor aP = aProcs.elementAt(p);
+			if(!aP.isActive) {
+				if(aAnalyse) {
+					aP.analyseInactive(this, aProcessingMode, aTime);
+				}
+				continue;
+			}
+			long aTP = System.currentTimeMillis();
+			aP.process2Awt(this,aProcessingMode,aTime);
+			//Also process paired clips
+			for(Clip aC : aPaired) {
+				if(aC.pairedType == 1) {
+					//Depthmap
+					if(";Placer;StereoAligner;".indexOf(";"+aP.getClassName()+";") >= 0) {
+						aP.process2Awt(aC,aProcessingMode,aTime);
+					}
+				}
+			}
+			if(aProf != null) {
+				aProf.append(", ").append(aP.getClassName()).append(" ").append(System.currentTimeMillis()-aTP);
+			}
+		}
+	}
+
+	/**
+	 * True when an active processor before the active ViewTimeShift makes the views (a depth processor: 2D -> stereo
+	 * conversion, Depthmap, DepthmapStereo, Scene3D): the shift then comes after the conversion (reBuildConverted())
+	 */
+	public boolean convertsBeforeShift() {
+		for(Processor aP : new Vector<Processor>(processors)) {
+			if(aP instanceof ViewTimeShift) {
+				return false;
+			}
+			if(aP.isActive && isDepthProcessor(aP)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The images of the clip at aTime when its views are converted before its ViewTimeShift (convertsBeforeShift()):
+	 * the media (and its paired depth map clips) at the media time of each view, aVT = {left, right}
+	 * (StereoMovie.viewTimes(): whole frames of the file read), both views read (StereoMovie.reBuildAt(): the readers
+	 * of each time read forward), the processors before the shift run at the time line time of that view
+	 * (timeForMediaMS()), its view kept: the left view of the conversion at the time of the left view, the right one at
+	 * the time of the right view; then the processors after the shift at aTime on that pair. The memories of the
+	 * images before (carry-over of the filling, recolorization) are per pass (Processor.passKey)
+	 */
+	void reBuildConverted(int aProcessingMode,long aTime,long[] aVT,StringBuilder aProf) {
+		StereoMovie aSM = (StereoMovie)media;
+		Vector<Clip> aPaired = new Vector<Clip>(pairedClips);
+		Vector<Processor> aProcs = new Vector<Processor>(processors);
+		int aCut = 0;
+		while(aCut < aProcs.size() && !(aProcs.elementAt(aCut) instanceof ViewTimeShift)) {
+			aCut++;
+		}
+		BufferedImage[] aOut = new BufferedImage[2];
+		BufferedImage[][] aPairedOut = new BufferedImage[aPaired.size()][2];
+		for(int v = 0;v < 2;v++) {
+			long aT0 = System.currentTimeMillis();
+			long aM = aVT[v];
+			long aT = timeForMediaMS(aM);
+			boolean aRight = v == 1;
+			workLeft = workRight = finalLeft = finalRight = null;
+			aSM.reBuildAt(aProcessingMode, aM, aRight);
+			for(Clip aC : aPaired) {
+				if(aC.pairedType == 1) {
+					if(aC.followsOrientation) {
+						aC.followOrientation(media);
+					}
+					aC.workLeft = aC.workRight = aC.finalLeft = aC.finalRight = null;
+					if(aC.media instanceof StereoMovie) {
+						((StereoMovie)aC.media).reBuildAt(aProcessingMode, aM, aRight);
+					}
+					else {
+						aC.media.reBuild(aProcessingMode, aM);
+					}
+				}
+			}
+			if(aProf != null) {
+				aProf.append(v == 0 ? " [" : ", ").append(media.displayName()).append(aRight ? " right view at " : " left view at ")
+					.append(aM).append(" ms: media ").append(System.currentTimeMillis()-aT0);
+			}
+			applyHlgPeak(aProcessingMode, aT);
+			for(int p = 0;p < aCut;p++) {
+				aProcs.elementAt(p).passKey = aRight ? Processor.PASS_RIGHT : Processor.PASS_LEFT;
+			}
+			try {
+				runProcessors(aProcs, 0, aCut, aPaired, aProcessingMode, aT, !aRight, aProf);
+			}
+			finally {
+				for(int p = 0;p < aCut;p++) {
+					aProcs.elementAt(p).passKey = "";
+				}
+			}
+			aOut[v] = aRight ? getWorkRight(aProcessingMode, aT) : getWorkLeft(aProcessingMode, aT);
+			for(int c = 0;c < aPaired.size();c++) {
+				Clip aC = aPaired.elementAt(c);
+				if(aC.pairedType == 1) {
+					aPairedOut[c][v] = aRight ? aC.getWorkRight(aProcessingMode, aT) : aC.getWorkLeft(aProcessingMode, aT);
+				}
+			}
+		}
+		//The shift taken: each view at its time, then the processors after it
+		workLeft = aOut[0];
+		workRight = aOut[1];
+		for(int c = 0;c < aPaired.size();c++) {
+			Clip aC = aPaired.elementAt(c);
+			if(aC.pairedType == 1) {
+				aC.workLeft = aPairedOut[c][0];
+				aC.workRight = aPairedOut[c][1];
+			}
+		}
+		lastStatic = null;
+		runProcessors(aProcs, aCut, aProcs.size(), aPaired, aProcessingMode, aTime, true, aProf);
+		long aTC = System.currentTimeMillis();
+		defaultCompression(aProcessingMode, aTime);
+		if(aProf != null) {
+			aProf.append(", compression ").append(System.currentTimeMillis()-aTC).append("]");
+		}
+		finalLeft = getWorkLeft(aProcessingMode, aTime);
+		finalRight = getWorkRight(aProcessingMode, aTime);
 	}
 
 	/**
@@ -1669,6 +1835,22 @@ public class Clip extends Media {
 	}
 
 	/**
+	 * The left / right time shift: right after the mandatory head processors, the depth map processor and the speed
+	 * processor, and unmovable: its views are read shifted (reBuild()) before all the other processors, or, with an
+	 * active depth processor before it (a 2D -> stereo conversion), converted at the time of each view and taken
+	 * after the conversion (reBuildConverted()), as its place says
+	 */
+	void placeViewTimeShift(Processor aP) {
+		processors.remove(aP);
+		int aPos = 0;
+		while(aPos < processors.size() && (isHeadProcessor(processors.elementAt(aPos))
+				|| isDepthProcessor(processors.elementAt(aPos)) || processors.elementAt(aPos) instanceof Speed)) {
+			aPos++;
+		}
+		processors.add(aPos, aP);
+	}
+
+	/**
 	 * The depth map processor builds the views from the media: always the first one after the mandatory
 	 * head processors (isHeadProcessor()), before the speed processor (the signatures of the inpainting
 	 * precomputation, made of the processors before it, don't depend on the speed), and unmovable
@@ -1757,7 +1939,8 @@ public class Clip extends Media {
 		if("Speed".equals(aProcessorName) && getSpeedProcessor(false) == null) {
 			processors.add(new Speed(tde, this));
 		}
-		Processor aSimple = "TrackMixer".equals(aProcessorName) && getTrackMixer(false) != null ? null
+		Processor aSimple = ("TrackMixer".equals(aProcessorName) && getTrackMixer(false) != null)
+				|| ("ViewTimeShift".equals(aProcessorName) && getViewTimeShift(false) != null) ? null
 				: newSimpleProcessor(aProcessorName);
 		if(aSimple != null) {
 			processors.add(aSimple);
@@ -1768,6 +1951,11 @@ public class Clip extends Media {
 		}
 		if(aAdded instanceof Speed) {
 			placeSpeedProcessor(aAdded);
+		}
+		//A speed or a depth map processor goes above the time shift of the views
+		ViewTimeShift aVTS = getViewTimeShift(false);
+		if(aAdded != null && aVTS != null && (aAdded == aVTS || aAdded instanceof Speed || aIsDepth)) {
+			placeViewTimeShift(aVTS);
 		}
 		if(aAdded != null) {
 			//The processor just added gets the focus (the changes are for it)

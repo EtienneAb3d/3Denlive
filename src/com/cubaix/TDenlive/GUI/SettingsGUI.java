@@ -32,6 +32,7 @@ public class SettingsGUI {
 		tde.gui.applyColorFont(shell);
 		shell.setImage(tde.gui.imgsSwt.getIcon("3Denlive32.png"));
 		createContents();
+		tde.gui.centerOnMain(shell);
 		shell.open();
 	}
 	
@@ -204,8 +205,9 @@ public class SettingsGUI {
 	}
 
 	/**
-	 * Model of the AI assistant (TDConfig.aiAssistantModel): automatic (Assistant.DEFAULT_ID, 2B, on the GPU or the CPU:
-	 * Assistant.choose()) or one of Assistant.MODELS, with the GPU memory it wants and whether it is
+	 * Model of the AI assistant (TDConfig.aiAssistantModel): automatic (Assistant.choose(): the best of Assistant.MODELS
+	 * that fits in the free GPU memory, else Assistant.DEFAULT_ID, the 2B + LoRA, on the CPU) or one of the three models
+	 * of Assistant.MODELS, with the graphics memory (VRAM) it needs and whether it is
 	 * downloaded; a change is applied at once (AssistantGUI.modelChanged(): the model loaded unloaded)
 	 */
 	void addAssistantModelLine() {
@@ -246,11 +248,13 @@ public class SettingsGUI {
 		}
 		aModels.add(aAuto);
 		aModels.select(0);
-		//The 4-bit models only where they run (NVIDIA): elsewhere the same model in full precision is loaded
+		//The GGUF models everywhere (llama.cpp); a model of transformers in 4 bits only where it runs (NVIDIA): elsewhere
+		//the same model in full precision is loaded. A model with its adapter everywhere (its 4-bit base simulated where
+		//bitsandbytes does not run)
 		java.util.List<com.cubaix.TDenlive.ai.Assistant.Model> aList = new java.util.ArrayList<>();
 		boolean aQuant = com.cubaix.TDenlive.ai.Assistant.quantPossible();
 		for(com.cubaix.TDenlive.ai.Assistant.Model aM : com.cubaix.TDenlive.ai.Assistant.MODELS) {
-			if(aM.quant == 0 || aQuant) {
+			if(aM.quant == 0 || aM.lora != null || aM.isGguf() || aQuant) {
 				aList.add(aM);
 			}
 		}
@@ -264,11 +268,11 @@ public class SettingsGUI {
 		for(int m = 0;m < aMs.length;m++) {
 			com.cubaix.TDenlive.ai.Assistant.Model aM = aMs[m];
 			aModels.add(tde.gui.lngs.get("Config.AssistantModelItem").replace("%MODEL%", aM.label())
-					.replace("%GPU%", com.cubaix.TDenlive.depth.DepthModel.gb(aM.gpuMemory()))
+					.replace("%GPU%", gbText(aM.gpuMemory()))
 					.replace("%STATE%", com.cubaix.TDenlive.ai.Assistant.isInstalled(aM, tde.tdeDir)
 							? tde.gui.lngs.get("Config.AssistantInstalled")
 							: tde.gui.lngs.get("Config.AssistantToDownload").replace("%SIZE%",
-									com.cubaix.TDenlive.depth.DepthModel.gb(aM.weights())))
+									gbText(com.cubaix.TDenlive.ai.Assistant.bytesToDownload(aM, tde.tdeDir))))
 					+(aM == aAdvised ? " "+tde.gui.lngs.get("Config.AssistantAdvised") : ""));
 			if(aM.id.equalsIgnoreCase(aCfgId)) {
 				aModels.select(m+1);
@@ -286,6 +290,16 @@ public class SettingsGUI {
 				tde.gui.assistantGUI.modelChanged();
 			}
 		});
+	}
+
+	/**
+	 * A size in GB for the selector of the model: a whole number, else one decimal ("7", "4.5"), the decimal separator of
+	 * the language of the interface (the unit is in the text of the item)
+	 */
+	String gbText(long aBytes) {
+		double aG = aBytes/(1024.0*1024.0*1024.0);
+		String aT = Math.abs(aG-Math.rint(aG)) < 0.05 ? ""+Math.round(aG) : String.format(java.util.Locale.ROOT, "%.1f", aG);
+		return "EN".equalsIgnoreCase(tde.config.lng) ? aT : aT.replace('.', ',');
 	}
 
 	/**

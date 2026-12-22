@@ -40,6 +40,7 @@ public class OpenMediaGUI {
 		tde = aTDe;
 		loadPath();
 		createContents();
+		tde.gui.centerOnMain(shell);
 		shell.open();
 	}
 	
@@ -128,7 +129,8 @@ public class OpenMediaGUI {
 				if(aPaths[0] != null){
 					currentMediaDir = new File(aPaths[0]).getParent();
 					savePath();
-					if(aPaths[0].toLowerCase().endsWith(".mpo")) {
+					if(aPaths[0].toLowerCase().endsWith(".mpo") || com.cubaix.TDenlive.utils.JpsReader.isJps(aPaths[0])) {
+						//Both views in the file
 						aPaths[1] = aPaths[0];
 					}
 					else {
@@ -397,7 +399,7 @@ public class OpenMediaGUI {
 	String fileChoose(String filterPath,boolean aAudio) {
 		AppFileDialog aFD = new AppFileDialog (shell, SWT.OPEN);
 		String [] filterNames = new String [] {aAudio ? "Sound Files" : "Image Files", "All Files (*)"};
-		String aExts = aAudio ? AUDIO_EXTS : "*.gif;*.png;*.xpm;*.jpg;*.jpeg;*.webp;*.heic;*.heif;*.avif;*.tiff;*.mpo;"
+		String aExts = aAudio ? AUDIO_EXTS : "*.gif;*.png;*.xpm;*.jpg;*.jpeg;*.webp;*.heic;*.heif;*.avif;*.tiff;*.mpo;*.jps;"
 				+ "*.mp4;*.m4v;*.mpg;*.mpeg;*.avi;*.mov;*.mkv;*.webm;*.vob;*.ogv;*.wmv;*.ts;*.mts;*.m2ts;*.flv;*.dv;"
 				+ "*.svg;*.ply;";
 		String [] filterExtensions = new String [] {aExts+aExts.toUpperCase(), "*"};

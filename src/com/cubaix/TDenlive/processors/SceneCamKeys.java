@@ -339,9 +339,18 @@ public abstract class SceneCamKeys extends Processor {
 		boolean aSdxl = aProcessingMode == com.cubaix.TDenlive.TDConfig.PROCESSING_MODE_RENDER || fillNow;
 		//Next image / step of the player (SmartFill.carryNext()): filled again from the image shown before
 		boolean aCarry = aProcessingMode != com.cubaix.TDenlive.TDConfig.PROCESSING_MODE_RENDER && com.cubaix.TDenlive.model3d.SmartFill.isCarryTime(aTime);
-		java.awt.image.BufferedImage aL = com.cubaix.TDenlive.model3d.SmartFill.render(aS, aCam, -1, aW, aH, depthView, interp, cutView, smartFill, cosCut, fillModel, tde.tdeDir, aSdxl, pairCarry, prevCarry, aCarry);
-		java.awt.image.BufferedImage aR = com.cubaix.TDenlive.model3d.SmartFill.render(aS, aCam, 1, aW, aH, depthView, interp, cutView, smartFill, cosCut, fillModel, tde.tdeDir, aSdxl, pairCarry, prevCarry, aCarry);
-		if(aProcessingMode != com.cubaix.TDenlive.TDConfig.PROCESSING_MODE_RENDER) {
+		//The memories of the filling (F -> F+1 carry-over) per pass of a clip converted at the time of each view
+		com.cubaix.TDenlive.model3d.SmartFill.PASS.set(passKey);
+		java.awt.image.BufferedImage aL, aR;
+		try {
+			aL = com.cubaix.TDenlive.model3d.SmartFill.render(aS, aCam, -1, aW, aH, depthView, interp, cutView, smartFill, cosCut, fillModel, tde.tdeDir, aSdxl, pairCarry, prevCarry, aCarry);
+			aR = com.cubaix.TDenlive.model3d.SmartFill.render(aS, aCam, 1, aW, aH, depthView, interp, cutView, smartFill, cosCut, fillModel, tde.tdeDir, aSdxl, pairCarry, prevCarry, aCarry);
+		}
+		finally {
+			com.cubaix.TDenlive.model3d.SmartFill.PASS.remove();
+		}
+		//Not consumed by the pass of the left view: the pass of the right view follows
+		if(aProcessingMode != com.cubaix.TDenlive.TDConfig.PROCESSING_MODE_RENDER && !PASS_LEFT.equals(passKey)) {
 			fillNow = false;
 		}
 		if(tde.config.processingHdr[aProcessingMode]) {

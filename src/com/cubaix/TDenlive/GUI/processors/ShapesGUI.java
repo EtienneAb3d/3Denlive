@@ -22,7 +22,7 @@ public class ShapesGUI extends ProcessorGUI implements ShapesEditor.Listener {
 	Shapes sh = null;
 	Composite wgt = null;
 	LabelKeyFrame lkf = null;
-	ShapesPanel panel = null;
+	public ShapesPanel panel = null;
 
 	public ShapesGUI(TDenlive aTDe, Composite aParent,Processor aP) {
 		super(aTDe, aParent,aP);

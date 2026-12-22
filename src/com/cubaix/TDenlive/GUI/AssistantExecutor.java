@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.cubaix.TDenlive.ai.Assistant;
 
@@ -35,6 +38,61 @@ import com.cubaix.TDenlive.ai.Assistant;
  */
 public class AssistantExecutor {
 	//Turns at most for a task (one tool each)
+	//The end of a step line that is the end of the task, written on the same line: "   DONE", "DONE DONE"
+	static final Pattern STEP_THEN_DONE = Pattern.compile("(?:\\s+DONE\\b[^=]*)+$");
+
+	/**
+	 * A step line without what the model wrote after its parameters: the 2B copied a text of its prompt or of the result
+	 * before ("select_clip name=Statue line=V2   (one tool call, with the parameters of ONE card below)", "line=V2
+	 * (already done) (no need to repeat)...", x18 / d04 / x08 of the real benches of 2.0.173): the line V2 read as "V2
+	 * (one tool call...", the step failed three times. Cut at a bracket after two spaces or more, and at brackets of
+	 * several words ending the line after a value that is not a text to type
+	 */
+	static String stripComment(String aLine) {
+		String aL = aLine.replaceFirst("\\s{2,}\\(.*$", "").trim();
+		Matcher aM = TRAILING_COMMENT.matcher(aL);
+		if(aM.find()) {
+			String aBefore = aL.substring(0, aM.start());
+			//The bracket is a part of a text to type ("text=Hello (world)"): kept
+			if(!aBefore.matches("(?s).*\\btext=[^=]*$")) {
+				aL = aBefore.trim();
+			}
+		}
+		return aL;
+	}
+	//Brackets of three words or more ending a line ("(the clip is already selected)")
+	static final Pattern TRAILING_COMMENT = Pattern.compile("(?:\\s+\\((?:[^()=]*\\s){2,}[^()=]*\\))+\\s*$");
+
+	/**
+	 * The values that are one token (a line V2, an axis, a number) without the words written after them ("line=V2 is
+	 * correct": "no clip on the line V2 is correct"); the free texts (a name, a path, a text to type, a texture) are kept
+	 */
+	static void cleanValues(Map<String,Object> aStep) {
+		for(Map.Entry<String,Object> aE : aStep.entrySet()) {
+			if(!(aE.getValue() instanceof String) || "do".equals(aE.getKey()) || FREE_VALUES.contains(aE.getKey())) {
+				continue;
+			}
+			Matcher aM = ONE_TOKEN.matcher((String)aE.getValue());
+			if(aM.matches()) {
+				Assistant.log("EXECUTOR", "words after the value of "+aE.getKey()+" left out: "+aE.getValue()+" -> "+aM.group(1));
+				aE.setValue(aM.group(1));
+			}
+		}
+		//A time or a number typed into a field of times or numbers, followed by a comment of several words: "type
+		//key=ClipStartTime text=00:00:05:00 (the start of the clip)" (a text of a shape keeps its brackets)
+		if(aStep.get("text") instanceof String aT && aStep.get("key") instanceof String aK && NUMBER_FIELD.matcher(aK).matches()) {
+			Matcher aM = NUMBER_COMMENT.matcher(aT);
+			if(aM.matches()) {
+				Assistant.log("EXECUTOR", "words after the value of text left out: "+aT+" -> "+aM.group(1));
+				aStep.put("text", aM.group(1));
+			}
+		}
+	}
+	static final Pattern NUMBER_FIELD = Pattern.compile("(?i).*(time|duration|fade|shift|percent|speed|seconds).*");
+	static final Pattern NUMBER_COMMENT = Pattern.compile("(-?\\d[\\d:.,]*\\s*(?:s|%)?)\\s+\\((?:[^()]*\\s){2,}[^()]*\\)\\s*");
+	static final Set<String> FREE_VALUES = Set.of("name", "clip", "text", "path", "right", "texture", "color", "target", "label", "item",
+			"title", "query", "what", "file", "folder", "media", "object", "objects", "sentence", "processor", "key");
+	static final Pattern ONE_TOKEN = Pattern.compile("([VvAa]\\d{1,2}|-?\\d+(?:[.,]\\d+)?%?|[xyzXYZ])\\s+[^=]+");
 	static final int MAX_TURNS = 10;
 	//Failed steps at most: the task fails
 	static final int MAX_FAILS = 3;
@@ -436,6 +494,8 @@ public class AssistantExecutor {
 		}
 		int aFails = 0, aInvalid = 0, aRepeats = 0, aTried = 0;
 		boolean aWindowWarned = false;
+		//The model wrote DONE after the step of its line: DONE at the next turn, without asking it
+		boolean aPendingDone = false;
 		for(int aTurn = 0;aTurn < MAX_TURNS;aTurn++) {
 			if(env.stopped()) {
 				aR.end = End.STOPPED;
@@ -472,14 +532,25 @@ public class AssistantExecutor {
 				}
 				aImages.addAll(env.takeImages());
 				screenGiven = aScreen != null;
-				aLine = model.turn(system(aCardsText, env.language(), aHeads), user(aSpec, aR, aLog, aControls), aImages, aTools, aHeads);
+				aLine = aPendingDone ? "DONE" : model.turn(system(aCardsText, env.language(), aHeads), user(aSpec, aR, aLog, aControls), aImages, aTools, aHeads);
 			}
 			catch(Assistant.StoppedException e) {
 				aR.end = End.STOPPED;
 				return aR;
 			}
 			aLine = aLine == null ? "" : aLine.trim();
-			Assistant.log("EXECUTOR TURN "+(aTurn+1), aLine);
+			Assistant.log("EXECUTOR TURN "+(aTurn+1), aLine+(aPendingDone ? " (written after the step before on its line)" : ""));
+			aPendingDone = false;
+			//A step and the end of the task written on one line ("STEP edit_3d_clip clip=Statue at=middle forward=0.3   DONE": the
+			//DONE was read as a part of the value, "forward must be a number", three times, then a question to the user; x18 and h13
+			//of Qwen3-VL-4B Q8_0 on 2.0.172): the step, then DONE at the next turn, with its checks (goals, windows), if the step worked
+			Matcher aTail = STEP_THEN_DONE.matcher(aLine);
+			boolean aThenDone = false;
+			if(aLine.startsWith("STEP ") && aTail.find()) {
+				aLine = aLine.substring(0, aTail.start()).trim();
+				aThenDone = true;
+				Assistant.log("EXECUTOR", "a step and DONE on one line: the step, then DONE");
+			}
 			if(aLine.equals("DONE") || aLine.startsWith("DONE ")) {
 				List<String[]> aOpen = openGoals(aSpec, aR);
 				if(!aOpen.isEmpty()) {
@@ -523,8 +594,12 @@ public class AssistantExecutor {
 				aR.text = text(aLine.substring(3));
 				return aR;
 			}
-			//What the model writes after the parameters (" -> a result it imagines") is not a parameter
-			Map<String,Object> aStep = aLine.startsWith("STEP ") ? AssistantGUI.stepLine(aLine.substring(5).split("\\s+(->|=>|→)\\s*")[0].trim()) : null;
+			//What the model writes after the parameters (" -> a result it imagines", a comment in brackets, a word of
+			//its own) is not a parameter
+			Map<String,Object> aStep = aLine.startsWith("STEP ") ? AssistantGUI.stepLine(stripComment(aLine.substring(5).split("\\s+(->|=>|→)\\s*")[0].trim())) : null;
+			if(aStep != null) {
+				cleanValues(aStep);
+			}
 			if(aStep == null || !aTools.contains(String.valueOf(aStep.get("do")))) {
 				//Not a valid line (the grammar makes it rare)
 				if(++aInvalid > MAX_INVALID) {
@@ -586,6 +661,8 @@ public class AssistantExecutor {
 				}
 				String aBefore = aSpec.done.containsKey(aSig) ? "already done, its result was: "+aSpec.done.get(aSig)+". Do the next part of the task, or DONE."
 						: "already failed: "+aFailed.get(aSig)+". Another way.";
+				//A step done before, written again with its DONE: the task is done for it
+				aPendingDone = aThenDone && aSpec.done.containsKey(aSig) && !aFailed.containsKey(aSig);
 				aLog.add(new String[] {aDesc, aBefore, "skipped"});
 				aR.log.add(new String[] {aDesc, aBefore, "skipped"});
 				continue;
@@ -595,6 +672,7 @@ public class AssistantExecutor {
 				aSpec.done.put(aSig, oneLine(aResult, 200));
 				aLog.add(new String[] {aDesc, aResult, "ok"});
 				aR.log.add(new String[] {aDesc, aResult, "ok"});
+				aPendingDone = aThenDone;
 				if(!isRead(String.valueOf(aStep.get("do")))) {
 					aR.gestures++;
 					//The task done, seen by the code: it ends here (the procedure is the task, nothing after it)

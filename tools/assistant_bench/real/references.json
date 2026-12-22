@@ -9,7 +9,8 @@
   "api": "Mistral Small 4 (mistral-small-2603) served by the API of Mistral, precision of the server not known",
   "readout": "drawn",
   "readoutText": "drawn: the API gives no logprobs; each order 2 calls x 10 draws at the temperature of the readout, the probability = the part of the draws (steps of 0.05)",
-  "version": "2.0.165"
+  "version": "2.0.165",
+  "params": "119 G (published by Mistral, mistral.ai/news/mistral-small-4): MoE, 6 G active per token (8 G with the embedding and output tables), 4 of 128 experts"
  },
  {
   "tag": "mistral_small4_v167",
@@ -22,6 +23,7 @@
   "readout": "drawn",
   "readoutText": "drawn: the API gives no logprobs; each order 2 calls x 10 draws at the temperature of the readout, the probability = the part of the draws (steps of 0.05)",
   "version": "2.0.167",
-  "note": "a subset of the plans: the 48 cases of several tasks and the failures of 2.0.165 (build made before the last fix of 2.0.167, a file already in the library)"
+  "note": "a subset of the plans: the 48 cases of several tasks and the failures of 2.0.165 (build made before the last fix of 2.0.167, a file already in the library)",
+  "params": "119 G (published by Mistral, mistral.ai/news/mistral-small-4): MoE, 6 G active per token (8 G with the embedding and output tables), 4 of 128 experts"
  }
 ]

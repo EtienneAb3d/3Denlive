@@ -1168,7 +1168,8 @@
   "name": "LoRA adapters (training job, no model)",
   "precision": "job",
   "env": {
-   "REAL_CMD": "bash tools/assistant_bench/lora/pipeline.sh sweep"
+   "REAL_CMD": "bash tools/assistant_bench/lora/pipeline.sh sweep",
+   "LORA_SWEEP_ARGS": "--max-epochs 2"
   }
  },
  {
@@ -1773,81 +1774,3316 @@
   "precision": "bf16, 2.0.167"
  },
  {
-  "tag": "qwen35_9b_bf16_v167",
+  "tag": "qwen3vl2b_4bit_lora_v171",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "4 bits, LoRA always, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.167 (expected probabilities of the teachers: Qwen3-VL-4B 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on every linear layer, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_4bit_v171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_4bit_lora_v171",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "4 bits, LoRA always, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.167 (expected probabilities of the teachers: Qwen3-VL-4B 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on every linear layer, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_4bit_v171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_4bit_lora_v171",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "4 bits, LoRA always, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.167 (expected probabilities of the teachers: Qwen3-VL-4B 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on every linear layer, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_4bit_v171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_4bit_lora_arb_v171",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=arbitrate",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "4 bits, LoRA arbitration, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters/final/cases.json"
+  },
+  "lora": {
+   "mode": "arbitrate",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.167 (expected probabilities of the teachers: Qwen3-VL-4B 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on every linear layer, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_4bit_v171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_4bit_lora_arb_v171",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=arbitrate",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "4 bits, LoRA arbitration, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters/final/cases.json"
+  },
+  "lora": {
+   "mode": "arbitrate",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.167 (expected probabilities of the teachers: Qwen3-VL-4B 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on every linear layer, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_4bit_v171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_4bit_lora_arb_v171",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=arbitrate",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "4 bits, LoRA arbitration, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters/final/cases.json"
+  },
+  "lora": {
+   "mode": "arbitrate",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.167 (expected probabilities of the teachers: Qwen3-VL-4B 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on every linear layer, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_4bit_v171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "engines_quant_A_v171",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "Engines in 4 bits (evaluation job, no model of the benches)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "bash tools/assistant_bench/run_engine_quant.sh A"
+  }
+ },
+ {
+  "tag": "engines_quant_B_v171",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "Engines in 4 bits (evaluation job, no model of the benches)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "bash tools/assistant_bench/run_engine_quant.sh B"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_awq_v171",
+  "id": "2B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-2B-Instruct-AWQ",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_awq_v171",
+  "id": "2B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-2B-Instruct-AWQ",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_awq_v171",
+  "id": "2B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-2B-Instruct-AWQ",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_awq_v171",
+  "id": "4B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-AWQ",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_awq_v171",
+  "id": "4B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-AWQ",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_awq_v171",
+  "id": "4B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-AWQ",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_awq_v171",
+  "id": "8B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-AWQ",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_awq_v171",
+  "id": "8B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-AWQ",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_awq_v171",
+  "id": "8B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-AWQ",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen35_4b_awq_v171",
+  "id": "4B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-AWQ",
+  "name": "Qwen3.5-4B",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib:/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen35_4b_awq_v171",
+  "id": "4B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-AWQ",
+  "name": "Qwen3.5-4B",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib:/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen35_4b_awq_v171",
+  "id": "4B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-AWQ",
+  "name": "Qwen3.5-4B",
+  "precision": "AWQ 4 bits (cyankiwi), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib:/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e4b_w4a16_v171",
+  "id": "8B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-qat-w4a16",
+  "name": "Gemma 4 E4B-it",
+  "precision": "QAT 4 bits (Google), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e4b_w4a16_v171",
+  "id": "8B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-qat-w4a16",
+  "name": "Gemma 4 E4B-it",
+  "precision": "QAT 4 bits (Google), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e4b_w4a16_v171",
+  "id": "8B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-qat-w4a16",
+  "name": "Gemma 4 E4B-it",
+  "precision": "QAT 4 bits (Google), 2.0.171",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_ct",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_bf16_v171",
+  "id": "4B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 ",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_bf16_v171",
+  "id": "4B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 ",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_bf16_v171",
+  "id": "4B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 ",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e4b_4bit_v171",
+  "id": "8B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it",
+  "name": "Gemma 4 E4B-it",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e4b_4bit_v171",
+  "id": "8B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it",
+  "name": "Gemma 4 E4B-it",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e4b_4bit_v171",
+  "id": "8B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it",
+  "name": "Gemma 4 E4B-it",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q4_gguf_v171",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q4",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q4_gguf_v171",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q4",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q4_gguf_v171",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q4",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "bonsai27b_q2_v171",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Ternary-Bonsai-2.5-27B-GGUF",
+  "name": "Ternary Bonsai 2.5 27B",
+  "precision": "Q2_0 GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "bonsai27b_q2_v171",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Ternary-Bonsai-2.5-27B-GGUF",
+  "name": "Ternary Bonsai 2.5 27B",
+  "precision": "Q2_0 GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "bonsai27b_q2_v171",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Ternary-Bonsai-2.5-27B-GGUF",
+  "name": "Ternary Bonsai 2.5 27B",
+  "precision": "Q2_0 GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e4b_bf16_v171",
+  "id": "8B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it",
+  "name": "Gemma 4 E4B-it",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e4b_bf16_v171",
+  "id": "8B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it",
+  "name": "Gemma 4 E4B-it",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e4b_bf16_v171",
+  "id": "8B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it",
+  "name": "Gemma 4 E4B-it",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q2_gguf_v171",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q2_gguf_v171",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q2_gguf_v171",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen35_4b_bf16_v171",
+  "id": "4B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-4B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "qwen35_4b_bf16_v171",
+  "id": "4B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-4B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "qwen35_4b_bf16_v171",
+  "id": "4B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-4B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "qwen35_4b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-4B",
+  "precision": "4 bits, 2.0.171"
+ },
+ {
+  "tag": "qwen35_4b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-4B",
+  "precision": "4 bits, 2.0.171"
+ },
+ {
+  "tag": "qwen35_4b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-4B",
+  "precision": "4 bits, 2.0.171"
+ },
+ {
+  "tag": "qwen35_9b_4bit_v171",
+  "id": "8B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-9B",
+  "precision": "4 bits, 2.0.171"
+ },
+ {
+  "tag": "qwen35_9b_4bit_v171",
+  "id": "8B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-9B",
+  "precision": "4 bits, 2.0.171"
+ },
+ {
+  "tag": "qwen35_9b_4bit_v171",
+  "id": "8B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-9B",
+  "precision": "4 bits, 2.0.171"
+ },
+ {
+  "tag": "molmo3_4b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Molmo3-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_tv",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Molmo3-4B",
+  "precision": "4 bits, 2.0.171"
+ },
+ {
+  "tag": "molmo3_4b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Molmo3-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_tv",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Molmo3-4B",
+  "precision": "4 bits, 2.0.171"
+ },
+ {
+  "tag": "molmo3_4b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Molmo3-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_tv",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Molmo3-4B",
+  "precision": "4 bits, 2.0.171"
+ },
+ {
+  "tag": "qwen3vl8b_4bit_v171",
+  "id": "8B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_4bit_v171",
+  "id": "8B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_4bit_v171",
+  "id": "8B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "molmo3_4b_bf16_v171",
+  "id": "4B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Molmo3-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_tv",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Molmo3-4B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "molmo3_4b_bf16_v171",
+  "id": "4B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Molmo3-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_tv",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Molmo3-4B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "molmo3_4b_bf16_v171",
+  "id": "4B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Molmo3-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_tv",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Molmo3-4B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "qwen3vl8b_q2_gguf_v171",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q2_gguf_v171",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q2_gguf_v171",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_bf16_v171",
+  "id": "2B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_bf16_v171",
+  "id": "2B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_bf16_v171",
+  "id": "2B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen35_9b_bf16_v171",
   "id": "8B",
   "bench": "plans",
   "gpus": 2,
   "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B",
   "env": {
    "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
-   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_167b"
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
   },
   "name": "Qwen3.5-9B",
-  "precision": "bf16, 2.0.167"
+  "precision": "bf16, 2.0.171"
  },
  {
-  "tag": "qwen35_9b_bf16_v167",
+  "tag": "qwen35_9b_bf16_v171",
   "id": "8B",
   "bench": "heldout",
   "gpus": 2,
   "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B",
   "env": {
    "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
-   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_167b"
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
   },
   "name": "Qwen3.5-9B",
-  "precision": "bf16, 2.0.167"
+  "precision": "bf16, 2.0.171"
  },
  {
-  "tag": "qwen35_9b_bf16_v167",
+  "tag": "qwen35_9b_bf16_v171",
   "id": "8B",
   "bench": "help",
   "gpus": 2,
   "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B",
   "env": {
    "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
-   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_167b"
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
   },
   "name": "Qwen3.5-9B",
-  "precision": "bf16, 2.0.167"
+  "precision": "bf16, 2.0.171"
  },
  {
-  "tag": "olala_bf16_v167",
+  "tag": "qwen3vl2b_4bit_v171",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_4bit_v171",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_4bit_v171",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e2b_bf16_v171",
+  "id": "4B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it",
+  "name": "Gemma 4 E2B-it",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e2b_bf16_v171",
+  "id": "4B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it",
+  "name": "Gemma 4 E2B-it",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e2b_bf16_v171",
+  "id": "4B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it",
+  "name": "Gemma 4 E2B-it",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e2b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it",
+  "name": "Gemma 4 E2B-it",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e2b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it",
+  "name": "Gemma 4 E2B-it",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "gemma4e2b_4bit_v171",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it",
+  "name": "Gemma 4 E2B-it",
+  "precision": "4 bits, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "qwen35_2b_bf16_v171",
+  "id": "2B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-2B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "qwen35_2b_bf16_v171",
+  "id": "2B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-2B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "qwen35_2b_bf16_v171",
+  "id": "2B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-2B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "qwen35_08b_bf16_v171",
+  "id": "2B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-0.8B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-0.8B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "qwen35_08b_bf16_v171",
+  "id": "2B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-0.8B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-0.8B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "qwen35_08b_bf16_v171",
+  "id": "2B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-0.8B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  },
+  "name": "Qwen3.5-0.8B",
+  "precision": "bf16, 2.0.171"
+ },
+ {
+  "tag": "smolvlm2_2b_v171",
+  "id": "2B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-2.2B-Instruct",
+  "name": "SmolVLM2-2.2B-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "smolvlm2_2b_v171",
+  "id": "2B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-2.2B-Instruct",
+  "name": "SmolVLM2-2.2B-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "smolvlm2_2b_v171",
+  "id": "2B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-2.2B-Instruct",
+  "name": "SmolVLM2-2.2B-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "smolvlm2_500m_v171",
+  "id": "2B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-500M-Video-Instruct",
+  "name": "SmolVLM2-500M-Video-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "smolvlm2_500m_v171",
+  "id": "2B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-500M-Video-Instruct",
+  "name": "SmolVLM2-500M-Video-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "smolvlm2_500m_v171",
+  "id": "2B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-500M-Video-Instruct",
+  "name": "SmolVLM2-500M-Video-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "smolvlm2_256m_v171",
+  "id": "2B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-256M-Video-Instruct",
+  "name": "SmolVLM2-256M-Video-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "smolvlm2_256m_v171",
+  "id": "2B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-256M-Video-Instruct",
+  "name": "SmolVLM2-256M-Video-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "smolvlm2_256m_v171",
+  "id": "2B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-256M-Video-Instruct",
+  "name": "SmolVLM2-256M-Video-Instruct",
+  "precision": "bf16, 2.0.171",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
+  }
+ },
+ {
+  "tag": "olala_bf16_v171",
   "id": "8B",
   "bench": "plans",
   "gpus": 2,
   "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Olala-v1.0-mini-7A1B",
   "env": {
    "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
-   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_167b"
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
   },
   "name": "Olala 1.0 mini",
-  "precision": "bf16, 2.0.167"
+  "precision": "bf16, 2.0.171",
+  "retired": "retired by hand: 4 times slower than Qwen3-VL-4B on two cards, plans 34 / 109 (31 %) on 2.0.173"
  },
  {
-  "tag": "olala_bf16_v167",
+  "tag": "olala_bf16_v171",
   "id": "8B",
   "bench": "heldout",
   "gpus": 2,
   "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Olala-v1.0-mini-7A1B",
   "env": {
    "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
-   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_167b"
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
   },
   "name": "Olala 1.0 mini",
-  "precision": "bf16, 2.0.167"
+  "precision": "bf16, 2.0.171",
+  "retired": "retired by hand: 4 times slower than Qwen3-VL-4B on two cards, plans 34 / 109 (31 %) on 2.0.173"
  },
  {
-  "tag": "olala_bf16_v167",
+  "tag": "olala_bf16_v171",
   "id": "8B",
   "bench": "help",
   "gpus": 2,
   "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Olala-v1.0-mini-7A1B",
   "env": {
    "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
-   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_167b"
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_171"
   },
   "name": "Olala 1.0 mini",
-  "precision": "bf16, 2.0.167"
+  "precision": "bf16, 2.0.171",
+  "retired": "retired by hand: 4 times slower than Qwen3-VL-4B on two cards, plans 34 / 109 (31 %) on 2.0.173"
+ },
+ {
+  "tag": "qwen3vl4b_q8_v172",
+  "id": "4B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q8_v172",
+  "id": "4B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q8_v172",
+  "id": "4B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172"
+  }
+ },
+ {
+  "tag": "engine_lora_v172",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "2B + LoRA: transformers against the merged GGUF of llama.cpp (engine bench, no model of the table)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "bash tools/assistant_bench/run_engine_lora.sh"
+  }
+ },
+ {
+  "tag": "engine_lora_adapter_v172",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "2B + LoRA: the adapter kept apart as a GGUF LoRA of llama.cpp on the official GGUF (engine bench)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "bash tools/assistant_bench/run_engine_lora.sh 120 q2b_lora_adapter_Q8_0 q2b_lora_adapter_mm_Q8_0 q2b_lora_adapter_Q4_K_M"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q4km_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q4km_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q4km_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_v172",
+  "id": "2B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_v172",
+  "id": "2B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_v172",
+  "id": "2B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q4km_v172",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q4km_v172",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q4km_v172",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q4km_v172",
+  "id": "8B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q4km_v172",
+  "id": "8B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q4km_v172",
+  "id": "8B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_lora_v172",
+  "id": "2B-LoRA",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "Q8_0 GGUF (llama.cpp) + LoRA adapter (text layers), LoRA on the decisions, 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.167 (expected probabilities of the teachers: Qwen3-VL-4B 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on every linear layer (the 196 of the language model as a GGUF LoRA adapter of llama.cpp, the vision encoder left out), warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_q8_v172"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_lora_v172",
+  "id": "2B-LoRA",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "Q8_0 GGUF (llama.cpp) + LoRA adapter (text layers), LoRA on the decisions, 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.167 (expected probabilities of the teachers: Qwen3-VL-4B 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on every linear layer (the 196 of the language model as a GGUF LoRA adapter of llama.cpp, the vision encoder left out), warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_q8_v172"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_lora_v172",
+  "id": "2B-LoRA",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "Q8_0 GGUF (llama.cpp) + LoRA adapter (text layers), LoRA on the decisions, 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.167 (expected probabilities of the teachers: Qwen3-VL-4B 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on every linear layer (the 196 of the language model as a GGUF LoRA adapter of llama.cpp, the vision encoder left out), warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_q8_v172"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q8_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q8_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q8_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q4_0_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q4_0_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q4_0_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q8_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q8_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q8_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q4km_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q4km_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q4km_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q4km_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q4km_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q4km_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q8_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q8_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q8_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q4_0_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q4_0_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q4_0_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q8_v172",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q8_v172",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q8_v172",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q4km_v172",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q4km_v172",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q4km_v172",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_08b_q8_v172",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-0.8B-GGUF -Dtde.assistantGguf=Qwen3.5-0.8B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-0.8B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_08b_q8_v172",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-0.8B-GGUF -Dtde.assistantGguf=Qwen3.5-0.8B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-0.8B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_08b_q8_v172",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-0.8B-GGUF -Dtde.assistantGguf=Qwen3.5-0.8B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-0.8B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "bonsai27b_q2_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Ternary-Bonsai-2.5-27B-GGUF -Dtde.assistantGguf=Ternary-Bonsai-2.5-27B-Q2_0.gguf -Dtde.assistantMmproj=Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf",
+  "name": "Ternary Bonsai 2.5 27B",
+  "precision": "Q2_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "bonsai27b_q2_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Ternary-Bonsai-2.5-27B-GGUF -Dtde.assistantGguf=Ternary-Bonsai-2.5-27B-Q2_0.gguf -Dtde.assistantMmproj=Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf",
+  "name": "Ternary Bonsai 2.5 27B",
+  "precision": "Q2_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "bonsai27b_q2_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Ternary-Bonsai-2.5-27B-GGUF -Dtde.assistantGguf=Ternary-Bonsai-2.5-27B-Q2_0.gguf -Dtde.assistantMmproj=Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf",
+  "name": "Ternary Bonsai 2.5 27B",
+  "precision": "Q2_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q2_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q2_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q2_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q2_v172",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q2_v172",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q2_v172",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "smolvlm2_2b_q8_v172",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-2.2B-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-2.2B-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-2.2B-Instruct-f16.gguf",
+  "name": "SmolVLM2-2.2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "smolvlm2_2b_q8_v172",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-2.2B-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-2.2B-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-2.2B-Instruct-f16.gguf",
+  "name": "SmolVLM2-2.2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "smolvlm2_2b_q8_v172",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-2.2B-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-2.2B-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-2.2B-Instruct-f16.gguf",
+  "name": "SmolVLM2-2.2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "smolvlm2_500m_q8_v172",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-500M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-500M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-500M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "smolvlm2_500m_q8_v172",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-500M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-500M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-500M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "smolvlm2_500m_q8_v172",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-500M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-500M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-500M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "smolvlm2_256m_q8_v172",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-256M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-256M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-256M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "smolvlm2_256m_q8_v172",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-256M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-256M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-256M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "smolvlm2_256m_q8_v172",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-256M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-256M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-256M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q8_v172",
+  "id": "8B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q8_v172",
+  "id": "8B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q8_v172",
+  "id": "8B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q8_v172",
+  "id": "8B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q8_v172",
+  "id": "8B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q8_v172",
+  "id": "8B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.172",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_172b"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q8_v173",
+  "id": "4B",
+  "bench": "train",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_v173",
+  "id": "2B",
+  "bench": "train",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q8_v173",
+  "id": "4B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q8_v173",
+  "id": "4B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q8_v173",
+  "id": "4B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_v173",
+  "id": "2B",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_v173",
+  "id": "2B",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_v173",
+  "id": "2B",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "lora_v173",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 2,
+  "name": "LoRA adapters (training job, no model)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "bash tools/assistant_bench/lora/pipeline.sh data teacher data smoke final gguf",
+   "LORA_ROOT": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters_v173",
+   "LORA_SWEEP_ARGS": "--best 5e-05,2 -- --targets language"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_lora_v173",
+  "id": "2B-LoRA",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "Q8_0 GGUF (llama.cpp) + LoRA adapter (text layers), LoRA on the decisions, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters_v173/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.173 and of the training bench (cases_train.json: 508 requests in 6 languages on projects of their own; expected probabilities of the teachers: Qwen3-VL-4B Q8_0 / 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on the layers of the language model only (as llama.cpp applies it), lr 5e-05, 2 passes, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_q8_v173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_lora_v173",
+  "id": "2B-LoRA",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "Q8_0 GGUF (llama.cpp) + LoRA adapter (text layers), LoRA on the decisions, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters_v173/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.173 and of the training bench (cases_train.json: 508 requests in 6 languages on projects of their own; expected probabilities of the teachers: Qwen3-VL-4B Q8_0 / 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on the layers of the language model only (as llama.cpp applies it), lr 5e-05, 2 passes, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_q8_v173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q8_lora_v173",
+  "id": "2B-LoRA",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "Q8_0 GGUF (llama.cpp) + LoRA adapter (text layers), LoRA on the decisions, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters_v173/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.173 and of the training bench (cases_train.json: 508 requests in 6 languages on projects of their own; expected probabilities of the teachers: Qwen3-VL-4B Q8_0 / 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on the layers of the language model only (as llama.cpp applies it), lr 5e-05, 2 passes, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_q8_v173"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q4km_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q4km_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q4km_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q4km_v173",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q4km_v173",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q4km_v173",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-2B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q4km_v173",
+  "id": "8B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q4km_v173",
+  "id": "8B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q4km_v173",
+  "id": "8B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q8_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q8_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q8_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q4_0_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q4_0_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e4b_q4_0_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E4B-it-GGUF -Dtde.assistantGguf=gemma-4-E4B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E4B-it-BF16.gguf",
+  "name": "Gemma 4 E4B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q8_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q8_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q8_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q4km_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q4km_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_4b_q4km_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-4B-GGUF -Dtde.assistantGguf=Qwen3.5-4B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-4B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q4km_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q4km_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q4km_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q8_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q8_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q8_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q8_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q4_0_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q4_0_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "gemma4e2b_q4_0_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/gemma-4-E2B-it-GGUF -Dtde.assistantGguf=gemma-4-E2B-it-Q4_0.gguf -Dtde.assistantMmproj=mmproj-gemma-4-E2B-it-BF16.gguf",
+  "name": "Gemma 4 E2B-it",
+  "precision": "Q4_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q8_v173",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q8_v173",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q8_v173",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q4km_v173",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q4km_v173",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_2b_q4km_v173",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-2B-GGUF -Dtde.assistantGguf=Qwen3.5-2B-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-2B",
+  "precision": "Q4_K_M GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_08b_q8_v173",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-0.8B-GGUF -Dtde.assistantGguf=Qwen3.5-0.8B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-0.8B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_08b_q8_v173",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-0.8B-GGUF -Dtde.assistantGguf=Qwen3.5-0.8B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-0.8B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_08b_q8_v173",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-0.8B-GGUF -Dtde.assistantGguf=Qwen3.5-0.8B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-0.8B",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "bonsai27b_q2_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Ternary-Bonsai-2.5-27B-GGUF -Dtde.assistantGguf=Ternary-Bonsai-2.5-27B-Q2_0.gguf -Dtde.assistantMmproj=Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf",
+  "name": "Ternary Bonsai 2.5 27B",
+  "precision": "Q2_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "bonsai27b_q2_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Ternary-Bonsai-2.5-27B-GGUF -Dtde.assistantGguf=Ternary-Bonsai-2.5-27B-Q2_0.gguf -Dtde.assistantMmproj=Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf",
+  "name": "Ternary Bonsai 2.5 27B",
+  "precision": "Q2_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "bonsai27b_q2_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Ternary-Bonsai-2.5-27B-GGUF -Dtde.assistantGguf=Ternary-Bonsai-2.5-27B-Q2_0.gguf -Dtde.assistantMmproj=Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf",
+  "name": "Ternary Bonsai 2.5 27B",
+  "precision": "Q2_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q2_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q2_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl4b_q2_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-4B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-4B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q2_v173",
+  "id": "4B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q2_v173",
+  "id": "4B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q2_v173",
+  "id": "4B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-8B-Instruct-GGUF-Q2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "UD-Q2_K_XL GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "smolvlm2_2b_q8_v173",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-2.2B-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-2.2B-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-2.2B-Instruct-f16.gguf",
+  "name": "SmolVLM2-2.2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q4km_lora_v173",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-2B-Instruct-GGUF -Dtde.assistantGguf=Qwen3VL-2B-Instruct-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-Qwen3VL-2B-Instruct-F16.gguf",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "Q4_K_M GGUF (llama.cpp) + LoRA adapter (text layers), LoRA on the decisions, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters_v173/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.173 and of the training bench (cases_train.json: 508 requests in 6 languages on projects of their own; expected probabilities of the teachers: Qwen3-VL-4B Q8_0 / 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on the layers of the language model only (as llama.cpp applies it), lr 5e-05, 2 passes, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_q4km_v173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q4km_lora_v173",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-2B-Instruct-GGUF -Dtde.assistantGguf=Qwen3VL-2B-Instruct-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-Qwen3VL-2B-Instruct-F16.gguf",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "Q4_K_M GGUF (llama.cpp) + LoRA adapter (text layers), LoRA on the decisions, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters_v173/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.173 and of the training bench (cases_train.json: 508 requests in 6 languages on projects of their own; expected probabilities of the teachers: Qwen3-VL-4B Q8_0 / 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on the layers of the language model only (as llama.cpp applies it), lr 5e-05, 2 passes, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_q4km_v173"
+  }
+ },
+ {
+  "tag": "qwen3vl2b_q4km_lora_v173",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantLoraMode=decide -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3-VL-2B-Instruct-GGUF -Dtde.assistantGguf=Qwen3VL-2B-Instruct-Q4_K_M.gguf -Dtde.assistantMmproj=mmproj-Qwen3VL-2B-Instruct-F16.gguf",
+  "name": "Qwen3-VL-2B-Instruct + LoRA",
+  "precision": "Q4_K_M GGUF (llama.cpp) + LoRA adapter (text layers), LoRA on the decisions, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173",
+   "REAL_LORA_FOLDS": "/home/etienne/DEVTEST/3Denlive/assistant_train_data/adapters_v173/final/cases.json"
+  },
+  "lora": {
+   "mode": "decide",
+   "adapter": "the closed decisions of the real benches 2.0.148 to 2.0.173 and of the training bench (cases_train.json: 508 requests in 6 languages on projects of their own; expected probabilities of the teachers: Qwen3-VL-4B Q8_0 / 4 bits / bf16, Gemma 4 E4B, Bonsai 2.5 27B, Qwen3-VL-8B 4 bits; the states of the small models scored by Qwen3-VL-4B 4 bits), r 16 on the layers of the language model only (as llama.cpp applies it), lr 5e-05, 2 passes, warm-up 50 %; a case of the plans with the adapter trained without its fold",
+   "base": "qwen3vl2b_q4km_v173"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q8_v173",
+  "id": "8B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q8_v173",
+  "id": "8B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen35_9b_q8_v173",
+  "id": "8B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Qwen3.5-9B-GGUF -Dtde.assistantGguf=Qwen3.5-9B-Q8_0.gguf -Dtde.assistantMmproj=mmproj-F16.gguf",
+  "name": "Qwen3.5-9B",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q8_v173",
+  "id": "8B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q8_v173",
+  "id": "8B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "qwen3vl8b_q8_v173",
+  "id": "8B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2",
+  "name": "Qwen3-VL-8B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), two cards, 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "smolvlm2_2b_q8_v173",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-2.2B-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-2.2B-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-2.2B-Instruct-f16.gguf",
+  "name": "SmolVLM2-2.2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "smolvlm2_2b_q8_v173",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-2.2B-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-2.2B-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-2.2B-Instruct-f16.gguf",
+  "name": "SmolVLM2-2.2B-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "smolvlm2_500m_q8_v173",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-500M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-500M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-500M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "smolvlm2_500m_q8_v173",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-500M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-500M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-500M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "smolvlm2_500m_q8_v173",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-500M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-500M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-500M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "smolvlm2_256m_q8_v173",
+  "id": "2B-4bit",
+  "bench": "plans",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-256M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-256M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-256M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "smolvlm2_256m_q8_v173",
+  "id": "2B-4bit",
+  "bench": "heldout",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-256M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-256M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-256M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "smolvlm2_256m_q8_v173",
+  "id": "2B-4bit",
+  "bench": "help",
+  "gpus": 1,
+  "opts": "-Dtde.assistantModelDir=/home/etienne/3Denlive/Models/SmolVLM2-256M-Video-Instruct-GGUF -Dtde.assistantGguf=SmolVLM2-256M-Video-Instruct-Q8_0.gguf -Dtde.assistantMmproj=mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf",
+  "name": "SmolVLM2-256M-Video-Instruct",
+  "precision": "Q8_0 GGUF (llama.cpp), 2.0.173",
+  "env": {
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  }
+ },
+ {
+  "tag": "molmo3_4b_bf16_v173",
+  "id": "4B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Molmo3-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_tv",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  },
+  "name": "Molmo3-4B",
+  "precision": "bf16, 2.0.173"
+ },
+ {
+  "tag": "molmo3_4b_bf16_v173",
+  "id": "4B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Molmo3-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_tv",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  },
+  "name": "Molmo3-4B",
+  "precision": "bf16, 2.0.173"
+ },
+ {
+  "tag": "molmo3_4b_bf16_v173",
+  "id": "4B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Molmo3-4B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib_tv",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  },
+  "name": "Molmo3-4B",
+  "precision": "bf16, 2.0.173"
+ },
+ {
+  "tag": "olala_bf16_v173",
+  "id": "8B",
+  "bench": "plans",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Olala-v1.0-mini-7A1B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  },
+  "name": "Olala 1.0 mini",
+  "precision": "bf16, 2.0.173",
+  "retired": "retired by hand: 4 times slower than Qwen3-VL-4B on two cards, plans 34 / 109 (31 %) on 2.0.173"
+ },
+ {
+  "tag": "olala_bf16_v173",
+  "id": "8B",
+  "bench": "heldout",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Olala-v1.0-mini-7A1B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  },
+  "name": "Olala 1.0 mini",
+  "precision": "bf16, 2.0.173",
+  "retired": "retired by hand: 4 times slower than Qwen3-VL-4B on two cards, plans 34 / 109 (31 %) on 2.0.173"
+ },
+ {
+  "tag": "olala_bf16_v173",
+  "id": "8B",
+  "bench": "help",
+  "gpus": 2,
+  "opts": "-Dtde.assistantGpus=2 -Dtde.assistantFull=on -Dtde.assistantModelDir=/home/etienne/3Denlive/Models/Olala-v1.0-mini-7A1B",
+  "env": {
+   "PYTHONPATH": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/real/world/pylib",
+   "REAL_BUILD": "/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_real_173"
+  },
+  "name": "Olala 1.0 mini",
+  "precision": "bf16, 2.0.173",
+  "retired": "retired by hand: 4 times slower than Qwen3-VL-4B on two cards, plans 34 / 109 (31 %) on 2.0.173"
+ },
+ {
+  "tag": "vram_v178",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 2,
+  "report": false,
+  "name": "GPU memory of the models served by llama.cpp (no bench)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "python3 tools/assistant_bench/real/measure_vram.py"
+  }
+ },
+ {
+  "tag": "tuto_v180_plans",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "Tutorial videos of the AI assistant, plans bench (Qwen3-VL-4B Q8_0, no evaluation)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "env -u CUDA_VISIBLE_DEVICES REAL_TUTO=1 REAL_NO_BUILD=1 REAL_BUILD=/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_tuto REAL_OUT=/home/etienne/DEVTEST/3Denlive/log/tutos/plans REAL_TAG=tuto REAL_JAVA_OPTS= tools/assistant_bench/run_real_bench.sh 4B plans; python3 tools/assistant_bench/tutos/make_pages.py"
+  }
+ },
+ {
+  "tag": "tuto_v180_heldout",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "Tutorial videos of the AI assistant, heldout bench (Qwen3-VL-4B Q8_0, no evaluation)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "env -u CUDA_VISIBLE_DEVICES REAL_TUTO=1 REAL_NO_BUILD=1 REAL_BUILD=/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_tuto REAL_OUT=/home/etienne/DEVTEST/3Denlive/log/tutos/heldout REAL_TAG=tuto REAL_JAVA_OPTS= tools/assistant_bench/run_real_bench.sh 4B heldout; python3 tools/assistant_bench/tutos/make_pages.py"
+  }
+ },
+ {
+  "tag": "tuto_v180_help",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "Tutorial videos of the AI assistant, help bench (Qwen3-VL-4B Q8_0, no evaluation)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "env -u CUDA_VISIBLE_DEVICES REAL_TUTO=1 REAL_NO_BUILD=1 REAL_BUILD=/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_tuto REAL_OUT=/home/etienne/DEVTEST/3Denlive/log/tutos/help REAL_TAG=tuto REAL_JAVA_OPTS= tools/assistant_bench/run_real_bench.sh 4B help; python3 tools/assistant_bench/tutos/make_pages.py"
+  }
+ },
+ {
+  "tag": "tuto_v181_plans",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "Tutorial videos of the AI assistant, plans bench (Qwen3-VL-4B Q8_0, no evaluation)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "env -u CUDA_VISIBLE_DEVICES REAL_TUTO=1 REAL_NO_BUILD=1 REAL_BUILD=/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_tuto REAL_OUT=/home/etienne/DEVTEST/3Denlive/log/tutos/plans REAL_TAG=tuto REAL_JAVA_OPTS= tools/assistant_bench/run_real_bench.sh 4B plans; python3 tools/assistant_bench/tutos/make_pages.py"
+  }
+ },
+ {
+  "tag": "tuto_v181_heldout",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "Tutorial videos of the AI assistant, heldout bench (Qwen3-VL-4B Q8_0, no evaluation)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "env -u CUDA_VISIBLE_DEVICES REAL_TUTO=1 REAL_NO_BUILD=1 REAL_BUILD=/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_tuto REAL_OUT=/home/etienne/DEVTEST/3Denlive/log/tutos/heldout REAL_TAG=tuto REAL_JAVA_OPTS= tools/assistant_bench/run_real_bench.sh 4B heldout; python3 tools/assistant_bench/tutos/make_pages.py"
+  }
+ },
+ {
+  "tag": "tuto_v181_help",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "Tutorial videos of the AI assistant, help bench (Qwen3-VL-4B Q8_0, no evaluation)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "env -u CUDA_VISIBLE_DEVICES REAL_TUTO=1 REAL_NO_BUILD=1 REAL_BUILD=/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_tuto REAL_OUT=/home/etienne/DEVTEST/3Denlive/log/tutos/help REAL_TAG=tuto REAL_JAVA_OPTS= tools/assistant_bench/run_real_bench.sh 4B help; python3 tools/assistant_bench/tutos/make_pages.py"
+  }
+ },
+ {
+  "tag": "tuto_v181_steps",
+  "id": "cmd",
+  "bench": "cmd",
+  "gpus": 1,
+  "report": false,
+  "name": "Step by step tutorial videos of the AI assistant (tutos.json, then the help questions on f7; Qwen3-VL-4B Q8_0, no evaluation)",
+  "precision": "job",
+  "env": {
+   "REAL_CMD": "env -u CUDA_VISIBLE_DEVICES REAL_TUTO=1 REAL_NO_BUILD=1 REAL_BUILD=/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_tuto REAL_TAG=tuto REAL_JAVA_OPTS= REAL_OUT=/home/etienne/DEVTEST/3Denlive/log/tutos/tutos tools/assistant_bench/run_real_bench.sh 4B tutos; env -u CUDA_VISIBLE_DEVICES REAL_TUTO=1 REAL_NO_BUILD=1 REAL_BUILD=/home/etienne/DEVTEST/3Denlive/tools/assistant_bench/build_tuto REAL_TAG=tuto REAL_JAVA_OPTS= REAL_OUT=/home/etienne/DEVTEST/3Denlive/log/tutos/help tools/assistant_bench/run_real_bench.sh 4B help; python3 tools/assistant_bench/tutos/make_pages.py"
+  }
  }
 ]

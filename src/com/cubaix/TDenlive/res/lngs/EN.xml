@@ -69,13 +69,13 @@
 	<entry label="VideoBuffer">Images prepared ahead per video</entry>
 	<entry label="AssistantModel">AI assistant model</entry>
 	<entry label="AssistantAuto">Automatic (suited to this machine)</entry>
-	<entry label="AssistantModelItem">%MODEL% (GPU %GPU%, %STATE%)</entry>
+	<entry label="AssistantModelItem">%MODEL% — needs %GPU% GB of graphics memory (VRAM) — %STATE%</entry>
 	<entry label="AssistantAdvised">(advised here)</entry>
 	<entry label="AssistantGpus">Graphics cards of the AI assistant</entry>
 	<entry label="AssistantGpusAll">All the cards (%N%)</entry>
 	<entry label="AssistantGpusOne">One card</entry>
 	<entry label="AssistantInstalled">installed</entry>
-	<entry label="AssistantToDownload">%SIZE% to download</entry>
+	<entry label="AssistantToDownload">%SIZE% GB to download</entry>
 	<entry label="WorkMode">Work configuration</entry>
 	<entry label="FullScreenMode">Presentation configuration</entry>
 	<entry label="RenderMode">Final rendering configuration</entry>
@@ -526,6 +526,9 @@
 </EntrySet>
 <EntrySet label="Monitor">AnamorphW
 	<entry label="Fast">Fast</entry>
+	<entry label="Fps15">15 fps</entry>
+	<entry label="FpsOutput">Output (%FPS% fps)</entry>
+	<entry label="FpsOriginal">Original of the videos</entry>
 	<entry label="Quality">Quality</entry>
 	<entry label="SnapshotEmpty">No image at this position.</entry>
 	<entry label="SnapshotError">The view could not be captured:</entry>
@@ -582,6 +585,7 @@
 	<entry label="AnaMixer">Anaglyph mixer</entry>
 	<entry label="Stereo">Stereo</entry>
 	<entry label="Align">Alignment</entry>
+	<entry label="ViewTimeShift">Left / right time shift</entry>
 	<entry label="Depthmap">2D+depthmap-&gt;stereo</entry>
 	<entry label="DepthmapStereo">Stereo+depthmap-&gt;stereo</entry>
 	<entry label="Scene3D">2D-&gt;3D scene</entry>
@@ -616,6 +620,8 @@
 	<entry label="Shapes">Shapes</entry>
 	<entry label="OneDepthmap">This clip already has a depth map processor (only one per clip, always first).</entry>
 	<entry label="OneSpeed">This clip already has a speed processor (only one per clip).</entry>
+	<entry label="OneViewTimeShift">This clip already has a left / right time shift (only one per clip).</entry>
+	<entry label="SelectAVideoClipShift">The time shift of the views works on a video: please select a clip of a video</entry>
 	<entry label="TrackMixer">Multi-track mixer</entry>
 	<entry label="OneTrackMixer">This clip already has a multi-track mixer (only one per clip).</entry>
 	<entry label="SelectAVideoOrSoundClip">The speed works on a video or a sound: please select a clip of a video or a sound</entry>
@@ -1326,6 +1332,44 @@
 	<entry label="SceneLoading">Loading the 3D scene model...</entry>
 	<entry label="SceneComputing">Making the 3D scene</entry>
 	<entry label="DownloadingSceneModel">Downloading the 3D scene model:</entry>
+	<entry label="KindObject">3D object</entry>
+	<entry label="ObjectTitle">AI 3D object from a photo</entry>
+	<entry label="ObjectIntro">Turns the object of a photo into a 3D object of the 3D modeler.</entry>
+	<entry label="GenObjectDesc">FLiTo (Apple) removes the background of the photo, then generates the whole object in 3D, its hidden sides included, as a coloured mesh. The object opens in the 3D modeler: turn it, resize it, add other shapes or a text, then Save adds the 3D model to the media list, in stereo like any 3D model.</entry>
+	<entry label="ObjectModel">Model:</entry>
+	<entry label="ObjectModel1Step">FLiTo 1 step</entry>
+	<entry label="ObjectModel1StepNote">The fastest: about a second per object on a recent GPU.</entry>
+	<entry label="ObjectModel4Steps">FLiTo 4 steps</entry>
+	<entry label="ObjectModel4StepsNote">4 steps: a little slower, sometimes finer.</entry>
+	<entry label="ObjectModelTeacher">LiTo teacher (25 steps)</entry>
+	<entry label="ObjectModelTeacherNote">The highest quality, about 25 times slower than FLiTo 1 step.</entry>
+	<entry label="ObjectOnGpu">Runs on the GPU (about %GB% GB).</entry>
+	<entry label="ObjectGpuLow">Not enough free GPU memory (about %GB% GB needed): close the other applications using the GPU.</entry>
+	<entry label="ObjectImage">Photo of the object:</entry>
+	<entry label="ObjectKeepBackground">The whole photo is the object (keep its background)</entry>
+	<entry label="ObjectKeepBackgroundTip">Without it, the background is removed and the main object of the photo is kept. A photo with transparency keeps its own outline.</entry>
+	<entry label="ObjectNote">Best with one object, seen whole, on a simple background. What the photo does not show (the back) is invented.</entry>
+	<entry label="ObjectInstall">First use: FLiTo and its environment are installed (pixi, its code, PyTorch, extensions compiled for this graphics card: from a few minutes to about half an hour), then about %GB% GB in all, into the Models folder of 3Denlive.</entry>
+	<entry label="ObjectLicence">Licences: code of FLiTo Apple sample code licence; FLiTo weights Apple Machine Learning Research Model licence (research only); background remover BRIA RMBG-2.0 CC-BY-NC-4.0 (non-commercial use only); DINOv2 Apache-2.0.</entry>
+	<entry label="ObjectNoImage">Choose the photo of the object to turn into 3D.</entry>
+	<entry label="ObjectPrompt">3D object of %NAME%</entry>
+	<entry label="ObjectSuffix">3D object</entry>
+	<entry label="ObjectError">The 3D object could not be made.</entry>
+	<entry label="ObjectErrorOom">Not enough GPU memory for the 3D object: close the other applications using the GPU.</entry>
+	<entry label="ObjectLoading">Loading FLiTo (the first time, it also downloads its small models)</entry>
+	<entry label="ObjectPreparing">Removing the background of the photo</entry>
+	<entry label="ObjectComputing">Generating the 3D object</entry>
+	<entry label="ObjectMeshing">Making the mesh of the object</entry>
+	<entry label="DownloadingObjectModel">Downloading the FLiTo model:</entry>
+	<entry label="ObjectDownloadingPixi">Downloading pixi:</entry>
+	<entry label="ObjectInstallingCode">Installing the code of FLiTo</entry>
+	<entry label="ObjectInstallingEnv">Installing the environment of FLiTo (PyTorch, CUDA)</entry>
+	<entry label="ObjectBuilding">Building the extensions of FLiTo</entry>
+	<entry label="ObjectNoGit">git is needed to install FLiTo: install git, then try again.</entry>
+	<entry label="ObjectNoAppleSilicon">FLiTo runs only on Macs with Apple Silicon.</entry>
+	<entry label="ObjectMacOld">FLiTo needs macOS 14 or later.</entry>
+	<entry label="ObjectLinuxMacOnly">FLiTo runs only on Linux with an NVIDIA graphics card, and on Macs with Apple Silicon.</entry>
+	<entry label="ObjectNeedsNvidia">FLiTo needs an NVIDIA graphics card with a driver of version 570 or later (CUDA 12.8).</entry>
 	<entry label="SceneViewTitle">3D scene: %NAME%</entry>
 	<entry label="SceneBaseline">Camera spacing:</entry>
 	<entry label="SceneBaselineTip">Distance between the two cameras: the larger, the stronger the depth (about 1/30 of the distance of the nearest objects is comfortable)</entry>
@@ -1834,6 +1878,15 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="FitToMedia">Fit the end of the clip to the end of the media</entry>
 	<entry label="KeepPitch">Keep the pitch of the sound</entry>
 </EntrySet>
+<EntrySet label="ViewTimeShift">
+	<entry label="View">Shifted view</entry>
+	<entry label="View_Right">Right view</entry>
+	<entry label="View_Left">Left view</entry>
+	<entry label="View_Both">Both views (50 / 50)</entry>
+	<entry label="Shift">Shift (right − left)</entry>
+	<entry label="ShiftLetter">S</entry>
+	<entry label="Frames">= %N% frames of the video (%FPS% frames/s)</entry>
+</EntrySet>
 <EntrySet label="Curves">
 	<entry label="preset">Preset</entry>
 	<entry label="preset_None">None</entry>
@@ -2191,6 +2244,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="WorkRes">Preview resolution (lower is faster)</entry>
 	<entry label="WorkHdr">Color depth of the preview (HDR is more precise but slower)</entry>
 	<entry label="FastMode">Preview computation: fast or full quality</entry>
+	<entry label="MonitorFps">Images per second of the monitor: 15 (light, by default), the rate of the output (the work copies of the videos at that rate), or that of each original video (the most faithful, the heaviest). The work copies at another rate are made in the background, those already made are kept</entry>
 	<entry label="Glasses">Stereo view mode (anaglyph glasses, side by side, interlaced...)</entry>
 	<entry label="Grid">Show a grid over the preview</entry>
 	<entry label="EdgesOff">Show the edges (helps to check the left / right alignment)</entry>
@@ -2260,6 +2314,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 
 	<entry label="ProcLib">Click a processor to add it to the selected clip (the arrow or a double click opens a folder)</entry>
 	<entry label="ProcLib_StereoAligner">Align the left and right views (position, size, rotation)</entry>
+	<entry label="ProcLib_ViewTimeShift">Play the left and right views at different times of the video (1 frame to 1 second, with key frames): corrects a pair of cameras out of sync, or gives the lateral movements of a 2D video a relief</entry>
 	<entry label="ProcLib_ColorAdapter">Adapt the reds and cyans to reduce the ghosting of anaglyphs</entry>
 	<entry label="DepthShow">Show the depth map on the monitor instead of the result (not in the rendering)</entry>
 	<entry label="DepthShowHoles">Leave the holes of the conversion transparent, without any filling (interpolation or AI), on the monitor and in the final rendering</entry>
@@ -2271,6 +2326,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="InpaintState">State of the precomputation of the AI hole filling of this clip. Click: the progress window (interrupt / resume the computation), also after it was closed.</entry>
 	<entry label="ProcLib_Depthmap">Build a stereo pair from a 2D image and its depth map</entry>
 	<entry label="ProcLib_DepthmapStereo">Change the depth of a stereo pair with a depth map</entry>
+	<entry label="ProcLib_Scene3D">Turn a 2D image or video into a 3D scene (artificial intelligence), seen by two virtual cameras: depth, screen plane and viewpoint adjustable, holes filled</entry>
 	<entry label="ProcLib_HueSaturation">Change the hue, saturation and brightness</entry>
 	<entry label="ProcLib_BrightnessContrast">Change the brightness, contrast and gamma</entry>
 	<entry label="ProcLib_LensCorrection">Correct the lens distortion (ffmpeg K1 K2 coefficients)</entry>
@@ -2280,12 +2336,16 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="ProcLib_Chromakey">Make a background color transparent (green screen)</entry>
 	<entry label="ProcLib_Framing">Add a decorative frame over the image</entry>
 	<entry label="ProcLib_Volume">Change the volume and the left / right balance of the sound</entry>
+	<entry label="ProcLib_TrackMixer">Mix the audio tracks of a media with several sound streams (languages, tracks separated by the AI remix): a volume per track, with key frames</entry>
 	<entry label="ProcLib_Scripter">Process the images with a BeanShell script</entry>
 	<entry label="ProcLib_Subtitles">Show the subtitles of a .srt or .vtt file over the clip</entry>
 	<entry label="ProcLib_Speed">Speed up or slow down the clip, with key frames (the duration of the clip follows; the pitch of the sound changes with the speed)</entry>
 	<entry label="Speed">Play speed of the clip at the key (logarithmic: center = 100%, right = faster, left = slow motion). The clip keeps the same end in its media: its duration follows the speed</entry>
 	<entry label="SpeedPercent">Speed in % (10 to 800), Enter to apply</entry>
 	<entry label="SpeedFitToMedia">Change the duration of the clip so that it ends at the end of its video or sound, at the current speeds</entry>
+	<entry label="ViewTimeShift_shift">Time of the right view minus that of the left one (logarithmic: from 1 frame of the video at the first step to 1 second at the end; middle = no shift, to the right: the right view shows a later image, to the left: the left view does). Applied by whole frames: the monitor by images of its work copy (15 per second by default, list of the images per second of the monitor), the final rendering by frames of the video</entry>
+	<entry label="ViewTimeShiftMs">The shift typed in milliseconds (-1000 to 1000): positive, the right view shows a later image than the left one</entry>
+	<entry label="ViewTimeShiftView">The view taken away from the time of the clip and of its sound: the right one, the left one, or both by half (50 / 50: each view half of the shift, the sound in the middle)</entry>
 	<entry label="SpeedKeepPitch">Change the speed of the sound without changing its pitch (time stretching). Unchecked: the sound is played faster or slower, as a tape (higher when faster)</entry>
 	<entry label="SubtitlesAdd">Choose the subtitles file of the clip (SubRip .srt or WebVTT .vtt), timed from the start of the video</entry>
 
@@ -2299,7 +2359,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 
 	<entry label="RenderDir">Folder where the rendered videos and the saved views are written</entry>
 	<entry label="VideoBuffer">Number of images of each video decoded ahead during the play; the clips about to start are prepared as long before (at 15 images per second). More: a steadier play on a fast machine. Fewer: less decoding competing with the computation of the montage on a slow one. 3 by default.</entry>
-	<entry label="AssistantModel">Model of the AI assistant (chat field at the bottom right of the window). Automatic: the model advised for this machine, the best measured that fits in the free memory of its graphics card (marked "advised here"; the 4-bit versions, NVIDIA only, fit in smaller cards for a small loss), else the 2B on the processor (slow). A larger model understands better and makes fewer mistakes, but is slower and needs more memory; a model chosen without enough GPU memory may be very slow or fail. Applied at the next request.</entry>
+	<entry label="AssistantModel">Model of the AI assistant (chat field at the bottom right of the window). Three models are offered, each with the graphics memory (VRAM) it needs: Qwen3-VL-4B-Instruct Q8_0 (7 GB, the best), Gemma 4 E4B-it Q4_0 (5 GB), Qwen3-VL-2B-Instruct + LoRA Q4_K_M (4 GB: the 2B with an adapter trained on the decisions of 3Denlive, delivered with the application). Automatic: the best one that fits in the free memory of the graphics card of this machine (marked "advised here"), else the 2B + LoRA on the processor (slow). Served by llama.cpp, installed with the first model. A model chosen without enough graphics memory may be very slow or fail. Applied at the next request.</entry>
 	<entry label="AssistantGpus">Graphics cards used by the AI assistant when the machine has several NVIDIA cards. All: the model is spread over them when it does not fit in one. One: only the card with the most free memory (as on most machines; the model may then run on the processor if it does not fit). Applied at the next request.</entry>
 	<entry label="ModeRes">Processing resolution of this mode</entry>
 	<entry label="ModeHdr">Color depth of this mode (HDR is more precise but slower)</entry>
@@ -2319,8 +2379,8 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="RenderStop">Stop the rendering in progress</entry>
 	<entry label="RenderDone">Stop the rendering and close this window</entry>
 
-	<entry label="OpenX">Image or video with the right view on the left and the left view on the right</entry>
-	<entry label="OpenP">Image or video with the left view on the left and the right view on the right (MPO files too)</entry>
+	<entry label="OpenX">Image or video with the right view on the left and the left view on the right (a JPS file: the layout written in it)</entry>
+	<entry label="OpenP">Image or video with the left view on the left and the right view on the right (MPO files too; a JPS file: the layout written in it)</entry>
 	<entry label="OpenLR">Two separate files: first the left view, then the right view</entry>
 	<entry label="OpenFlat">2D image or video, used for both eyes</entry>
 	<entry label="OpenAnaglyph">Anaglyph (one file): each view keeps the color layers of its filter (red / cyan: red on the left, green and blue on the right); the anaglyph mode of the same colors gives back the original image</entry>
@@ -2404,6 +2464,8 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="ChromaTolerance">Color distance still made transparent</entry>
 	<entry label="ChromaBevel">Softness of the edges of the transparent areas</entry>
 	<entry label="AdaptRed">Strength of the adaptation of the reds</entry>
+	<entry label="AdaptRedPreset">Color the reds of the anaglyph take (brown, orange, gray...): bright reds seen by one eye only become a color both eyes see</entry>
+	<entry label="AdaptCyanPreset">Color the cyans of the anaglyph take</entry>
 	<entry label="AdaptCyan">Strength of the adaptation of the cyans</entry>
 	<entry label="Gain">Volume of the sound (100% = unchanged)</entry>
 	<entry label="Pan">Balance between the left and right speakers</entry>
@@ -2531,6 +2593,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Depth">Depth maps</entry>
 	<entry label="Fill">Filling of the holes</entry>
 	<entry label="Scene">3D scenes</entry>
+	<entry label="Object">3D objects (photo)</entry>
 	<entry label="Video">AI video</entry>
 	<entry label="Music">AI music</entry>
 	<entry label="Sfx">Sound effects</entry>
@@ -2673,6 +2736,33 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Progressive">Progressive</entry>
 	<entry label="Interlaced">Interlaced</entry>
 </EntrySet>
+<EntrySet label="Jps">
+	<entry label="Group">JPS stereo</entry>
+	<entry label="Descriptor">Stereoscopic descriptor</entry>
+	<entry label="DescriptorFound">read from the file</entry>
+	<entry label="DescriptorDefault">absent: default of the format (side by side, right view on the left)</entry>
+	<entry label="Layout">Layout</entry>
+	<entry label="Layout_mono">2D image (monoscopic)</entry>
+	<entry label="Layout_interleaved">Interleaved lines</entry>
+	<entry label="Layout_sbs">Side by side</entry>
+	<entry label="Layout_ou">Over / under</entry>
+	<entry label="Layout_anaglyph">Anaglyph</entry>
+	<entry label="Order">Views</entry>
+	<entry label="LeftFirst">left view first (on the left / on top)</entry>
+	<entry label="RightFirst">right view first (on the left / on top)</entry>
+	<entry label="RedLeft">red for the left eye</entry>
+	<entry label="RedRight">red for the right eye</entry>
+	<entry label="Squeezed">Squeezed views</entry>
+	<entry label="SqueezedNo">no</entry>
+	<entry label="SqueezedWidth">half width (stretched back)</entry>
+	<entry label="SqueezedHeight">half height (stretched back)</entry>
+	<entry label="Separation">Separation between the views</entry>
+	<entry label="Eye">Eye</entry>
+	<entry label="EyeBoth">both</entry>
+	<entry label="EyeLeft">left</entry>
+	<entry label="EyeRight">right</entry>
+	<entry label="Comment">Comment</entry>
+</EntrySet>
 <EntrySet label="Line">
 	<entry label="PropsTitle">Video time line</entry>
 	<entry label="PropsTitleAudio">Sound time line</entry>
@@ -2726,6 +2816,7 @@ Compute the depth maps of both views from the clip (artificial intelligence, Dep
 	<entry label="Downloading">Downloading the model of the assistant:</entry>
 	<entry label="Starting">Starting the assistant...</entry>
 	<entry label="LoadingAssistant">Loading the model of the assistant...</entry>
+	<entry label="InstallingEngine">Installing the engine of the model (llama.cpp)...</entry>
 	<entry label="AssistantReady">Assistant ready.</entry>
 	<entry label="Thinking">The assistant is thinking...</entry>
 	<entry label="ReadingDocs">Reading the documentation...</entry>

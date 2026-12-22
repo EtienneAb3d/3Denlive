@@ -33,6 +33,7 @@ public class HelpBench {
 		File aReport = new File(aArgs[3]);
 		String aFilter = aArgs.length > 4 ? ","+aArgs[4].toLowerCase()+"," : null;
 		String aTdeDir = System.getProperty("user.home")+File.separator+"3Denlive";
+		System.setProperty("tde.assistantBenchModels", "on");
 		Assistant.Choice aChoice = Assistant.choose(aTdeDir, aModelId);
 		if(aChoice == null || aChoice.model == null) {
 			System.err.println("No model "+aModelId+" here: "+(aChoice == null ? "?" : aChoice.reason));

@@ -29,6 +29,8 @@ public class MonitorControlGUI extends CompositePanel {
 	Combo processingRes = null;
 	Combo processingHdr = null;
 	Combo fastMode = null;
+	//Images per second of the monitor (TDConfig.monitorFps): 15, the output rate, the rate of the original videos
+	Combo monitorFps = null;
 	CLabel edgesView = null;
 	boolean edgesViewOn = false;
 	CLabel glasses = null;
@@ -47,7 +49,7 @@ public class MonitorControlGUI extends CompositePanel {
 		aTB.heightHint = tde.gui.h(25);
 		toolBar.setLayoutData(aTB);
 		tde.gui.applyColorFont(toolBar);
-		GridLayout aGL = new GridLayout(12, false);
+		GridLayout aGL = new GridLayout(13, false);
 		tde.gui.applyNoMargin(aGL);
 		toolBar.setLayout(aGL);
 		
@@ -173,6 +175,26 @@ public class MonitorControlGUI extends CompositePanel {
 			}
 		});
 		fastMode.select(tde.config.fastMode?0:1);
+
+		monitorFps = new Combo(toolBar, SWT.DROP_DOWN|SWT.READ_ONLY);
+		GridData aFpsGD = new GridData(GridData.HORIZONTAL_ALIGN_CENTER);
+		aFpsGD.heightHint = tde.gui.h(20);
+		monitorFps.setLayoutData(aFpsGD);
+		tde.gui.applyColorFont(monitorFps);
+		tde.gui.tip(monitorFps, "MonitorFps");
+		monitorFps.setItems(fpsItems());
+		aFpsGD.widthHint = tde.gui.comboW(monitorFps, 80);
+		monitorFps.select(Math.max(0, Math.min(2, tde.config.monitorFps)));
+		monitorFps.addSelectionListener(new SelectionListener() {
+			@Override
+			public void widgetSelected(SelectionEvent arg0) {
+				setMonitorFps(monitorFps.getSelectionIndex());
+			}
+			@Override
+			public void widgetDefaultSelected(SelectionEvent arg0) {
+				setMonitorFps(monitorFps.getSelectionIndex());
+			}
+		});
 		
 		glasses = new CLabel(toolBar,SWT.NONE);
 		glasses.setImage(tde.gui.imgsSwt.getIcon("glassesMulti.png"));
@@ -439,6 +461,33 @@ public class MonitorControlGUI extends CompositePanel {
 		toolBar.pack();
 	}
 	
+	/** The items of the images per second of the monitor: 15, the output rate, the rate of the original videos */
+	String[] fpsItems() {
+		java.text.DecimalFormat aDF = new java.text.DecimalFormat("0.###", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ROOT));
+		return new String[] {
+				tde.gui.lngs.get("Monitor.Fps15")
+				,tde.gui.lngs.get("Monitor.FpsOutput").replace("%FPS%", aDF.format(tde.config.outFps))
+				,tde.gui.lngs.get("Monitor.FpsOriginal")
+		};
+	}
+
+	/**
+	 * Images per second of the monitor (TDConfig.monitorFps): the work copies of the videos at that rate (made in the
+	 * background when missing, VideoReader.workResChanged(); those of another rate kept), the images computed while
+	 * playing at that rate (MonitorGUI.playFrameMS())
+	 */
+	public void setMonitorFps(int aMode) {
+		if(aMode < 0 || aMode == tde.config.monitorFps) {
+			return;
+		}
+		tde.config.monitorFps = aMode;
+		if(monitorFps != null && !monitorFps.isDisposed() && monitorFps.getSelectionIndex() != aMode) {
+			monitorFps.select(aMode);
+		}
+		com.cubaix.TDenlive.ffmpeg.VideoReader.workResChanged();
+		tde.gui.monitorGUI.redraw();
+	}
+
 	/**
 	 * HDR computation of the monitor on / off (work mode, as the HDR combo, and the mode of the monitor now)
 	 */

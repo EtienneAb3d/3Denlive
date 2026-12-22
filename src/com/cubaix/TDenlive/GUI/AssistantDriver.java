@@ -22,6 +22,8 @@ import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.widgets.ToolBar;
+import org.eclipse.swt.widgets.ToolItem;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Canvas;
@@ -1510,6 +1512,8 @@ public class AssistantDriver {
 			case "build_3d_model": return build3DModel(aStep);
 			case "edit_3d_model": return edit3DModel(aStep);
 			case "edit_3d_clip": return edit3DClip(aStep);
+			case "build_shapes": return buildShapes(aStep);
+			case "animate_shapes": return animateShapes(aStep);
 			case "go_to": return goTo(aStep);
 			case "delete_clip": return deleteClip(aStep);
 			case "undo": return undoRedo(aStep, true);
@@ -1714,7 +1718,14 @@ public class AssistantDriver {
 		}
 		else if(aO instanceof Combo || aO instanceof CCombo) {
 			Control aC = (Control)aO;
-			int i = ui(() -> indexOf(aO instanceof Combo ? ((Combo)aO).getItems() : ((CCombo)aO).getItems(), aItem));
+			int i = ui(() -> {
+				int k = indexOf(aO instanceof Combo ? ((Combo)aO).getItems() : ((CCombo)aO).getItems(), aItem);
+				//An item named by its value (the texts are translated: "Brown" = "Brun")
+				if(k < 0 && ((Control)aO).getData(com.cubaix.TDenlive.GUI.widgets.LabelCombo.VALUE_IDS) instanceof String[] aIds) {
+					k = indexOf(aIds, aItem);
+				}
+				return k;
+			});
 			if(i < 0) {
 				throw new StepException("no item \""+aItem+"\" in "+str(aStep, "id"));
 			}
@@ -2254,8 +2265,25 @@ public class AssistantDriver {
 		return null;
 	}
 
-	/** The path of aFile typed into "File name:" of the file chooser aChooser as the user (Enter opens it), then its closing waited for */
+	/** At most this many folders opened one by one to reach a file; farther: its path typed */
+	static final int NAVIGATE_MAX = 8;
+
+	/**
+	 * aFile chosen in the file chooser aChooser as a user does: the folders opened one by one in its table (".." to go
+	 * up, a double click on a folder to go down), the file clicked, then Open; when a folder is not found or the way is
+	 * too long, its path typed into "File name:" (Enter opens it); then its closing waited for
+	 */
 	void typeIntoChooser(Shell aChooser,File aFile) throws Exception {
+		if(navigateChooser(aChooser, aFile)) {
+			if(waitFor(() -> aChooser.isDisposed() ? Boolean.TRUE : null, 4000) != null) {
+				System.err.println("File chooser: "+aFile.getName()+" reached by its folders");
+				return;
+			}
+		}
+		System.err.println("File chooser: the path of "+aFile.getName()+" typed (its folders not reached)");
+		if(aChooser.isDisposed()) {
+			return;
+		}
 		Control aName = ui(() -> fileNameField(aChooser));
 		if(aName == null) {
 			throw new StepException("no field \"File name:\" in the file chooser (look)");
@@ -2264,6 +2292,132 @@ public class AssistantDriver {
 		if(waitFor(() -> aChooser.isDisposed() ? Boolean.TRUE : null, 4000) == null) {
 			throw new StepException("the file chooser is still open after the path was typed (look)");
 		}
+	}
+
+	/** The folders and the file opened / clicked in the table of the file chooser; false: not possible (its path typed) */
+	boolean navigateChooser(Shell aChooser,File aFile) throws Exception {
+		AppFileDialog aD = ui(() -> aChooser.isDisposed() || !(aChooser.getData(AppDialog.DIALOG_KEY) instanceof AppFileDialog)
+				? null : (AppFileDialog)aChooser.getData(AppDialog.DIALOG_KEY));
+		if(aD == null || aFile == null) {
+			return false;
+		}
+		File aTarget = aFile.getAbsoluteFile();
+		File aDir = aTarget.getParentFile();
+		File aCur = ui(() -> aD.current);
+		if(aDir == null || aCur == null || !aTarget.isFile()) {
+			return false;
+		}
+		//The way: up to the folder holding both, then down
+		java.util.List<File> aDown = new java.util.ArrayList<File>();
+		File aCommon = aDir;
+		while(aCommon != null && !isUnder(aCur, aCommon)) {
+			aDown.add(0, aCommon);
+			aCommon = aCommon.getParentFile();
+		}
+		if(aCommon == null) {
+			return false;
+		}
+		int aUps = 0;
+		for(File f = aCur;f != null && !f.equals(aCommon);f = f.getParentFile()) {
+			aUps++;
+		}
+		if(aUps+aDown.size() > NAVIGATE_MAX) {
+			return false;
+		}
+		for(int i = 0;i < aUps;i++) {
+			if(!openRow(aD, f -> "..".equals(f[1]))) {
+				return false;
+			}
+		}
+		for(File aF : aDown) {
+			if(!openRow(aD, f -> aF.equals(f[0]))) {
+				return false;
+			}
+		}
+		//The file clicked (its name in "File name:"), then Open
+		TableItem aI = ui(() -> rowOf(aD, f -> aTarget.equals(f[0])));
+		if(aI == null) {
+			return false;
+		}
+		if(!clickRow(aD.table, aI, false)) {
+			return false;
+		}
+		sleep(400);
+		Button aOk = ui(() -> aD.okB == null || aD.okB.isDisposed() || !aD.okB.isEnabled() ? null : aD.okB);
+		if(aOk == null) {
+			return false;
+		}
+		clickControl(aOk, false);
+		return true;
+	}
+
+	static boolean isUnder(File aF,File aDir) {
+		for(File f = aF;f != null;f = f.getParentFile()) {
+			if(f.equals(aDir)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The row of the table of the chooser whose {file, first text} matches (UI thread) */
+	static TableItem rowOf(AppFileDialog aD,java.util.function.Predicate<Object[]> aMatch) {
+		if(aD.table == null || aD.table.isDisposed()) {
+			return null;
+		}
+		for(TableItem aI : aD.table.getItems()) {
+			if(aI.getData() instanceof File && aMatch.test(new Object[] {((File)aI.getData()).getAbsoluteFile(), aI.getText(0)})) {
+				return aI;
+			}
+		}
+		return null;
+	}
+
+	/** A folder of the chooser opened by a double click on its row, the table filled again waited for */
+	boolean openRow(AppFileDialog aD,java.util.function.Predicate<Object[]> aMatch) throws Exception {
+		TableItem aI = ui(() -> rowOf(aD, aMatch));
+		if(aI == null) {
+			return false;
+		}
+		File aBefore = ui(() -> aD.current);
+		if(!clickRow(aD.table, aI, true)) {
+			return false;
+		}
+		boolean aMoved = waitFor(() -> aD.current != null && !aD.current.equals(aBefore) ? Boolean.TRUE : null, 3000) != null;
+		sleep(350);
+		return aMoved;
+	}
+
+	/** A click (aOpen: a double click) on a row of a table, as the user does */
+	boolean clickRow(Table aT,TableItem aI,boolean aOpen) throws Exception {
+		Rectangle aB = ui(() -> {
+			aT.showItem(aI);
+			return aI.getBounds();
+		});
+		int aX = aB.x+Math.min(aB.width/2, 40), aY = aB.y+aB.height/2;
+		pointTo(aT, aX, aY, aB);
+		press();
+		boolean aDone = uiFire(() -> {
+			aT.setSelection(aI);
+			Event aE = event(aT, aX, aY, 1, 1);
+			aE.item = aI;
+			aT.notifyListeners(SWT.MouseDown, aE);
+			aT.notifyListeners(SWT.Selection, aE);
+			aT.notifyListeners(SWT.MouseUp, aE);
+		});
+		if(aOpen && aDone) {
+			sleep(120);
+			press();
+			aDone = uiFire(() -> {
+				Event aE = event(aT, aX, aY, 1, 2);
+				aE.item = aI;
+				aT.notifyListeners(SWT.MouseDoubleClick, aE);
+				if(!aT.isDisposed()) {
+					aT.notifyListeners(SWT.DefaultSelection, aE);
+				}
+			});
+		}
+		return aDone;
 	}
 
 	/**
@@ -3367,6 +3521,526 @@ public class AssistantDriver {
 	 * Undo (aUndo) or redo the last changes as the user: the button of the main toolbar clicked "count" times (1
 	 * by default, at most 10); each change undone said by the help of the button (the change it undoes)
 	 */
+	//
+	// 2D shapes (a shapes clip): drawn in the window of the shapes clips, animated on the monitor in the keys of the
+	// processor "Shapes" of its clip, as the user does it (tools clicked, shapes dragged with the mouse)
+	//
+
+	/** The type of shape of a word (rectangle, circle, star, text...), -1 if unknown */
+	static int shapeType(String aName) {
+		if(aName == null || aName.trim().isEmpty()) {
+			return -1;
+		}
+		String aN = java.text.Normalizer.normalize(aName.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("[^a-z]", "");
+		//The names of the shapes in the other languages (the model writes the word of the user: "shape=Stern", h2 of the
+		//tutorials: no shape found, the task given to the executor)
+		if(aN.matches("etoile|stern|estrella|stella|estrela")) {
+			aN = "star";
+		}
+		else if(aN.matches("fleche|pfeil|flecha|freccia|seta")) {
+			aN = "arrow";
+		}
+		else if(aN.matches("cercle|kreis|circulo|cerchio")) {
+			aN = "circle";
+		}
+		else if(aN.matches("carre|rectangle|rechteck|quadrat|cuadrado|rectangulo|quadrato|rettangolo|quadrado|retangulo")) {
+			aN = "rect";
+		}
+		else if(aN.matches("triangle|dreieck|triangulo|triangolo")) {
+			aN = "triangle";
+		}
+		else if(aN.matches("ligne|linie|linea|linha")) {
+			aN = "line";
+		}
+		else if(aN.matches("text|titel|titre|texto|testo|titulo|titolo")) {
+			aN = "texte";
+		}
+		for(int t = 0;t < com.cubaix.TDenlive.shapes.Shape.TYPE_NAMES.length;t++) {
+			if(com.cubaix.TDenlive.shapes.Shape.TYPE_NAMES[t].toLowerCase(java.util.Locale.ROOT).equals(aN)) {
+				return t;
+			}
+		}
+		if(aN.matches("circle|disc|disk|oval|round|ball|dot|point")) {
+			return com.cubaix.TDenlive.shapes.Shape.ELLIPSE;
+		}
+		if(aN.matches("square|rect|box|frame|banner|panel|bar|band")) {
+			return com.cubaix.TDenlive.shapes.Shape.RECT;
+		}
+		if(aN.matches("rhombus|lozenge|losange")) {
+			return com.cubaix.TDenlive.shapes.Shape.DIAMOND;
+		}
+		if(aN.matches("title|word|label|caption|letters|texte")) {
+			return com.cubaix.TDenlive.shapes.Shape.TEXT;
+		}
+		if(aN.matches("arrowline|linewitharrow|pointer")) {
+			return com.cubaix.TDenlive.shapes.Shape.LINE_ARROW;
+		}
+		return -1;
+	}
+
+	/** A click of the user on a tool of a tool bar (a radio item: the others unselected) */
+	void clickToolItem(ToolItem aTI) throws Exception {
+		Object[] aB = ui(() -> new Object[] {aTI.getParent(), aTI.getBounds()});
+		ToolBar aTB = (ToolBar)aB[0];
+		Rectangle aR = (Rectangle)aB[1];
+		pointTo(aTB, aR.x+aR.width/2, aR.y+aR.height/2, aR);
+		press();
+		uiFire(() -> {
+			for(ToolItem aO : aTB.getItems()) {
+				if((aO.getStyle() & SWT.RADIO) != 0) {
+					aO.setSelection(aO == aTI);
+				}
+			}
+			Event aE = new Event();
+			aE.data = SENT;
+			aTI.notifyListeners(SWT.Selection, aE);
+		});
+	}
+
+	/** A drag of the user on aC from (aX0, aY0) to (aX1, aY1) (pixels of aC), the left button down */
+	void dragOn(Control aC,int aX0,int aY0,int aX1,int aY1) throws Exception {
+		pointTo(aC, aX0, aY0, new Rectangle(aX0-6, aY0-6, 12, 12));
+		press();
+		uiFire(() -> aC.notifyListeners(SWT.MouseDown, event(aC, aX0, aY0, 1, 1)));
+		int aSteps = 14;
+		for(int i = 1;i <= aSteps;i++) {
+			checkStop();
+			int x = aX0+(aX1-aX0)*i/aSteps, y = aY0+(aY1-aY0)*i/aSteps;
+			if(cursor != null) {
+				Point aP = ui(() -> aC.toDisplay(x, y));
+				cursor.jump(aP);
+			}
+			uiFire(() -> {
+				if(!aC.isDisposed()) {
+					Event aE = event(aC, x, y, 0, 0);
+					aE.stateMask = SWT.BUTTON1;
+					aC.notifyListeners(SWT.MouseMove, aE);
+				}
+			});
+			sleep(35);
+		}
+		uiFire(() -> {
+			if(!aC.isDisposed()) {
+				aC.notifyListeners(SWT.MouseUp, event(aC, aX1, aY1, 1, 1));
+			}
+		});
+	}
+
+	/** A color button clicked, the color typed in hexadecimal into the color window, OK */
+	void pickColorWith(Button aB,String aColor,String aWhat) throws Exception {
+		Map<String,Object> aM = new HashMap<String,Object>();
+		aM.put("color", aColor);
+		int[] aRGB = color(aM);
+		java.util.Set<Shell> aBefore = ui(this::windows);
+		clickControl(aB, false);
+		Shell aCS = newWindow(aBefore, 3000);
+		if(aCS == null) {
+			throw new StepException(aWhat+": the color window did not open");
+		}
+		sleep(300);
+		Text aHex = ui(() -> controlsOf(aCS, Text.class).isEmpty() ? null : controlsOf(aCS, Text.class).get(0));
+		Button aOk = ui(() -> buttonOf(aCS, AppDialog.lng("OK", "OK")));
+		if(aHex == null || aOk == null) {
+			throw new StepException(aWhat+": the color window is not the expected one");
+		}
+		typeInto(aHex, String.format("#%02X%02X%02X", aRGB[0], aRGB[1], aRGB[2]), false);
+		sleep(200);
+		clickControl(aOk, false);
+		sleep(300);
+	}
+
+	/** Center of the box of a shape (frame coordinates 0..1) */
+	static double[] centerOf(com.cubaix.TDenlive.shapes.Shape aS) {
+		double[] aB = aS.getBox();
+		return new double[] {(aB[0]+aB[2])/2, (aB[1]+aB[3])/2};
+	}
+
+	/**
+	 * The shape aS (selected or not) dragged by its middle so that its middle is at (aX, aY) of the frame, in the editor
+	 * aE drawn on aC; nothing when it is already there
+	 * @return true if dragged
+	 */
+	boolean moveShapeTo(Control aC,com.cubaix.TDenlive.shapes.ShapesEditor aE,com.cubaix.TDenlive.shapes.Shape aS,double aX,double aY) throws Exception {
+		double[] aM = centerOf(aS);
+		if(Math.abs(aM[0]-aX) < 0.005 && Math.abs(aM[1]-aY) < 0.005) {
+			return false;
+		}
+		java.awt.geom.Point2D.Double[] aPs = ui(() -> new java.awt.geom.Point2D.Double[] {aE.screenPoint(aS, aM[0], aM[1]), aE.screenPoint(aS, aX, aY)});
+		if(aPs[0] == null || aPs[1] == null) {
+			throw new StepException("the frame of the shapes is not shown");
+		}
+		dragOn(aC, (int)Math.round(aPs[0].x), (int)Math.round(aPs[0].y), (int)Math.round(aPs[1].x), (int)Math.round(aPs[1].y));
+		sleep(300);
+		return true;
+	}
+
+	static double numOr(Map<String,Object> aStep,String aKey,double aDef) throws StepException {
+		return aStep.get(aKey) == null || String.valueOf(aStep.get(aKey)).trim().isEmpty() ? aDef : num(aStep, aKey);
+	}
+
+	/** A place of the frame: 0..1, or given in percent */
+	static double framePart(Map<String,Object> aStep,String aKey,double aDef) throws StepException {
+		double aV = numOr(aStep, aKey, aDef);
+		return Math.abs(aV) > 1.5 ? aV/100 : aV;
+	}
+
+	/**
+	 * Color, border, depth and opacity of the selected shape, from the panel of the shapes (aO: color, border, depth = its
+	 * parallax in % of the frame width, negative = in front of the screen, opacity in %)
+	 */
+	void shapeStyle(ShapesPanel aPanel,com.cubaix.TDenlive.shapes.Shape aS,Map<String,Object> aO,StringBuilder aSB,String aWhat) throws Exception {
+		String aColor = str(aO, "color");
+		if(aColor != null && !aColor.isEmpty()) {
+			pickColorWith(aS.isLine() ? aPanel.strokeColor : aPanel.fillColor, aColor, aWhat);
+			aSB.append(", color ").append(aColor);
+		}
+		String aBorder = str(aO, "border");
+		if(aBorder != null && !aBorder.isEmpty() && !aS.isLine()) {
+			if("none".equalsIgnoreCase(aBorder) || "false".equalsIgnoreCase(aBorder)) {
+				if(ui(() -> aPanel.stroke.getSelection())) {
+					clickControl(aPanel.stroke, false);
+				}
+				aSB.append(", no border");
+			}
+			else {
+				pickColorWith(aPanel.strokeColor, aBorder, aWhat);
+				aSB.append(", border ").append(aBorder);
+			}
+		}
+		if(aO.get("depth") != null) {
+			double aD = num(aO, "depth");
+			int aV = (int)Math.round(Math.max(-10, Math.min(10, aD))*100);
+			dragSlider(aPanel.depthLS, aV);
+			sleep(250);
+			int aGot = ui(() -> aPanel.depthLS.getSelection());
+			aSB.append(String.format(java.util.Locale.ROOT, ", depth %.1f %% of the width (%s)", aGot/100.0,
+					aGot <= -5 ? "in front of the screen" : aGot >= 5 ? "behind the screen" : "on the screen"));
+		}
+		if(aO.get("opacity") != null) {
+			double aOp = num(aO, "opacity");
+			if(aOp <= 1 && aOp > 0 && !String.valueOf(aO.get("opacity")).contains("%")) {
+				aOp *= 100;
+			}
+			int aV = (int)Math.round(Math.max(0, Math.min(100, aOp)));
+			dragSlider(aPanel.opacityLS, aV);
+			sleep(250);
+			aSB.append(", opacity ").append(ui(() -> aPanel.opacityLS.getSelection())).append(" %");
+		}
+	}
+
+	/**
+	 * A new shapes clip as the user makes it: the shapes button of the media list (key AddShapes), then in its window
+	 * for each "object" line (shape: rectangle, ellipse / circle, triangle, diamond, hexagon, star, arrow, line, text;
+	 * text; x, y = its middle in the frame 0..1; size = its height, part of the frame height; color, border, depth,
+	 * opacity) its tool clicked, the shape dragged on the frame, its text typed, its style set; then Save; "name" typed
+	 * into the name of the media; its clip added to the time lines unless add_to_timeline=false
+	 */
+	@SuppressWarnings("unchecked")
+	String buildShapes(Map<String,Object> aStep) throws Exception {
+		Object aObjsO = aStep.get("objects");
+		if(!(aObjsO instanceof List) || ((List<Object>)aObjsO).isEmpty()) {
+			throw new StepException("no shape: give one line \"object shape=... text=... x=... y=... size=... color=...\" per shape "
+					+"after the build_shapes line");
+		}
+		String aTitle = tde.gui.lngs.get("Shapes.Title");
+		Shell aS = ui(() -> findShell(aTitle));
+		if(aS == null) {
+			clickKey("AddShapes");
+			aS = waitFor(() -> findShell(aTitle), 5000);
+			if(aS == null) {
+				throw new StepException("the window of the shapes clips did not open");
+			}
+			sleep(500);
+		}
+		Shell aShell = aS;
+		ShapesClipGUI aG = (ShapesClipGUI)ui(() -> aShell.getData(ShapesClipGUI.ASSISTANT_KEY));
+		if(aG == null) {
+			throw new StepException("the window \""+aTitle+"\" is not the window of the shapes clips");
+		}
+		StringBuilder aSB = new StringBuilder("in the window of the shapes clips:");
+		int aK = 0;
+		for(Object aOO : (List<Object>)aObjsO) {
+			if(!(aOO instanceof Map)) {
+				continue;
+			}
+			Map<String,Object> aO = (Map<String,Object>)aOO;
+			aK++;
+			String aWhat = "shape "+aK;
+			String aText = str(aO, "text");
+			int aType = shapeType(str(aO, "shape"));
+			if(aType < 0 && str(aO, "shape") == null && aText != null) {
+				aType = com.cubaix.TDenlive.shapes.Shape.TEXT;
+			}
+			if(aType < 0) {
+				throw new StepException(aWhat+": unknown shape \""+str(aO, "shape")+"\" (rectangle, ellipse, triangle, diamond, hexagon, star, arrow, line, text)");
+			}
+			final int aT = aType;
+			boolean aIsText = aType == com.cubaix.TDenlive.shapes.Shape.TEXT;
+			double aX = framePart(aO, "x", 0.5), aY = framePart(aO, "y", 0.5);
+			double aSize = framePart(aO, "size", aIsText ? 0.12 : 0.25);
+			aSize = Math.max(0.02, Math.min(1, aSize));
+			clickToolItem(aG.panel.toolItems[aType+1]);
+			sleep(250);
+			//The frame on the screen of the window
+			double[] aF = ui(() -> {
+				aG.setView();
+				java.awt.geom.Point2D.Double aP = aG.editor.screenPoint(null, aX, aY);
+				return aP == null ? null : new double[] {aP.x, aP.y, aG.editor.viewHeight()};
+			});
+			if(aF == null) {
+				throw new StepException(aWhat+": the frame of the shapes is not shown");
+			}
+			int aHalf = (int)Math.round(aSize*aF[2]/2);
+			int aCX = (int)Math.round(aF[0]), aCY = (int)Math.round(aF[1]);
+			com.cubaix.TDenlive.shapes.Shape aBefore = ui(() -> aG.editor.getSelected());
+			if(aT == com.cubaix.TDenlive.shapes.Shape.LINE || aT == com.cubaix.TDenlive.shapes.Shape.LINE_ARROW) {
+				dragOn(aG.canvas, aCX-aHalf, aCY, aCX+aHalf, aCY);
+			}
+			else if(aIsText) {
+				//The height of the drag gives the size of the text, its width follows its letters
+				dragOn(aG.canvas, aCX, aCY-aHalf, aCX, aCY+aHalf);
+			}
+			else {
+				dragOn(aG.canvas, aCX-aHalf, aCY-aHalf, aCX+aHalf, aCY+aHalf);
+			}
+			sleep(300);
+			com.cubaix.TDenlive.shapes.Shape aNew = ui(() -> aG.editor.getSelected());
+			if(aNew == null || aNew == aBefore || aNew.type != aT) {
+				throw new StepException(aWhat+": no shape drawn on the frame (look)");
+			}
+			aSB.append(" ").append(aWhat).append(": ").append(com.cubaix.TDenlive.shapes.Shape.TYPE_NAMES[aT].toLowerCase(java.util.Locale.ROOT));
+			if(aIsText && aText != null && !aText.isEmpty()) {
+				typeInto(aG.panel.text, aText, false);
+				sleep(300);
+				aSB.append(" \"").append(aText).append("\"");
+			}
+			shapeStyle(aG.panel, aNew, aO, aSB, aWhat);
+			//Its middle where it was asked (a text grows to the right of its start while it is typed)
+			com.cubaix.TDenlive.shapes.Shape aNow = ui(() -> aG.editor.getSelected());
+			if(aNow != null) {
+				moveShapeTo(aG.canvas, aG.editor, aNow, aX, aY);
+			}
+			aSB.append(String.format(java.util.Locale.ROOT, ", its middle at x %.2f y %.2f of the frame;", aX, aY));
+		}
+		if("false".equalsIgnoreCase(String.valueOf(aStep.get("save")))) {
+			return aSB.append(" the window stays open (not saved)").toString();
+		}
+		Button aSave = ui(() -> buttonOf(aShell, tde.gui.lngs.get("Shapes.Save")));
+		if(aSave == null) {
+			throw new StepException("no Save button in the window of the shapes clips");
+		}
+		int aBefore = ui(() -> tde.mediaList.mediaList.size());
+		clickControl(aSave, false);
+		Media aM = waitFor(() -> tde.mediaList.mediaList.size() > aBefore ? tde.mediaList.mediaList.lastElement() : null, 8000);
+		if(aM == null) {
+			return aSB.append(" Save clicked, but no shapes clip appeared in the media list (look)").toString();
+		}
+		sleep(400);
+		String aName = str(aStep, "name");
+		if(aName != null && !aName.trim().isEmpty()) {
+			//Its name, in the panel of the media (selected by a click on its row)
+			Rectangle aB = mediaRow(aM);
+			clickAt(tde.gui.mediaListGUI.canvas, aB.x+Math.min(aB.width/4, 50), aB.y+aB.height/2, 1, aB);
+			sleep(500);
+			Control aNameT = ui(() -> findByKey("MediaName"));
+			if(aNameT != null) {
+				typeInto(aNameT, aName.trim(), true);
+				sleep(300);
+			}
+		}
+		aSB.append(" saved: media \"").append(ui(() -> aM.displayName())).append("\" in the media list");
+		if(!"false".equalsIgnoreCase(String.valueOf(aStep.get("add_to_timeline")))) {
+			Rectangle aB = mediaRow(aM);
+			clickAt(tde.gui.mediaListGUI.canvas, aB.x+Math.min(aB.width/4, 50), aB.y+aB.height/2, 2, aB);
+			sleep(400);
+			aSB.append(", its clip added to the time lines");
+		}
+		return aSB.toString();
+	}
+
+	/** The shape of aShapes a word names: its text, its type (star, circle...), or its number (1 = the first); null if none */
+	static com.cubaix.TDenlive.shapes.Shape shapeNamed(Vector<com.cubaix.TDenlive.shapes.Shape> aShapes,String aRef) {
+		List<com.cubaix.TDenlive.shapes.Shape> aShown = new ArrayList<com.cubaix.TDenlive.shapes.Shape>();
+		for(com.cubaix.TDenlive.shapes.Shape aS : aShapes) {
+			if(!aS.hidden) {
+				aShown.add(aS);
+			}
+		}
+		if(aRef == null || aRef.trim().isEmpty() || "all".equalsIgnoreCase(aRef.trim())) {
+			return aShown.size() == 1 ? aShown.get(0) : null;
+		}
+		String aR = aRef.trim();
+		if(aR.matches("\\d+")) {
+			int aI = Integer.parseInt(aR)-1;
+			return aI >= 0 && aI < aShown.size() ? aShown.get(aI) : null;
+		}
+		String aL = aR.toLowerCase(java.util.Locale.ROOT).replaceAll("^[\"'«»“”]+|[\"'«»“”]+$", "").trim();
+		for(com.cubaix.TDenlive.shapes.Shape aS : aShown) {
+			if(aS.text != null && aS.isText() && aS.text.trim().toLowerCase(java.util.Locale.ROOT).equals(aL)) {
+				return aS;
+			}
+		}
+		for(com.cubaix.TDenlive.shapes.Shape aS : aShown) {
+			if(aS.text != null && aS.isText() && aS.text.toLowerCase(java.util.Locale.ROOT).contains(aL)) {
+				return aS;
+			}
+		}
+		int aT = shapeType(aL.replaceAll("^(the|a|an)\\s+", ""));
+		for(com.cubaix.TDenlive.shapes.Shape aS : aShown) {
+			if(aS.type == aT) {
+				return aS;
+			}
+		}
+		return null;
+	}
+
+	/** The shapes of a list as the user may name them */
+	static String shapesList(Vector<com.cubaix.TDenlive.shapes.Shape> aShapes) {
+		StringBuilder aSB = new StringBuilder();
+		int aN = 0;
+		for(com.cubaix.TDenlive.shapes.Shape aS : aShapes) {
+			if(aS.hidden) {
+				continue;
+			}
+			aN++;
+			aSB.append(aSB.length() == 0 ? "" : ", ").append(aN).append(" ")
+					.append(com.cubaix.TDenlive.shapes.Shape.TYPE_NAMES[Math.max(0, Math.min(com.cubaix.TDenlive.shapes.Shape.TYPE_NAMES.length-1, aS.type))].toLowerCase(java.util.Locale.ROOT));
+			if(aS.isText() && aS.text != null) {
+				aSB.append(" \"").append(aS.text.replace("\n", " ")).append("\"");
+			}
+		}
+		return aSB.toString();
+	}
+
+	/**
+	 * A shape of a shapes clip changed at a time of its clip, as the user does it: the clip selected, the time cursor at
+	 * "at" (start, middle, end, a percentage) or "time" (seconds of the montage), the panel of its processor "Shapes"
+	 * opened, the shape ("shape": its text, its type or its number) clicked on the monitor then dragged so that its middle
+	 * is at x, y (0..1 of the frame), its depth / opacity set in the panel: a key is made there (the shapes move from key
+	 * to key)
+	 */
+	String animateShapes(Map<String,Object> aStep) throws Exception {
+		String aClipName = str(aStep, "clip");
+		if(aClipName == null || aClipName.isEmpty()) {
+			aClipName = str(aStep, "name");
+		}
+		if(aClipName != null && !aClipName.isEmpty()) {
+			Map<String,Object> aSel = new HashMap<String,Object>();
+			aSel.put("name", aClipName);
+			selectClip(aSel);
+			sleep(400);
+		}
+		com.cubaix.TDenlive.processors.Shapes aSh = ui(() -> {
+			if(tde.selected.clips.isEmpty()) {
+				return null;
+			}
+			for(com.cubaix.TDenlive.processors.Processor aP : tde.selected.clips.lastElement().getProcessors()) {
+				if(aP.getClass() == com.cubaix.TDenlive.processors.Shapes.class) {
+					return (com.cubaix.TDenlive.processors.Shapes)aP;
+				}
+			}
+			return null;
+		});
+		if(aSh == null) {
+			throw new StepException("no clip of 2D shapes selected: give clip=<name of the shapes clip>");
+		}
+		boolean aHasPlace = aStep.get("x") != null || aStep.get("y") != null;
+		if(!aHasPlace && aStep.get("depth") == null && aStep.get("opacity") == null && aStep.get("color") == null) {
+			throw new StepException("nothing to do: give x / y (its middle in the frame, 0..1), depth (% of the width, negative = in front), opacity or color");
+		}
+		//The time of the key
+		String aAt = str(aStep, "at");
+		if(aStep.get("time") != null || aStep.get("seconds") != null) {
+			Map<String,Object> aT = new HashMap<String,Object>(aStep);
+			setTime(aT);
+		}
+		else {
+			Map<String,Object> aGo = new HashMap<String,Object>();
+			aGo.put("at", aAt == null || aAt.isEmpty() ? "start" : aAt);
+			aGo.put("of", "clip");
+			goTo(aGo);
+		}
+		sleep(400);
+		long aTime = ui(() -> tde.timeLineStack.getRequestedTimePosMS());
+		//Its panel opened (the shapes are edited on the monitor while the clip is selected)
+		openProcessorPanel("Shapes");
+		com.cubaix.TDenlive.GUI.processors.ShapesGUI aGui = waitFor(() -> {
+			for(Shell aS : windows()) {
+				for(Composite aC : controlsOf(aS, Composite.class)) {
+					if(aC.getData(ProcessorsGUI.PROC_BOX) == aSh && aC.getData() instanceof com.cubaix.TDenlive.GUI.processors.ShapesGUI) {
+						return (com.cubaix.TDenlive.GUI.processors.ShapesGUI)aC.getData();
+					}
+				}
+			}
+			return null;
+		}, 3000);
+		if(aGui == null) {
+			throw new StepException("the panel of the processor \"Shapes\" of the clip did not open");
+		}
+		MonitorGUI aMon = tde.gui.monitorGUI;
+		com.cubaix.TDenlive.shapes.ShapesEditor aE = aSh.getEditor();
+		//The frames of the shapes on the monitor (made at its paint)
+		Boolean aViews = waitFor(() -> {
+			if(aMon.getEditedShapes() != aSh) {
+				aMon.redraw();
+				return null;
+			}
+			if(aMon.shapesViews == null) {
+				aMon.redraw();
+				return null;
+			}
+			aE.setViews(aMon.shapesViews);
+			return true;
+		}, 4000);
+		if(aViews == null) {
+			throw new StepException("the shapes of the clip cannot be edited on the monitor at this time");
+		}
+		com.cubaix.TDenlive.shapes.Shape aS = ui(() -> shapeNamed(aE.getSource().getDisplayedShapes(), str(aStep, "shape")));
+		if(aS == null) {
+			String aList = ui(() -> shapesList(aE.getSource().getDisplayedShapes()));
+			throw new StepException("no shape \""+str(aStep, "shape")+"\" in the clip: give shape=<its text, its type or its number> among: "+aList);
+		}
+		int aId = aS.id;
+		StringBuilder aSB = new StringBuilder(String.format(java.util.Locale.ROOT, "at %.2f s of the montage, on the monitor: ", aTime/1000.0));
+		//Selected by a click on it where it is drawn
+		double[] aM = centerOf(aS);
+		java.awt.geom.Point2D.Double aP = ui(() -> aE.screenPoint(aS, aM[0], aM[1]));
+		if(aP == null) {
+			throw new StepException("the frame of the shapes is not shown on the monitor");
+		}
+		clickAt(aMon.canvas, (int)Math.round(aP.x), (int)Math.round(aP.y), 1, null);
+		sleep(300);
+		if(ui(() -> aE.getSelectedId()) != aId) {
+			uiFire(() -> aE.select(aId));
+			sleep(200);
+		}
+		aSB.append("shape ").append(com.cubaix.TDenlive.shapes.Shape.TYPE_NAMES[Math.max(0, Math.min(com.cubaix.TDenlive.shapes.Shape.TYPE_NAMES.length-1, aS.type))].toLowerCase(java.util.Locale.ROOT));
+		if(aS.isText() && aS.text != null) {
+			aSB.append(" \"").append(aS.text.replace("\n", " ")).append("\"");
+		}
+		aSB.append(" selected");
+		if(aHasPlace) {
+			double aX = framePart(aStep, "x", aM[0]), aY = framePart(aStep, "y", aM[1]);
+			com.cubaix.TDenlive.shapes.Shape aCur = ui(() -> com.cubaix.TDenlive.shapes.Shape.findById(aE.getSource().getDisplayedShapes(), aId));
+			moveShapeTo(aMon.canvas, aE, aCur != null ? aCur : aS, aX, aY);
+			aSB.append(String.format(java.util.Locale.ROOT, ", dragged: its middle at x %.2f y %.2f of the frame", aX, aY));
+		}
+		shapeStyle(aGui.panel, aS, aStep, aSB, "the shape");
+		//The key of that time, read back
+		boolean aKey = ui(() -> {
+			int aK = aSh.getPrevKeyGT(aTime);
+			return aK >= 0 && aSh.isKeyAt(aK, aTime);
+		});
+		com.cubaix.TDenlive.shapes.Shape aAfter = ui(() -> com.cubaix.TDenlive.shapes.Shape.findById(aE.getSource().getShapes(), aId));
+		if(aAfter != null) {
+			double[] aC = centerOf(aAfter);
+			aSB.append(String.format(java.util.Locale.ROOT, "; NOW at that time its middle is at x %.2f y %.2f, depth %.1f %%", aC[0], aC[1], aAfter.depth*100));
+		}
+		aSB.append(aKey ? "; KEY SET at that time (the shape moves from the key before to this one)" : "; no key at that time (look)");
+		touchedProcessor = aSh;
+		return aSB.toString();
+	}
+
 	String undoRedo(Map<String,Object> aStep,boolean aUndo) throws Exception {
 		int aCount = aStep.get("count") != null ? (int)Math.round(num(aStep, "count")) : 1;
 		aCount = Math.max(1, Math.min(10, aCount));
@@ -4114,6 +4788,59 @@ public class AssistantDriver {
 			throw new StepException("object "+aK+": no texture library in the window");
 		}
 		TextureLibrary aLib = (TextureLibrary)ui(() -> aCv.getData(TextureLibrary.ASSISTANT_KEY));
+		//An image or a video of the media list (its name): "From the library...", its row, OK
+		Media aMed = ui(() -> {
+			for(Media aM : TextureLibrary.libraryMedias(tde)) {
+				String aN = aM.displayName();
+				if(aN != null && (aN.equalsIgnoreCase(aTex.trim()) || aM.fileName != null && aM.fileName.equalsIgnoreCase(aTex.trim()))) {
+					return aM;
+				}
+			}
+			return null;
+		});
+		Button aFromLib = aMed == null ? null : ui(() -> buttonOf(aLS, tde.gui.lngs.get("Texture3D.FromLibrary")));
+		if(aFromLib != null) {
+			java.util.Set<Shell> aBeforeM = ui(this::windows);
+			java.util.Set<Shell> aBeforeQ = ui(this::windows);
+			clickControl(aFromLib, false);
+			Shell aMS = newWindow(aBeforeM, 4000);
+			if(aMS == null) {
+				throw new StepException("object "+aK+": the medias of the library were not listed");
+			}
+			sleep(400);
+			Object[] aRow = ui(() -> {
+				for(Table aT : controlsOf(aMS, Table.class)) {
+					for(TableItem aI : aT.getItems()) {
+						if(aI.getData() == aMed) {
+							return new Object[] {aT, aI};
+						}
+					}
+				}
+				return null;
+			});
+			if(aRow == null) {
+				throw new StepException("object "+aK+": the media "+aMed.displayName()+" is not among the medias a texture may be");
+			}
+			clickRow((Table)aRow[0], (TableItem)aRow[1], false);
+			sleep(300);
+			Button aOk = ui(() -> buttonOf(aMS, tde.gui.lngs.get("AI.Ok")));
+			if(aOk != null) {
+				clickControl(aOk, false);
+			}
+			sleep(600);
+			aBeforeQ.add(aMS);
+			Shell aQ = newWindow(aBeforeQ, 1500);
+			if(aQ != null && aQ != aLS && !aQ.isDisposed()) {
+				Button aAll = ui(() -> buttonOf(aQ, tde.gui.lngs.get("Texture3D.ApplyAllFaces")));
+				if(aAll != null) {
+					clickControl(aAll, false);
+					sleep(300);
+				}
+			}
+			clickControl(aApply, false);
+			sleep(400);
+			return aMed.displayName();
+		}
 		String aName = ui(() -> textureName(aLib, aTex));
 		if(aName == null) {
 			Button aCancel = ui(() -> buttonOf(aLS, tde.gui.lngs.get("ColorBck.Cancel")));
@@ -4250,8 +4977,10 @@ public class AssistantDriver {
 		}
 		com.cubaix.TDenlive.medias.Clip aClip = (com.cubaix.TDenlive.medias.Clip)aP.targetMedia;
 		long[] aT = ui(() -> new long[] {aClip.getStartTimeMS(), aClip.getStartTimeMS()+aClip.getDurationMS(),
-				tde.timeLineStack.getRequestedTimePosMS()});
-		if(aT[2] < aT[0] || aT[2] >= aT[1]) {
+				tde.timeLineStack.getRequestedTimePosMS(), aClip.getFadeInMS(), aClip.getFadeOutMS()});
+		//The cursor in the part of the clip shown whole (not in its fades: at the start of a clip faded in, its image is
+		//transparent, WITH and WITHOUT the same), else at its middle
+		if(aT[2] < aT[0]+aT[3] || aT[2] >= aT[1]-aT[4]) {
 			Map<String,Object> aSet = new HashMap<String,Object>();
 			aSet.put("seconds", ""+((aT[0]+aT[1])/2)/1000.0);
 			setTime(aSet);
@@ -4470,22 +5199,37 @@ public class AssistantDriver {
 		sleep(500);
 		aSB.append(", put on V1");
 		if(aMontageMS > 0) {
-			//The clip panel of the new clip: its "Duration" field
-			String aDurL = tde.gui.lngs.get("TimeController.Duration");
-			Text aDur = waitFor(() -> {
-				for(Text aT : controlsOf(tde.gui.shell, Text.class)) {
-					if(aT.isVisible() && aT.getEditable() && labelText(aT).trim().equalsIgnoreCase(aDurL.trim())) {
-						return aT;
+			//The new clip selected (its clip panel shown, opened by its title when closed), then its "Duration" = that of
+			//the montage, the whole montage covered (its panel not shown, the field was not found: a background of 5 s,
+			//f7 of the tutorials)
+			String aClock = StringUtils.time2Clock(aMontageMS);
+			try {
+				Map<String,Object> aSel = new HashMap<String,Object>();
+				aSel.put("name", aM.displayName());
+				aSel.put("line", "V1");
+				selectClip(aSel);
+				sleep(300);
+				Map<String,Object> aType = new HashMap<String,Object>();
+				aType.put("key", "ClipDuration");
+				aType.put("text", aClock);
+				type(aType);
+				sleep(300);
+				long aEnd = ui(() -> {
+					try {
+						for(Clip aC : findLine("V1").clipList) {
+							if(aC.getMedia() == aM) {
+								return aC.getMaxTimePosMS();
+							}
+						}
 					}
-				}
-				return null;
-			}, 3000);
-			if(aDur != null) {
-				typeInto(aDur, StringUtils.time2Clock(aMontageMS), true);
-				aSB.append(", duration ").append(StringUtils.time2Clock(aMontageMS)).append(" (that of the montage)");
+					catch(Exception e) {}
+					return -1L;
+				});
+				aSB.append(aEnd >= aMontageMS-50 ? ", duration "+aClock+" (that of the montage: it covers it whole)"
+						: " (its duration could not be set to that of the montage, "+aClock+": set it with type key=ClipDuration)");
 			}
-			else {
-				aSB.append(" (its \"Duration\" field was not found: set it to the duration of the montage)");
+			catch(Throwable t) {
+				aSB.append(" (its duration could not be set to that of the montage, "+aClock+": "+t.getMessage()+")");
 			}
 		}
 		return aSB.toString();

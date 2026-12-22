@@ -127,6 +127,10 @@ public class Model3DMedia extends StereoImage {
 					ColorBck.Fill.addFile(aF);
 					return aF;
 				});
+				//A mesh of the disk (made by the AI from a photo), found back the same way
+				if(aObj.hasMeshFile()) {
+					aObj.meshFile = findPath(aObj.meshFile);
+				}
 			}
 		}
 		return o;
@@ -144,9 +148,12 @@ public class Model3DMedia extends StereoImage {
 
 	@Override
 	public Vector<String> getFilePaths() {
-		//No file, but the images of the disk used as textures
+		//No file, but the images of the disk used as textures and the meshes of the disk
 		Vector<String> aPs = new Vector<String>();
 		for(com.cubaix.TDenlive.model3d.Object3D aObj : model.objects) {
+			if(aObj.hasMeshFile() && !aPs.contains(aObj.meshFile)) {
+				aPs.add(aObj.meshFile);
+			}
 			for(String aP : aObj.textureFiles()) {
 				if(!aPs.contains(aP)) {
 					aPs.add(aP);

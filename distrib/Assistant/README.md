@@ -9,6 +9,10 @@
 - Files cut into sections (`## ` headings); the assistant reads the index, then chooses sections (short turns).
 - `tool-cards.md` (not listed in the table of contents below): the cards of the tools of the executor, one line each,
   read by the application ([the tool cards](assistant-actions.md#the-tool-cards-of-the-executor)).
+- `glossary-en.md`, `glossary-fr.md`, `glossary-de.md`, `glossary-es.md`, `glossary-it.md`, `glossary-pt.md` (not
+  listed below): one glossary per language of the words of video editing a user may write, each meaning with the thing
+  of the application it is and its definition; read by the knowledge graph
+  ([word meanings](chat-assistant.md#word-meanings-the-glossaries-and-the-choice-of-a-meaning)).
 - `api.py` (not listed below): the application as a Python API, for the coder mode of the assistant
   ([coder mode](chat-assistant.md#coder-mode-the-request-written-as-code)): parts of the window (`# ==== part: title ====`),
   functions, objects and their methods, each parameter explained in its docstring, `Name = Literal[...]` = the values a
@@ -28,9 +32,9 @@
 - **First steps (Quick Start): what 3Denlive makes, the main window and its panels, import, the first clip, layers, first alignment, effects, key frames, saving**:
   [quick start](quick-start.md), [map of the window](interface-overview.md#map-of-the-main-window),
   [where things are](editing-basics.md#where-things-are)
-- **3D objects (3D models, 3D texts, logos): the modeler, textures, size on the screen, filling the screen, rotation, coming forward / out of the screen, animation with key frames**:
+- **3D objects (3D models, 3D texts, logos, an object made from a photo): the modeler, textures, size on the screen, filling the screen, rotation, coming forward / out of the screen, animation with key frames**:
   [3D models](3d-models-and-shapes.md#3d-modeler), [size and texture](3d-models-and-shapes.md#size-framing),
-  [create](recipes.md#create-a-3d-object), [turn, size, forward](recipes.md#make-a-3d-object-turn),
+  [create](recipes.md#create-a-3d-object), [from a photo](ai-tools.md#3d-object-from-a-photo-flito), [turn, size, forward](recipes.md#make-a-3d-object-turn),
   [depth](stereoscopy.md#how-each-kind), [depth rules](stereoscopy.md#rules-for-changing-the-depth),
   [order of the ways](recipes.md#order-of-the-ways), [key frames](processors.md#settings-and-key-frames),
   [move the time cursor](monitor-and-playback.md#move-the-time-cursor), [check and undo](assistant-actions.md#check-a-change)
@@ -38,7 +42,7 @@
   [colors and image processors](processors-colors-image.md), [brighter / darker](recipes.md#make-a-clip-brighter),
   [working in a processor](processors.md#working-in-the-panel-of-a-processor),
   [key frames](processors.md#settings-and-key-frames)
-- **Depth of photos and videos (not 3D objects): 2D to 3D conversion, depth maps, relief, alignment of the left and right views**:
+- **Depth of photos and videos (not 3D objects): 2D to 3D conversion, depth maps, relief, alignment of the left and right views, time shift between the views (out of sync)**:
   [stereoscopy](stereoscopy.md), [stereo processors](processors-stereo.md),
   [2D to 3D](depth-and-3d-conversion.md), [convert](recipes.md#convert-a-2d-photo), [flows of the effects](operation-flows.md#flows-of-the-effects),
   [working in a processor](processors.md#working-in-the-panel-of-a-processor),
@@ -52,7 +56,7 @@
   [Cropper](processors-composition-sound.md#cropper), [Placer](processors-composition-sound.md#placer),
   [Transparency](processors-composition-sound.md#transparency), [Chromakey](processors-composition-sound.md#chromakey),
   [Despill](processors-composition-sound.md#despill), [Framing](processors-composition-sound.md#framing),
-  [Subtitles](processors-composition-sound.md#subtitles), [shapes and texts](3d-models-and-shapes.md#shapes-clips),
+  [Subtitles](processors-composition-sound.md#subtitles), [shapes and texts](3d-models-and-shapes.md#shapes-clips), [create 2D shapes](3d-models-and-shapes.md#create-2d-shapes), [animate 2D shapes](3d-models-and-shapes.md#animate-2d-shapes),
   [check and undo](assistant-actions.md#check-a-change),
   [working in a processor](processors.md#working-in-the-panel-of-a-processor),
   [key frames](processors.md#settings-and-key-frames)
@@ -73,7 +77,7 @@
   [monitor](monitor-and-playback.md), [view mode](recipes.md#change-the-stereo-view), [play](recipes.md#play-the-montage),
   [render](recipes.md#render-the-montage), [rendering](rendering.md), [montages](montages.md),
   [flows of renderings, AI and the modeler](operation-flows.md#flows-of-renderings)
-- **AI generators: video, music, sound effects, colorization, masks, eraser, 3D scene, remix, subtitles, dubbing**:
+- **AI generators: video, music, sound effects, colorization, masks, eraser, 3D scene, 3D object from a photo, remix, subtitles, dubbing**:
   [AI tools](ai-tools.md), [flows of the AI generators](operation-flows.md#flows-of-renderings)
 - **Settings, HDR, the machine**: [settings](settings-and-hdr.md),
   [map of the window](interface-overview.md#map-of-the-main-window)
@@ -106,8 +110,8 @@ Functions of the application:
 - [Time lines and clips](timelines.md): lines, add / select / move / cut / delete clips, time ranges, shortcuts.
 - [Monitor and playback](monitor-and-playback.md): view modes, play, time cursor, zoom, full screen, snapshots.
 - [Processors (effects)](processors.md): library, add a processor, its panel (sliders, key frames), the list.
-- [Recipes of the stereo processors](processors-stereo.md): StereoAligner, ColorAdapter, Depthmap,
-  DepthmapStereo, Scene3D.
+- [Recipes of the stereo processors](processors-stereo.md): StereoAligner, ViewTimeShift (time
+  shift left / right), ColorAdapter, Depthmap, DepthmapStereo, Scene3D.
 - [Recipes of the colors and image processors](processors-colors-image.md): BrightnessContrast, HueSaturation,
   Curves, ColorTemperature, ColorBalance, Vibrance, HdrCompression, LensCorrection, Sharpen, Smoothing, Vignette,
   Grain, Pixelize.
