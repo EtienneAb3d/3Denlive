@@ -13,16 +13,16 @@
 
 - Settings window, combo "AI assistant model" (key `AssistantModel`).
 - "Automatic" (default): the model advised for this machine (marked "advised here" in the list).
-  - = the best measured that fits in the free memory of the graphics card; else the 2B + LoRA on the CPU (5 GB of RAM).
+  - = the largest that fits in the free memory of the graphics card (in the order of the list below); else the 2B + LoRA on the CPU (5 GB of RAM).
 - Engine: llama.cpp, on every computer (NVIDIA: CUDA, Apple Silicon: Metal, other: Vulkan or the CPU).
   - Downloaded once with the first model: about 670 MB with NVIDIA (CUDA), 20 to 30 MB otherwise.
   - Flash attention everywhere; nothing else to install (no PyTorch).
   - Systems needed: Linux with glibc 2.38 (Ubuntu 24.04, Debian 13), only the Vulkan build on x64: glibc 2.34 (Ubuntu 22.04); macOS 13.3 on Apple Silicon; Windows 10 x64.
   - Checked before the download, then the engine started once: a build that does not start is noted, the next one tried (CUDA 13, CUDA 12, Vulkan); none: the chat field says why.
 - Three models offered; each item of the list says the graphics memory (VRAM) it needs, then installed / size to download:
-  - Qwen3-VL-4B-Instruct, Q8_0: 7 GB of VRAM (the best: 50 / 50 steps of the tutorials)
-  - Gemma 4 E4B-it, Q4_0: 5 GB of VRAM (46 / 50)
-  - Qwen3-VL-2B-Instruct + LoRA, Q4_K_M: 4 GB of VRAM (40 / 50), also on the CPU (5 GB of RAM)
+  - Qwen3-VL-4B-Instruct, Q8_0: 7 GB of VRAM (the reference: 50 / 50 steps of the tutorials)
+  - Gemma 4 E4B-it, Q4_0: 5 GB of VRAM (50 / 50)
+  - Qwen3-VL-2B-Instruct + LoRA, Q4_K_M: 4 GB of VRAM (44 / 50), also on the CPU (5 GB of RAM)
     - = the 2B Q4_K_M + an adapter trained on the decisions of 3Denlive (35 MB, delivered with the application)
     - the adapter is used for the decisions only (choices, yes / no), not for the texts written
 - Memory of the system: llama.cpp keeps at most 1 GB of past requests in RAM (read again faster when they come back).

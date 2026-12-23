@@ -130,8 +130,8 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	//probability difference 0.009, as vLLM in bf16), Q4_K_M those of the 4 bits of bitsandbytes (423 against 420)
 	static final int Q_8B = 77, Q_4B = 79, Q_2B = 62, Q_8B_4 = 72, Q_4B_4 = 76, Q_2B_4 = 69;
 	//Qualities of the models offered (MODELS): the steps of the tutorials right out of 50 (the bench of the models since
-	//2.0.181, tools/assistant_bench/TUTO_BENCH.md): the automatic choice = the best that fits in the free GPU memory
-	static final int Q_TUTO_4B = 50, Q_TUTO_GEMMA = 46, Q_TUTO_2B_LORA = 40;
+	//2.0.181, tools/assistant_bench/TUTO_BENCH.md, round 2). The automatic choice takes the largest that fits (advisedOn())
+	static final int Q_TUTO_4B = 50, Q_TUTO_GEMMA = 50, Q_TUTO_2B_LORA = 44;
 	//The repository of the GGUF files of Gemma 4 E4B-it (ggml-org, Apache-2.0), pinned by commit
 	static final String REV_GEMMA_E4B = "8903cb408c7df39cde2ed15fac397e6d7be92951";
 
@@ -208,8 +208,8 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	}
 
 
-	//Model on the CPU when no model fits on the GPU (the automatic choice is advisedOn(): the best quality measured that
-	//fits in the free GPU memory), else its 4-bit version (less RAM)
+	//Model on the CPU when no model fits on the GPU (the automatic choice is advisedOn(): the largest that fits in
+	//the free GPU memory), else its 4-bit version (less RAM)
 	public static final String DEFAULT_ID = "2B-4bit-LoRA";
 	public static final String SMALLEST_ID = "2B-4bit-LoRA";
 	//Tokens of the longest request counted in the memory of the models (MODELS)
@@ -455,14 +455,14 @@ public class Assistant extends PythonAI implements PythonAI.Resident {
 	}
 
 	/**
-	 * The model of the best quality measured (Model.quality, the bench) that runs here and fits in the free memory of
-	 * the GPUs (aGpus: NVIDIA, the most free first, one card or spread as onGpus(); null: Apple Silicon); equal
-	 * qualities: the one needing less memory. null: none fits
+	 * The largest of the models offered (the memory it needs, whatever the small differences of their scores) that runs
+	 * here and fits in the free memory of the GPUs (aGpus: NVIDIA, the most free first, one card or spread as onGpus();
+	 * null: Apple Silicon); a model not measured (Model.quality 0) is never advised. null: none fits
 	 */
 	static Choice advisedOn(long[][] aGpus) {
 		Model[] aMs = MODELS.clone();
-		java.util.Arrays.sort(aMs, (a, b) -> a.quality != b.quality ? Integer.compare(b.quality, a.quality)
-				: Long.compare(a.gpuMemory(), b.gpuMemory()));
+		java.util.Arrays.sort(aMs, (a, b) -> aGpus != null
+				? Long.compare(b.cudaMemory, a.cudaMemory) : Long.compare(b.macMemory, a.macMemory));
 		for(Model aM : aMs) {
 			if(aM.quality <= 0 || (aM.quant > 0 && aM.lora == null && !aM.isGguf() && aGpus == null)) {
 				//Not measured, or quantized by bitsandbytes without NVIDIA
